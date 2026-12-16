@@ -14,7 +14,6 @@ locals {
     { address = local.lease_addr["rk-cx810-02"], comment = "rk-cx810-02", list = "iot_wan_allow" },
     { address = local.lease_addr["rk-trackmix-01"], comment = "rk-trackmix-01", list = "iot_wan_allow" },
     { address = local.lease_addr["enphase-envoy"], comment = "enphase-envoy", list = "iot_wan_allow" },
-    { address = local.lease_addr["dreame_vacuum"], comment = "dreame_vacuum", list = "iot_wan_allow" },
     { address = local.lease_addr["hisense-android-tv"], comment = "hisense-android-tv", list = "iot_wan_allow" },
   ]
 
@@ -23,6 +22,8 @@ locals {
     ont_access     = { order = 5, chain = "srcnat", action = "masquerade", comment = "ONT 8311 access", dst_address = "192.168.11.1", out_interface_list = "WAN" }
     masquerade     = { order = 10, chain = "srcnat", action = "masquerade", ipsec_policy = "out,none", out_interface_list = "WAN" }
     snat_cilium_lb = { order = 15, chain = "srcnat", action = "masquerade", comment = "asymmetric routing fix", dst_address = "10.0.45.0/24", src_address_list = "private_addr" }
+    dreame_dns_udp = { order = 18, chain = "dstnat", action = "dst-nat", comment = "force dreame_vacuum DNS to router", src_address = local.lease_addr["dreame_vacuum"], protocol = "udp", dst_port = "53", to_addresses = var.dns_ip, to_ports = "53" }
+    dreame_dns_tcp = { order = 19, chain = "dstnat", action = "dst-nat", comment = "force dreame_vacuum DNS to router", src_address = local.lease_addr["dreame_vacuum"], protocol = "tcp", dst_port = "53", to_addresses = var.dns_ip, to_ports = "53" }
     cilium         = { order = 20, chain = "dstnat", action = "dst-nat", in_interface_list = "WAN", protocol = "tcp", dst_port = "443", to_addresses = "10.0.45.31", to_ports = "443", comment = "cilium ingress" }
     qbittorrent    = { order = 40, chain = "dstnat", action = "dst-nat", in_interface_list = "WAN", protocol = "tcp", dst_port = "50413", to_addresses = "10.0.45.34", to_ports = "50413", comment = "qbittorrent" }
   }
@@ -95,6 +96,7 @@ resource "routeros_ip_firewall_nat" "nat_rules" {
   protocol           = try(each.value.protocol, null)
   dst_port           = try(each.value.dst_port, null)
   dst_address        = try(each.value.dst_address, null)
+  src_address        = try(each.value.src_address, null)
   src_address_list   = try(each.value.src_address_list, null)
   to_addresses       = try(each.value.to_addresses, null)
   to_ports           = try(each.value.to_ports, null)
