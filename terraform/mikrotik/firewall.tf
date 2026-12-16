@@ -8,7 +8,7 @@ locals {
     { address = "172.16.0.0/12", comment = "rfc1918", list = "private_addr" },
     { address = "192.168.0.0/16", comment = "rfc1918", list = "private_addr" },
     { address = local.lease_addr["hisense-android-tv"], comment = "hisense-android-tv", list = "media_clients" },
-    { address = local.lease_addr["print-srv-01"], comment = "print-srv-01", list = "iot_wan_allow" },
+    { address = local.lease_addr["snapmaker-u1"], comment = "snapmaker-u1", list = "iot_wan_allow" },
     { address = local.lease_addr["haos"], comment = "haos", list = "iot_wan_allow" },
     { address = local.lease_addr["rk-doorbell"], comment = "rk-doorbell", list = "iot_wan_allow" },
     { address = local.lease_addr["rk-cx810-02"], comment = "rk-cx810-02", list = "iot_wan_allow" },
@@ -60,6 +60,7 @@ locals {
     forward_ha_media_clients         = { order = 225, chain = "forward", action = "accept", comment = "allow home assistant to media_clients", protocol = "tcp", src_address = "10.0.20.4", dst_address_list = "media_clients", in_interface = "iot" }
     forward_jellyfin_media_clients   = { order = 226, chain = "forward", action = "accept", comment = "allow jellyfin from media_clients", protocol = "tcp", dst_address = "10.0.45.37", dst_port = "8096", src_address_list = "media_clients", in_interface = "iot" }
     forward_immich_media_clients     = { order = 227, chain = "forward", action = "accept", comment = "allow immich from media_clients", protocol = "tcp", dst_address = "10.0.45.38", dst_port = "2283", src_address_list = "media_clients", in_interface = "iot" }
+    forward_cyberfoil_to_guest       = { order = 228, chain = "forward", action = "accept", comment = "allow cyberfoil from guest", protocol = "tcp", dst_address = "10.0.10.5", dst_port = "8465", in_interface = "guest" }
     forward_iot_drop_local           = { order = 230, chain = "forward", action = "drop", comment = "drop local access on iot net", dst_address_list = "private_addr", in_interface = "iot" }
     forward_iot_drop_all             = { order = 240, chain = "forward", action = "drop", comment = "drop all other forward from iot", in_interface = "iot" }
     forward_guest_ha_tcp             = { order = 310, chain = "forward", action = "accept", comment = "allow home assistant from guest", protocol = "tcp", dst_address = "10.0.20.4", dst_port = "8123", in_interface = "guest" }
