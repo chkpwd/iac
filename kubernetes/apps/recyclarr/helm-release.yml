@@ -39,9 +39,13 @@ spec:
             image:
               repository: ghcr.io/recyclarr/recyclarr
               tag: 9.1.0
-            command: ["/app/recyclarr/recyclarr"]
-            args:
-              - sync
+            # Recyclarr 9 runs a server by default and its CLI talks to the
+            # server at RECYCLARR_SERVER_URL, which the image presets. Its
+            # entrypoint unsets that for a one-off command, so the command has
+            # to go through `args` -- overriding `command` skips the entrypoint
+            # and the sync then fails with "Unable to reach the Recyclarr
+            # server: Connection refused (127.0.0.1:7982)".
+            args: ["recyclarr", "sync"]
             env:
               RECYCLARR_DATA_DIR: /tmp
               TZ: America/New_York
