@@ -53,31 +53,35 @@ jobs:
 
       - name: Diff
         id: diff
+        env:
+          DIFF_FILE: ${{ runner.temp }}/flate-diff.txt
         run: |
-          diff=$(flate diff all --allow-missing-kinds=Secret)
-          {
-            echo 'diff<<EOF'
-            echo "${diff}"
-            echo 'EOF'
-          } >> "${GITHUB_OUTPUT}"
+          flate diff all --allow-missing-kinds=Secret > "${DIFF_FILE}"
+          if [[ -s "${DIFF_FILE}" ]]; then
+            echo "has-diff=true" >> "${GITHUB_OUTPUT}"
+          fi
 
       - name: Post PR comment
-        if: ${{ steps.diff.outputs.diff != '' }}
+        if: ${{ steps.diff.outputs.has-diff == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           MARKER: "<!-- flate-diff -->"
-          DIFF_CONTENT: ${{ steps.diff.outputs.diff }}
+          DIFF_FILE: ${{ runner.temp }}/flate-diff.txt
+          BODY_FILE: ${{ runner.temp }}/flate-comment.md
         run: |
-          DIFF_LENGTH=${#DIFF_CONTENT}
+          DIFF_LENGTH=$(wc -c < "${DIFF_FILE}")
           PR_NUMBER=${{ github.event.pull_request.number }}
           RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
 
           if [[ ${DIFF_LENGTH} -gt 60000 ]]; then
-            BODY=$(printf '%s\n<details open>\n  <summary>Changes (%d chars — too large to post)</summary>\n\nDiff exceeds the GitHub comment size limit. View the [workflow run](%s) for full output.\n</details>' \
-              "${MARKER}" "${DIFF_LENGTH}" "${RUN_URL}")
+            printf '%s\n<details open>\n  <summary>Changes (%d chars — too large to post)</summary>\n\nDiff exceeds the GitHub comment size limit. View the [workflow run](%s) for full output.\n</details>\n' \
+              "${MARKER}" "${DIFF_LENGTH}" "${RUN_URL}" > "${BODY_FILE}"
           else
-            BODY=$(printf '%s\n<details open>\n  <summary>Changes</summary>\n\n```diff\n%s\n```\n\n</details>' \
-              "${MARKER}" "${DIFF_CONTENT}")
+            {
+              printf '%s\n<details open>\n  <summary>Changes</summary>\n\n```diff\n' "${MARKER}"
+              cat "${DIFF_FILE}"
+              printf '\n```\n\n</details>\n'
+            } > "${BODY_FILE}"
           fi
 
           COMMENT_ID=$(gh api "repos/${{ github.repository }}/issues/${PR_NUMBER}/comments" \
@@ -86,8 +90,8 @@ jobs:
 
           if [[ -n "${COMMENT_ID}" ]]; then
             gh api --method PATCH "repos/${{ github.repository }}/issues/comments/${COMMENT_ID}" \
-              -f body="${BODY}"
+              -F body=@"${BODY_FILE}"
           else
             gh api --method POST "repos/${{ github.repository }}/issues/${PR_NUMBER}/comments" \
-              -f body="${BODY}"
+              -F body=@"${BODY_FILE}"
           fi
