@@ -1,0 +1,117 @@
+---
+# yaml-language-server: $schema=https://chkpwd.github.io/iac/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: gemunaito
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: app-template
+      version: 5.3.0
+      interval: 30m
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s-labs
+        namespace: flux-system
+  values:
+    defaultPodOptions:
+      imagePullSecrets:
+        - name: gemunaito-ghcr
+      securityContext:
+        runAsUser: &context 10001
+        runAsGroup: *context
+        runAsNonRoot: true
+        fsGroup: *context
+        fsGroupChangePolicy: "OnRootMismatch"
+        seccompProfile: {type: RuntimeDefault}
+    controllers:
+      gemunaito:
+        # Single replica only: votes live in process memory.
+        replicas: 1
+        strategy: Recreate
+        containers:
+          main:
+            image:
+              repository: ghcr.io/chkpwd/gemunaito
+              tag: latest
+            env:
+              PORT: &port 8080
+              DATA_DIR: /data
+              MAX_VOTES_PER_GUEST: "0"
+              ADMIN_PIN:
+                valueFrom:
+                  secretKeyRef:
+                    name: gemunaito
+                    key: ADMIN_PIN
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: *port
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+              startup:
+                enabled: false
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 50m
+                memory: 64Mi
+              limits:
+                memory: 128Mi
+    service:
+      app:
+        controller: gemunaito
+        ports:
+          http:
+            port: *port
+    route:
+      private:
+        kind: HTTPRoute
+        hostnames: ["jones.chkpwd.com"]
+        rules:
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /
+            backendRefs:
+              - name: gemunaito
+                port: *port
+        parentRefs:
+          - name: private
+            namespace: networking
+            sectionName: https
+    persistence:
+      data:
+        accessMode: ReadWriteOnce
+        type: persistentVolumeClaim
+        size: 1Gi
+        storageClass: ceph-block
+        advancedMounts:
+          gemunaito:
+            main:
+              - path: /data
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          gemunaito:
+            main:
+              - path: /tmp
