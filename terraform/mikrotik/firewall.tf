@@ -69,7 +69,7 @@ locals {
     forward_iot_drop_local           = { order = 230, chain = "forward", action = "drop", comment = "drop local access on iot net", dst_address_list = "private_addr", in_interface = "iot" }
     forward_iot_drop_all             = { order = 240, chain = "forward", action = "drop", comment = "drop all other forward from iot", in_interface = "iot" }
     forward_guest_ha_tcp             = { order = 310, chain = "forward", action = "accept", comment = "allow home assistant from guest", protocol = "tcp", dst_address = "10.0.20.4", dst_port = "8123", in_interface = "guest" }
-    forward_guest_gemunaito          = { order = 315, chain = "forward", action = "accept", comment = "allow gemunaito from guest", protocol = "tcp", dst_address = "10.0.45.39", dst_port = "8080", in_interface = "guest" }
+    forward_guest_gemunaito          = { order = 315, chain = "forward", action = "accept", comment = "allow gemunaito from guest", dst_address = "10.0.45.39", in_interface = "guest" }
     forward_ha_sonarr                = { order = 325, chain = "forward", action = "accept", comment = "allow home assistant to sonarr", protocol = "tcp", src_address = "10.0.20.4", dst_address = "10.0.45.31", dst_port = "443", tls_host = "sonarr.chkpwd.com" }
     forward_ha_radarr                = { order = 326, chain = "forward", action = "accept", comment = "allow home assistant to radarr", protocol = "tcp", src_address = "10.0.20.4", dst_address = "10.0.45.31", dst_port = "443", tls_host = "radarr.chkpwd.com" }
     forward_guest_wan                = { order = 420, chain = "forward", action = "accept", comment = "allow guest -> WAN", in_interface = "guest", out_interface_list = "WAN" }
