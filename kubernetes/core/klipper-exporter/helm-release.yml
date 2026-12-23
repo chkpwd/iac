@@ -18,18 +18,41 @@ spec:
   values:
     defaultPodOptions:
       securityContext:
-        # Image runs ./main from /root (mode 700); non-root uids can't exec it.
-        runAsUser: 0
-        runAsGroup: 0
-        runAsNonRoot: false
+        runAsUser: 65534
+        runAsGroup: 65534
+        runAsNonRoot: true
         seccompProfile: {type: RuntimeDefault}
     controllers:
       klipper-exporter:
-        containers:
-          main:
-            image:
+        # The image ships its binary at /root/main, and /root is mode 700, so a
+        # non-root user can't reach it. A short root init container (no
+        # capabilities, read-only rootfs) copies it to a shared emptyDir; the
+        # exporter itself then runs as nobody from that copy.
+        initContainers:
+          copy-binary:
+            image: &image
               repository: ghcr.io/scross01/prometheus-klipper-exporter
               tag: v0.18.0
+            command: ["cp", "/root/main", "/app/main"]
+            securityContext:
+              runAsUser: 0
+              runAsGroup: 0
+              runAsNonRoot: false
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 16Mi
+              limits:
+                memory: 32Mi
+        containers:
+          main:
+            image: *image
+            command: ["/app/main"]
+            workingDir: /app # image default /root is unreadable as non-root
             probes:
               liveness: &probe
                 enabled: true
@@ -58,3 +81,13 @@ spec:
         ports:
           http:
             port: *port
+    persistence:
+      bin:
+        type: emptyDir
+        advancedMounts:
+          klipper-exporter:
+            copy-binary:
+              - path: /app
+            main:
+              - path: /app
+                readOnly: true
