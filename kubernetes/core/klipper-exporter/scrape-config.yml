@@ -1,0 +1,30 @@
+---
+# yaml-language-server: $schema=https://chkpwd.github.io/iac/monitoring.coreos.com/scrapeconfig_v1alpha1.json
+# Multi-target pattern: Prometheus asks the exporter to probe the printer's Moonraker API.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: klipper
+spec:
+  jobName: klipper-exporter # dashboard's job variable defaults to this
+  metricsPath: /probe
+  scrapeInterval: 15s
+  params:
+    modules:
+      - process_stats
+      - network_stats
+      - system_info
+      - job_queue
+      - printer_objects
+      - history
+      - snapmaker_purifier # top cover; needs exporter >= v0.18.0
+  staticConfigs:
+    - targets:
+        - 10.0.20.7:7125
+  relabelings:
+    - sourceLabels: [__address__]
+      targetLabel: __param_target
+    - sourceLabels: [__param_target]
+      targetLabel: instance
+    - targetLabel: __address__
+      replacement: klipper-exporter.monitoring.svc.cluster.local:9101
