@@ -18,9 +18,10 @@ spec:
   values:
     defaultPodOptions:
       securityContext:
-        runAsUser: 65534
-        runAsGroup: 65534
-        runAsNonRoot: true
+        # Image runs ./main from /root (mode 700); non-root uids can't exec it.
+        runAsUser: 0
+        runAsGroup: 0
+        runAsNonRoot: false
         seccompProfile: {type: RuntimeDefault}
     controllers:
       klipper-exporter:
