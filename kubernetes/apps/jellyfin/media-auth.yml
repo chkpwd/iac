@@ -1,0 +1,198 @@
+---
+# Jellyfin serves its media routes (/Videos, /Audio, /LiveTv) without checking a
+# token (jellyfin/jellyfin#5415). The public gateway asks this proxy about every
+# request to them, and it replays the caller's credentials to Jellyfin. Only
+# auth checks pass through here, never media.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: jellyfin-media-auth
+data:
+  nginx.conf: |
+    pid /tmp/nginx.pid;
+    worker_processes 1;
+    error_log /dev/stderr crit; # lower levels log the query string, tokens included
+
+    events {}
+
+    http {
+      access_log off;
+      client_body_temp_path /tmp/client_temp;
+      proxy_temp_path /tmp/proxy_temp;
+      fastcgi_temp_path /tmp/fastcgi_temp;
+      uwsgi_temp_path /tmp/uwsgi_temp;
+      scgi_temp_path /tmp/scgi_temp;
+
+      # jellyfin-web loads embedded subtitle fonts without a token. Matched on
+      # the raw URI so that encoded paths cannot pass for an attachment.
+      map $request_uri $public {
+        default 0;
+        "~*^/videos/[0-9a-f-]+/[0-9a-f-]+/attachments/[0-9]+(\?|$)" 1;
+      }
+
+      upstream jellyfin {
+        server jellyfin.media.svc.cluster.local:8096;
+        keepalive 8;
+      }
+
+      server {
+        listen 8080;
+
+        location = /healthz {
+          return 200;
+        }
+
+        # Envoy only treats 200 as allowed
+        location / {
+          if ($request_method = OPTIONS) {
+            return 200;
+          }
+          if ($public) {
+            return 200;
+          }
+
+          # /System/Endpoint accepts any valid token, whereas /Users/Me rejects
+          # API keys. Headers are forwarded as is, and so is the query string.
+          proxy_pass http://jellyfin/System/Endpoint$is_args$args;
+          proxy_method GET;
+          proxy_pass_request_body off;
+          proxy_set_header Content-Length "";
+          proxy_set_header Connection "";
+          proxy_http_version 1.1;
+          proxy_connect_timeout 2s;
+          proxy_read_timeout 5s;
+        }
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jellyfin-media-auth
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: jellyfin-media-auth
+      app.kubernetes.io/instance: jellyfin-media-auth
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: jellyfin-media-auth
+        app.kubernetes.io/instance: jellyfin-media-auth
+        egress.home.arpa/custom-egress: "true"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: nginx
+          image: docker.io/nginxinc/nginx-unprivileged:1.31.7-alpine
+          command: ["nginx", "-g", "daemon off;"]
+          ports:
+            - containerPort: 8080
+              name: http
+          readinessProbe: &probe
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe: *probe
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: jellyfin-media-auth
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: jellyfin-media-auth
+spec:
+  ports:
+    - name: http
+      port: 8080
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/name: jellyfin-media-auth
+    app.kubernetes.io/instance: jellyfin-media-auth
+---
+# yaml-language-server: $schema=https://chkpwd.github.io/iac/gateway.envoyproxy.io/securitypolicy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: jellyfin-media-auth
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: jellyfin
+      sectionName: media
+  extAuth:
+    failOpen: false
+    timeout: 5s
+    headersToExtAuth:
+      - Authorization
+      - X-Emby-Authorization
+      - X-Emby-Token
+      - X-MediaBrowser-Token
+    http:
+      backendRefs:
+        - name: jellyfin-media-auth
+          port: 8080
+---
+# yaml-language-server: $schema=https://chkpwd.github.io/iac/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: jellyfin-media-auth
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: jellyfin-media-auth
+      app.kubernetes.io/instance: jellyfin-media-auth
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: networking
+            gateway.networking.k8s.io/gateway-name: public
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            app.kubernetes.io/name: jellyfin
+            app.kubernetes.io/instance: jellyfin
+      toPorts:
+        - ports:
+            - port: "8096"
+              protocol: TCP
