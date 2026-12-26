@@ -119,6 +119,9 @@ spec:
                       gateway.networking.k8s.io/gateway-name: public
                   - matchLabels:
                       k8s:io.kubernetes.pod.namespace: media
+                      app.kubernetes.io/name: jellyfin-media-auth
+                  - matchLabels:
+                      k8s:io.kubernetes.pod.namespace: media
                       app.kubernetes.io/name: sonarr
                   - matchLabels:
                       k8s:io.kubernetes.pod.namespace: media
@@ -196,16 +199,18 @@ spec:
                   group: gateway.envoyproxy.io
                   kind: HTTPRouteFilter
                   name: deny-403
-          - matches:
+          # SecurityPolicy jellyfin-media-auth attaches to this rule by name
+          - name: media
+            matches:
               - path:
-                  type: PathPrefix
-                  value: /
-            backendRefs:
+                  type: RegularExpression
+                  value: (?i)/+(videos|audio|livetv)/.*
+            backendRefs: &backend
               - name: jellyfin
                 namespace: media
                 port: 8096
                 weight: 1
-            filters:
+            filters: &headers
               - type: ResponseHeaderModifier
                 responseHeaderModifier:
                   add:
@@ -219,6 +224,12 @@ spec:
                       value: "strict-origin-when-cross-origin"
                     - name: Permissions-Policy
                       value: "geolocation=(), microphone=(), camera=()"
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /
+            backendRefs: *backend
+            filters: *headers
     persistence:
       data:
         type: nfs
