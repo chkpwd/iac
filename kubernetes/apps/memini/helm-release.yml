@@ -1,0 +1,193 @@
+---
+# yaml-language-server: $schema=https://chkpwd.github.io/iac/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: memini
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: app-template
+      version: 5.4.0
+      interval: 30m
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s-labs
+        namespace: flux-system
+  values:
+    defaultPodOptions:
+      securityContext:
+        runAsUser: &context 1999
+        runAsGroup: *context
+        runAsNonRoot: true
+        fsGroup: *context
+        fsGroupChangePolicy: "OnRootMismatch"
+        seccompProfile: {type: RuntimeDefault}
+    controllers:
+      memini:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          main:
+            image:
+              repository: ghcr.io/eleboucher/memini
+              tag: 0.7.49
+            env:
+              MEMINI_HTTP_ADDR: ":8080"
+              # Unauthenticated, so it stays off the route
+              MEMINI_METRICS_ADDR: ":9090"
+              MEMINI_BACKEND: sqlite # single writer, do not scale
+              MEMINI_SQLITE_PATH: /data/memini.db
+              MEMINI_DEFAULT_NAMESPACE: default # clients set their own per project
+              # The store is locked to this model and width on first boot.
+              # Changing the width later needs an export and import.
+              MEMINI_EMBED_BASE_URL: http://memini-embeddings.tools.svc.cluster.local:8080/v1
+              MEMINI_EMBED_MODEL: &model BAAI/bge-small-en-v1.5
+              MEMINI_EMBED_DIMS: "384"
+              MEMINI_EMBED_CONTEXT_TOKENS: "512"
+              MEMINI_CHUNK_EMBED: "true" # reach text past the 512 token window
+            envFrom:
+              - secretRef:
+                  name: memini
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: &port 8080
+                  initialDelaySeconds: 5
+                  periodSeconds: 15
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /readyz
+                    port: *port
+                  initialDelaySeconds: 3
+                  periodSeconds: 10
+              startup:
+                enabled: false
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 25m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+      embeddings:
+        containers:
+          main:
+            image:
+              repository: ghcr.io/huggingface/text-embeddings-inference
+              tag: cpu-1.10.1
+            args:
+              - --model-id
+              - *model
+              - --hostname
+              - 0.0.0.0
+              - --port
+              - "8080"
+              - --json-output
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 8080
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+              readiness: *probe
+              startup: # the model is downloaded on start
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 8080
+                  periodSeconds: 10
+                  failureThreshold: 60
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 50m
+                memory: 512Mi
+              limits:
+                memory: 2Gi
+    service:
+      memini:
+        controller: memini
+        ports:
+          http:
+            primary: true
+            port: *port
+          metrics:
+            port: 9090
+      embeddings:
+        controller: embeddings
+        ports:
+          http:
+            port: 8080
+    serviceMonitor:
+      memini:
+        service:
+          identifier: memini
+        endpoints:
+          - port: metrics
+            path: /metrics
+            interval: 30s
+            scrapeTimeout: 10s
+    route:
+      private:
+        kind: HTTPRoute
+        hostnames: ["{{ .Release.Name }}.chkpwd.com"]
+        rules:
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /
+            backendRefs:
+              - name: memini
+                port: *port
+        parentRefs:
+          - name: private
+            namespace: networking
+            sectionName: https
+    persistence:
+      data:
+        accessMode: ReadWriteOnce
+        type: persistentVolumeClaim
+        size: "${VOLSYNC_CAPACITY}"
+        storageClass: ceph-block
+        dataSourceRef:
+          kind: ReplicationDestination
+          apiGroup: volsync.backube
+          name: "${APP}"
+        advancedMounts:
+          memini:
+            main:
+              - path: /data
+      models:
+        type: emptyDir
+        advancedMounts:
+          embeddings:
+            main:
+              - path: /data
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          memini:
+            main:
+              - path: /tmp
+          embeddings:
+            main:
+              - path: /tmp
