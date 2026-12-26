@@ -32,8 +32,9 @@ spec:
                 kind: ReplicationDestination
                 apiGroup: volsync.backube
                 name: "${APP}"
-              globalMounts:
-                - path: /config
+              advancedMounts:
+                app:
+                  - path: /config
         pod:
           labels:
             egress.home.arpa/custom-egress: "true"
@@ -81,6 +82,36 @@ spec:
               limits:
                 gpu.intel.com/i915: 1
                 memory: 8Gi
+          # Checks tokens for the public gateway, see media-auth.yml
+          media-auth:
+            image:
+              repository: docker.io/nginxinc/nginx-unprivileged
+              tag: 1.31.7-alpine
+            command: ["nginx", "-g", "daemon off;"]
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: 8080
+              readiness:
+                enabled: false
+              startup:
+                enabled: false
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 10m
+                memory: 16Mi
+              limits:
+                memory: 64Mi
     service:
       app:
         controller: jellyfin
@@ -117,9 +148,14 @@ spec:
                   - matchLabels:
                       k8s:io.kubernetes.pod.namespace: networking
                       gateway.networking.k8s.io/gateway-name: public
+                toPorts:
+                  - ports:
+                      - port: "8080"
+                        protocol: TCP
+              - fromEndpoints:
                   - matchLabels:
-                      k8s:io.kubernetes.pod.namespace: media
-                      app.kubernetes.io/name: jellyfin-media-auth
+                      k8s:io.kubernetes.pod.namespace: networking
+                      gateway.networking.k8s.io/gateway-name: public
                   - matchLabels:
                       k8s:io.kubernetes.pod.namespace: media
                       app.kubernetes.io/name: sonarr
@@ -199,12 +235,13 @@ spec:
                   group: gateway.envoyproxy.io
                   kind: HTTPRouteFilter
                   name: deny-403
-          # SecurityPolicy jellyfin-media-auth attaches to this rule by name
+          # SecurityPolicy jellyfin-media-auth attaches to this rule by name. Only
+          # the original files: Jellyfin checks tokens for transcoded playback.
           - name: media
             matches:
               - path:
                   type: RegularExpression
-                  value: (?i)/+(videos|audio|livetv)/.*
+                  value: (?i)/+(videos|audio)/+[^/]+/+stream.*
             backendRefs: &backend
               - name: jellyfin
                 namespace: media
@@ -235,18 +272,41 @@ spec:
         type: nfs
         server: "nas-srv-01.chkpwd.com"
         path: /volume1/vault-01/media
-        globalMounts:
-          - path: /data
-            readOnly: true
+        advancedMounts:
+          jellyfin:
+            app:
+              - path: /data
+                readOnly: true
       transcode:
         type: emptyDir
-        globalMounts:
-          - path: /transcode
+        advancedMounts:
+          jellyfin:
+            app:
+              - path: /transcode
       cache:
         type: emptyDir
-        globalMounts:
-          - path: /cache
+        advancedMounts:
+          jellyfin:
+            app:
+              - path: /cache
       tmp:
         type: emptyDir
-        globalMounts:
-          - path: /tmp
+        advancedMounts:
+          jellyfin:
+            app:
+              - path: /tmp
+      media-auth-config:
+        type: configMap
+        name: jellyfin-media-auth
+        advancedMounts:
+          jellyfin:
+            media-auth:
+              - path: /etc/nginx/nginx.conf
+                subPath: nginx.conf
+                readOnly: true
+      media-auth-tmp:
+        type: emptyDir
+        advancedMounts:
+          jellyfin:
+            media-auth:
+              - path: /tmp

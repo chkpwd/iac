@@ -1,8 +1,9 @@
 ---
-# Jellyfin serves its media routes (/Videos, /Audio, /LiveTv) without checking a
-# token (jellyfin/jellyfin#5415). The public gateway asks this proxy about every
-# request to them, and it replays the caller's credentials to Jellyfin. Only
-# auth checks pass through here, never media.
+# Jellyfin serves original files from /Videos/{id}/stream and /Audio/{id}/stream
+# without checking a token (jellyfin/jellyfin#5415), and item IDs can be guessed.
+# The public gateway asks the media-auth sidecar about those requests, and it
+# replays the caller's credentials to Jellyfin over localhost. Media itself does
+# not pass through here.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -23,15 +24,8 @@ data:
       uwsgi_temp_path /tmp/uwsgi_temp;
       scgi_temp_path /tmp/scgi_temp;
 
-      # jellyfin-web loads embedded subtitle fonts without a token. Matched on
-      # the raw URI so that encoded paths cannot pass for an attachment.
-      map $request_uri $public {
-        default 0;
-        "~*^/videos/[0-9a-f-]+/[0-9a-f-]+/attachments/[0-9]+(\?|$)" 1;
-      }
-
       upstream jellyfin {
-        server jellyfin.media.svc.cluster.local:8096;
+        server 127.0.0.1:8096;
         keepalive 8;
       }
 
@@ -45,9 +39,6 @@ data:
         # Envoy only treats 200 as allowed
         location / {
           if ($request_method = OPTIONS) {
-            return 200;
-          }
-          if ($public) {
             return 200;
           }
 
@@ -65,70 +56,6 @@ data:
       }
     }
 ---
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: jellyfin-media-auth
-  annotations:
-    reloader.stakater.com/auto: "true"
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: jellyfin-media-auth
-      app.kubernetes.io/instance: jellyfin-media-auth
-  template:
-    metadata:
-      labels:
-        app.kubernetes.io/name: jellyfin-media-auth
-        app.kubernetes.io/instance: jellyfin-media-auth
-        egress.home.arpa/custom-egress: "true"
-    spec:
-      automountServiceAccountToken: false
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 101
-        runAsGroup: 101
-        seccompProfile:
-          type: RuntimeDefault
-      containers:
-        - name: nginx
-          image: docker.io/nginxinc/nginx-unprivileged:1.31.7-alpine
-          command: ["nginx", "-g", "daemon off;"]
-          ports:
-            - containerPort: 8080
-              name: http
-          readinessProbe: &probe
-            httpGet:
-              path: /healthz
-              port: http
-          livenessProbe: *probe
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
-          resources:
-            requests:
-              cpu: 10m
-              memory: 16Mi
-            limits:
-              memory: 64Mi
-          volumeMounts:
-            - name: config
-              mountPath: /etc/nginx/nginx.conf
-              subPath: nginx.conf
-              readOnly: true
-            - name: tmp
-              mountPath: /tmp
-      volumes:
-        - name: config
-          configMap:
-            name: jellyfin-media-auth
-        - name: tmp
-          emptyDir: {}
----
 apiVersion: v1
 kind: Service
 metadata:
@@ -138,10 +65,10 @@ spec:
     - name: http
       port: 8080
       protocol: TCP
-      targetPort: http
+      targetPort: 8080
   selector:
-    app.kubernetes.io/name: jellyfin-media-auth
-    app.kubernetes.io/instance: jellyfin-media-auth
+    app.kubernetes.io/name: jellyfin
+    app.kubernetes.io/instance: jellyfin
 ---
 # yaml-language-server: $schema=https://chkpwd.github.io/iac/gateway.envoyproxy.io/securitypolicy_v1alpha1.json
 apiVersion: gateway.envoyproxy.io/v1alpha1
@@ -166,33 +93,3 @@ spec:
       backendRefs:
         - name: jellyfin-media-auth
           port: 8080
----
-# yaml-language-server: $schema=https://chkpwd.github.io/iac/cilium.io/ciliumnetworkpolicy_v2.json
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
-  name: jellyfin-media-auth
-spec:
-  endpointSelector:
-    matchLabels:
-      app.kubernetes.io/name: jellyfin-media-auth
-      app.kubernetes.io/instance: jellyfin-media-auth
-  ingress:
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: networking
-            gateway.networking.k8s.io/gateway-name: public
-      toPorts:
-        - ports:
-            - port: "8080"
-              protocol: TCP
-  egress:
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: media
-            app.kubernetes.io/name: jellyfin
-            app.kubernetes.io/instance: jellyfin
-      toPorts:
-        - ports:
-            - port: "8096"
-              protocol: TCP
