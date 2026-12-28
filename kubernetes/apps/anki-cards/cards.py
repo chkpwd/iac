@@ -46,9 +46,10 @@ Use only facts stated in the text you are given.
 - The question has only one possible answer and makes sense without the text,
   so never write "the paragraph", "the article" or "this week".
 - The answer is short: a phrase or one sentence.
+- Skip any question in the text that the text itself doesn't answer.
 - Prefer reasons, Bible examples and what a scripture teaches over trivia.
 - "evidence" is 4 to 12 consecutive words copied exactly from the text that
-  prove the answer."""
+  prove the answer. Never copy it from a question."""
 
 CARD_SCHEMA = {
     "type": "object",
@@ -165,6 +166,7 @@ def text_of(element):
                 yield child.tail or ""
 
     text = "".join(parts(element)).replace("\u200b", "").replace("\u00ad", "")
+    text = re.sub(r"\(\s*(See (also )?(the )?(picture|box)[^)]*|Read)\.?\s*\)", "", text)
     return " ".join(text.replace("^", " ").replace("*", " ").split())
 
 
@@ -209,11 +211,16 @@ def watchtower_sections(root):
             sections.append((text_of(element), []))
         elif element.get("data-rel-pid") and sections:
             sections[-1][1].append(text_of(element))
+    boxes = [
+        ("box", text_of(element))
+        for element in body.iter()
+        if has_class(element, "boxSupplement")
+    ]
     return [
         (f"par. {question.partition('.')[0]}", f"{question}\n" + "\n".join(texts))
         for question, texts in sections
         if texts
-    ]
+    ] + boxes
 
 
 def workbook_sections(root):
@@ -284,20 +291,18 @@ def find_workbook(monday):
 
 
 def chunks(sections):
-    """Join short neighbours and split long sections, to suit the context."""
-    label, lines, count = [], [], 0
-    for name, text in sections:
-        for line in text.split("\n"):
-            words = len(line.split())
-            if lines and count + words > CHUNK_WORDS:
-                yield "; ".join(label), "\n".join(lines)
-                label, lines, count = [], [], 0
-            if name not in label:
-                label.append(name)
-            lines.append(line)
-            count += words
-    if lines:
-        yield "; ".join(label), "\n".join(lines)
+    """Join short neighbours. A question always stays with its paragraphs."""
+    labels, texts, count = [], [], 0
+    for label, text in sections:
+        words = len(text.split())
+        if texts and count + words > CHUNK_WORDS:
+            yield "; ".join(labels), "\n".join(texts)
+            labels, texts, count = [], [], 0
+        labels.append(label)
+        texts.append(text)
+        count += words
+    if texts:
+        yield "; ".join(labels), "\n".join(texts)
 
 
 def normalise(text):
@@ -358,7 +363,9 @@ def problem(card, text, seen):
         return "answer is empty or too long"
     if re.search(r"\b(paragraph|article|this week|the text)\b", question, re.I):
         return "question refers to the source"
-    if len(evidence.split()) < 3 or evidence not in normalise(text):
+    # Study questions are in the text too, but they prove nothing.
+    facts = " ".join(line for line in text.split("\n") if not line.endswith("?"))
+    if len(evidence.split()) < 3 or evidence not in normalise(facts):
         return "evidence isn't in the source"
     if normalise(question) in seen:
         return "duplicate"
