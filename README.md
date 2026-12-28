@@ -103,7 +103,7 @@ I don't configure anything by hand. Changes go in through pull requests,
 ├── kubernetes/    # Talos config + Flux-managed cluster (apps, core, flux)
 ├── openshift/     # Single Node OpenShift (SNO) install configs
 ├── packer/        # Windows Server/Client image templates for Proxmox
-└── terraform/     # Cloud, network, and app configuration across 11 providers
+└── terraform/     # Cloud, network, and app configuration across 7 projects
 ```
 
 ---
@@ -210,11 +210,8 @@ Cloud accounts, the physical network, and a few applications are managed with Te
 | `backblaze`    | B2 object storage buckets                     |
 | `cloudflare`   | DNS zones & CDN                               |
 | `gravity`      | Gravity DNS / DHCP                            |
-| `kasten`       | Kasten K10 backup policies                    |
 | `mikrotik`     | RouterOS firewall & network config            |
-| `proxmox`      | Proxmox VE VMs and resources                  |
 | `servarr`      | Declarative Sonarr / Radarr / Prowlarr config |
-| `unifi`        | UniFi network devices                         |
 | `uptime-robot` | External uptime monitoring                    |
 
 Reusable modules live in [`terraform/_modules`](terraform/_modules) (`aws_vm`, `authentik`).
