@@ -65,5 +65,11 @@ resource "aws_security_group" "main" {
 
 resource "aws_key_pair" "main" {
   key_name   = "main_creds"
-  public_key = file(var.ssh_configuration.public_key)
+  # In-cluster runners don't have this file. The key only matters on creation,
+  # so changes are ignored and an existing key pair is left alone.
+  public_key = try(file(var.ssh_configuration.public_key), "")
+
+  lifecycle {
+    ignore_changes = [public_key]
+  }
 }
