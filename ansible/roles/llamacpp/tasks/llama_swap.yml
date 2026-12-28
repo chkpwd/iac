@@ -1,13 +1,13 @@
 ---
 - name: Check installed llama-swap version
   ansible.builtin.command: "{{ llamacpp_swap_binary_path }} --version"
-  register: _llamaswap_version
+  register: llamacpp_swap_installed_version
   changed_when: false
   failed_when: false
 
 - name: Download and extract llama-swap {{ llamacpp_swap_version }}
   become: true
-  when: llamacpp_swap_version not in (_llamaswap_version.stdout | default(''))
+  when: llamacpp_swap_version not in (llamacpp_swap_installed_version.stdout | default(''))
   ansible.builtin.unarchive:
     src: >-
       https://github.com/mostlygeek/llama-swap/releases/download/v{{ llamacpp_swap_version }}/llama-swap_{{ llamacpp_swap_version }}_linux_amd64.tar.gz
