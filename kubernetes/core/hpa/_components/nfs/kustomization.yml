@@ -4,3 +4,19 @@ apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 resources:
   - horizontal-pod-autoscaler.yml
+patches:
+  - # The HPA owns the replica count, so keep Flux drift correction away from it
+    patch: |-
+      apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      metadata:
+        name: not-used
+      spec:
+        driftDetection:
+          ignore:
+            - paths: ["/spec/replicas"]
+              target:
+                kind: StatefulSet
+    target:
+      group: helm.toolkit.fluxcd.io
+      kind: HelmRelease
