@@ -22,6 +22,8 @@ spec:
         runAsUser: &context 1999
         runAsGroup: *context
         runAsNonRoot: true
+        fsGroup: *context
+        fsGroupChangePolicy: OnRootMismatch
         seccompProfile: {type: RuntimeDefault}
     controllers:
       yokome:
@@ -31,7 +33,7 @@ spec:
           main:
             image:
               repository: ghcr.io/chkpwd/yokome
-              tag: latest@sha256:c2b0718c911a0f5f03d69ad822a371180451d6a0df793ba3cee39de4e8784900
+              tag: latest@sha256:6b9903335c833ebb2e34fc85abfbc8bc285889168872d15a3f0298d4a44c5589
             env:
               PORT: &port 8080
               JELLYFIN_URL: http://jellyfin.media.svc.cluster.local:8096
@@ -77,6 +79,14 @@ spec:
           - name: private
             namespace: networking
             sectionName: https
+    persistence:
+      data: # imported dictionaries, which can be added again
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        size: 5Gi
+        storageClass: ceph-block
+        globalMounts:
+          - path: /data
     # There is no login, so only the private gateway may reach it.
     rawResources:
       ciliumnetworkpolicy:
