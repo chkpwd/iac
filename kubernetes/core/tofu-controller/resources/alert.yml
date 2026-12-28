@@ -1,0 +1,17 @@
+---
+# yaml-language-server: $schema=https://chkpwd.github.io/iac/notification.toolkit.fluxcd.io/alert_v1beta3.json
+apiVersion: notification.toolkit.fluxcd.io/v1beta3
+kind: Alert
+metadata:
+  name: terraform-plans
+  namespace: flux-system
+spec:
+  eventMetadata:
+    summary: Terraform
+  providerRef:
+    name: flux-errors
+  # Plans waiting for approval are sent as info events.
+  eventSeverity: info
+  eventSources:
+    - kind: Terraform
+      name: "*"
