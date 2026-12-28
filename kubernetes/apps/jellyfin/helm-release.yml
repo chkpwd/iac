@@ -277,6 +277,18 @@ spec:
             app:
               - path: /data
                 readOnly: true
+      # Seek previews: /data is read-only and the config volume is too small. Not
+      # backed up, Jellyfin can generate them again.
+      trickplay:
+        forceRename: jellyfin-trickplay
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        size: 20Gi
+        storageClass: ceph-block
+        advancedMounts:
+          jellyfin:
+            app:
+              - path: /config/data/trickplay
       transcode:
         type: emptyDir
         advancedMounts:
