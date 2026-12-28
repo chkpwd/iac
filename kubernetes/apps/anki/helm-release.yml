@@ -1,0 +1,138 @@
+---
+# yaml-language-server: $schema=https://chkpwd.github.io/iac/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: anki
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: app-template
+      version: 5.5.2
+      interval: 30m
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s-labs
+        namespace: flux-system
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: &context 1999
+        runAsGroup: *context
+        runAsNonRoot: true
+        fsGroup: *context
+        fsGroupChangePolicy: "OnRootMismatch"
+        seccompProfile: {type: RuntimeDefault}
+    controllers:
+      anki:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          # Anki only saves the AnkiWeb login and syncs on a clean exit
+          terminationGracePeriodSeconds: 120
+        containers:
+          main:
+            image:
+              repository: ghcr.io/chkpwd/anki
+              tag: latest
+              pullPolicy: Always
+            env:
+              TZ: "America/New_York"
+              HOME: /tmp
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec: # a sync blocks the API until it finishes
+                  httpGet: &probe
+                    path: /
+                    port: &port 8765
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 10
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: *probe
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: *probe
+                  periodSeconds: 5
+                  failureThreshold: 60
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 25m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+    service:
+      anki:
+        controller: anki
+        ports:
+          http:
+            port: *port
+    route:
+      private:
+        kind: HTTPRoute
+        hostnames: ["{{ .Release.Name }}.chkpwd.com"]
+        parentRefs:
+          - name: private
+            namespace: networking
+            sectionName: https
+    # The Anki window (VNC on 5900) has no password, so only a port-forward can
+    # reach it. AnkiConnect is only reachable through the private gateway.
+    rawResources:
+      ciliumnetworkpolicy:
+        forceRename: anki
+        manifest:
+          apiVersion: cilium.io/v2
+          kind: CiliumNetworkPolicy
+          spec:
+            endpointSelector:
+              matchLabels:
+                app.kubernetes.io/name: anki
+                app.kubernetes.io/instance: anki
+            ingress:
+              - fromEndpoints:
+                  - matchLabels:
+                      k8s:io.kubernetes.pod.namespace: networking
+                      gateway.networking.k8s.io/gateway-name: private
+                toPorts:
+                  - ports:
+                      - port: "8765"
+                        protocol: TCP
+    persistence:
+      data:
+        accessMode: ReadWriteOnce
+        type: persistentVolumeClaim
+        size: "${VOLSYNC_CAPACITY}"
+        storageClass: ceph-block
+        dataSourceRef:
+          kind: ReplicationDestination
+          apiGroup: volsync.backube
+          name: "${APP}"
+        globalMounts:
+          - path: /data
+      config:
+        type: secret
+        name: anki
+        globalMounts:
+          - path: /opt/anki-connect/config.json
+            subPath: config.json
+            readOnly: true
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
