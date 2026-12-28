@@ -77,6 +77,13 @@ spec:
           memory: 2Gi
     machine-learning:
       enabled: true
+      controllers:
+        main:
+          # The cache volume is ReadWriteOnce, so the old pod must stop before the new one starts
+          strategy: RollingUpdate
+          rollingUpdate:
+            maxSurge: 0
+            maxUnavailable: 1
       persistence:
         cache:
           enabled: true
