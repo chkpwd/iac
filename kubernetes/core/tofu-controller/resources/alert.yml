@@ -12,11 +12,14 @@ spec:
     kind: ClusterSecretStore
   target:
     name: terraform-discord
-  data:
-    - secretKey: address
-      remoteRef:
+    template:
+      engineVersion: v2
+      data:
+        address: "{{ .discord_webhook }}"
+  # This store ignores "property", so the JSON value is extracted instead.
+  dataFrom:
+    - extract:
         key: tofu-controller
-        property: discord_webhook
 ---
 # yaml-language-server: $schema=https://chkpwd.github.io/iac/notification.toolkit.fluxcd.io/provider_v1beta3.json
 apiVersion: notification.toolkit.fluxcd.io/v1beta3
