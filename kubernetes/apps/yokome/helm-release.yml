@@ -1,0 +1,101 @@
+---
+# yaml-language-server: $schema=https://chkpwd.github.io/iac/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: yokome
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: app-template
+      version: 5.5.2
+      interval: 30m
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s-labs
+        namespace: flux-system
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: &context 1999
+        runAsGroup: *context
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+    controllers:
+      yokome:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          main:
+            image:
+              repository: ghcr.io/chkpwd/yokome
+              tag: latest
+              pullPolicy: Always
+            env:
+              PORT: &port 8080
+              JELLYFIN_URL: http://jellyfin.media.svc.cluster.local:8096
+              LOG_REPORTS: "true" # for the first test with the TV
+            envFrom:
+              - secretRef:
+                  name: yokome
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: *port
+                  periodSeconds: 15
+                  timeoutSeconds: 3
+              readiness: *probe
+              startup:
+                enabled: false
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+    service:
+      yokome:
+        controller: yokome
+        ports:
+          http:
+            port: *port
+    route:
+      private:
+        kind: HTTPRoute
+        hostnames: ["{{ .Release.Name }}.chkpwd.com"]
+        parentRefs:
+          - name: private
+            namespace: networking
+            sectionName: https
+    # There is no login, so only the private gateway may reach it.
+    rawResources:
+      ciliumnetworkpolicy:
+        forceRename: yokome
+        manifest:
+          apiVersion: cilium.io/v2
+          kind: CiliumNetworkPolicy
+          spec:
+            endpointSelector:
+              matchLabels:
+                app.kubernetes.io/name: yokome
+                app.kubernetes.io/instance: yokome
+            ingress:
+              - fromEndpoints:
+                  - matchLabels:
+                      k8s:io.kubernetes.pod.namespace: networking
+                      gateway.networking.k8s.io/gateway-name: private
+                toPorts:
+                  - ports:
+                      - port: "8080"
+                        protocol: TCP
