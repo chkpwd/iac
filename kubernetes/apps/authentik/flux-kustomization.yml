@@ -19,14 +19,20 @@ spec:
   postBuild:
     substitute:
       APP: *app
-      # Leaves room for WAL to queue if uploads to the bucket fail.
-      POSTGRES_DATA_SIZE: 7Gi
-    substituteFrom:
-      - kind: Secret
-        name: cloudflare-id
-        optional: false
+      POSTGRES_DATA_SIZE: 7Gi # a volume cannot be shrunk
   patches:
-    # The cluster already exists, so don't restore it from a backup.
+    # No backups: Terraform rebuilds the users, groups and applications.
+    - patch: |
+        - op: add
+          path: "/metadata/annotations/postgres-operator.crunchydata.com~1authorizeBackupRemoval"
+          value: "true"
+      target:
+        kind: PostgresCluster
+    - patch: |
+        - op: remove
+          path: /spec/backups
+      target:
+        kind: PostgresCluster
     - patch: |
         - op: remove
           path: /spec/dataSource
