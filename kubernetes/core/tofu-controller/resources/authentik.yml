@@ -9,8 +9,13 @@ spec:
   interval: 12h
   retryInterval: 15m
   # "replan" makes a new plan when the source changes and never applies it. To
-  # approve a plan, set this to its ID (kubectl get tf -n flux-system).
+  # approve a plan, set this to its ID (sent to Discord). Set it back to "replan"
+  # after it applies: the ID comes from the source revision, so leaving it would
+  # also apply later plans for the same revision without asking.
   approvePlan: replan
+  # Changes made outside Terraform get a normal plan that can be approved. Drift
+  # detection would only report an error, with the whole plan in the message.
+  disableDriftDetection: true
   path: ./authentik
   sourceRef:
     kind: OCIRepository
