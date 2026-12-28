@@ -5,13 +5,18 @@ on:
     branches: [main]
     paths:
       - "containers/**/**"
+      # Baked into the ansible-runner image.
+      - "ansible/requirements.yml"
+      - "ansible/uv.lock"
   workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         context:
+          - "ansible-runner"
           - "nginx-live-stream"
           - "terraform-runner-python"
     steps:
@@ -31,6 +36,8 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: containers/${{ matrix.context }}
+          build-contexts: |
+            ansible=./ansible
           push: ${{ github.ref == 'refs/heads/main' }}
           tags: |
             ghcr.io/chkpwd/${{ matrix.context }}:latest

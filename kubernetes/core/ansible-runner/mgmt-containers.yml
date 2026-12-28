@@ -1,0 +1,98 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/refs/heads/master/v1.34.0/cronjob-batch-v1.json
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ansible-mgmt-containers
+spec:
+  # Ansible Galaxy is down, so the image cannot be built yet. Resume once it is published.
+  suspend: true
+  schedule: "0 */12 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          # Lets inventory names such as mgmt-srv-01 resolve.
+          dnsConfig:
+            searches:
+              - chkpwd.com
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: runner
+              # Built from containers/ansible-runner
+              image: ghcr.io/chkpwd/ansible-runner:latest
+              env:
+                - name: RUN_NAME
+                  value: mgmt-containers
+                - name: PLAYBOOK
+                  value: playbooks/install_docker_containers.yml
+                - name: LIMIT
+                  value: mgmt-srv-01
+                - name: EXTRA_VARS
+                  value: onhosts=mgmt-srv-01
+                # Runs only check for changes. To approve one, set this to the ID from
+                # the Discord message, then set it back to "none" once it has applied.
+                - name: APPROVE_PLAN
+                  value: "none"
+                - name: SSH_KEY_FILE
+                  value: /secrets/ssh-key
+                - name: DISCORD_WEBHOOK_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: ansible-runner
+                      key: discord-webhook-url
+                - name: BWS_CACHE_URL
+                  value: http://mgmt-srv-01.chkpwd.com:5000
+                - name: BWS_ACCESS_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: bws-secrets
+                      key: token
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  memory: 1Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                - name: tmp
+                  mountPath: /tmp
+                - name: ssh-key
+                  mountPath: /secrets
+                  readOnly: true
+          volumes:
+            - name: work
+              emptyDir:
+                sizeLimit: 1Gi
+            - name: tmp
+              emptyDir:
+                sizeLimit: 256Mi
+            - name: ssh-key
+              secret:
+                secretName: ansible-runner
+                defaultMode: 0440
+                items:
+                  - key: ssh-key
+                    path: ssh-key
