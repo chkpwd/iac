@@ -1,0 +1,96 @@
+---
+# yaml-language-server: $schema=https://chkpwd.github.io/iac/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: llama-cpp
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: app-template
+      version: 5.5.2
+      interval: 30m
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s-labs
+        namespace: flux-system
+  values:
+    defaultPodOptions:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: [ct-k8s-03] # most free memory
+      securityContext:
+        runAsUser: &context 1999
+        runAsGroup: *context
+        runAsNonRoot: true
+        fsGroup: *context
+        fsGroupChangePolicy: "OnRootMismatch"
+        seccompProfile: {type: RuntimeDefault}
+    controllers:
+      llama-cpp:
+        containers:
+          app:
+            image:
+              repository: ghcr.io/ggml-org/llama.cpp
+              tag: server-vulkan-b13741@sha256:980b9747963bf9cfbd58845e547f09974cd201a19369505d880b33144d2877be
+            # CPU only: in tests this was about 16% faster than the Intel HD 530
+            args:
+              - --host=0.0.0.0
+              - --port=8080
+              - --hf-repo=unsloth/gemma-4-12B-it-qat-GGUF
+              - --hf-file=gemma-4-12B-it-qat-UD-Q4_K_XL.gguf
+              - --no-mmproj
+              - --ctx-size=8192
+              - --parallel=1
+              - --reasoning=off
+              - --cache-ram=0
+              - --device=none
+              - --n-gpu-layers=0
+              - --threads=2
+            env:
+              HOME: /models
+              LLAMA_CACHE: /models
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: {drop: ["ALL"]}
+            probes:
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: {path: /health, port: 8080}
+                  periodSeconds: 15
+                  timeoutSeconds: 5
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: {path: /health, port: 8080}
+                  periodSeconds: 15
+                  timeoutSeconds: 5
+                  failureThreshold: 80 # 20 minutes to download and load the model
+            resources:
+              requests:
+                cpu: 500m
+                memory: 8Gi
+              limits:
+                cpu: "2" # leave room for etcd, Ceph and the API server
+                memory: 12Gi
+    service:
+      app:
+        ports:
+          http:
+            port: 8080
+    # No route on purpose: only reachable inside the cluster or by port-forward
+    persistence:
+      models: # can be downloaded again, so no volsync backup
+        accessMode: ReadWriteOnce
+        size: 20Gi
+        storageClass: ceph-block
