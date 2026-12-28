@@ -91,7 +91,8 @@ spec:
           - name: private
             namespace: networking
             sectionName: https
-    # AnkiConnect is only reachable through the private gateway
+    # AnkiConnect is only reachable through the private gateway, and directly by
+    # the weekly card job
     rawResources:
       ciliumnetworkpolicy:
         forceRename: anki
@@ -108,6 +109,9 @@ spec:
                   - matchLabels:
                       k8s:io.kubernetes.pod.namespace: networking
                       gateway.networking.k8s.io/gateway-name: private
+                  - matchLabels:
+                      k8s:io.kubernetes.pod.namespace: tools
+                      app.kubernetes.io/name: anki-cards
                 toPorts:
                   - ports:
                       - port: "8765"
