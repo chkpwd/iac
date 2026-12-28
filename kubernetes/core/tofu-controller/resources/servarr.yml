@@ -1,0 +1,37 @@
+---
+# yaml-language-server: $schema=https://chkpwd.github.io/iac/infra.contrib.fluxcd.io/terraform_v1alpha2.json
+apiVersion: infra.contrib.fluxcd.io/v1alpha2
+kind: Terraform
+metadata:
+  name: servarr
+  namespace: flux-system
+spec:
+  interval: 12h
+  retryInterval: 15m
+  # "replan" makes a new plan when the source changes and never applies it. To
+  # approve a plan, set this to its ID (kubectl get tf -n flux-system).
+  approvePlan: replan
+  path: ./servarr
+  sourceRef:
+    kind: OCIRepository
+    name: tf-files
+    namespace: flux-system
+  # Same workspace as the module's backend.tf. Setting it here keeps saved plans,
+  # so the plan that gets approved is the one that gets applied.
+  backendConfig:
+    customConfiguration: |
+      backend "remote" {
+        hostname     = "app.terraform.io"
+        organization = "chkpwd"
+        workspaces {
+          name = "servarr"
+        }
+      }
+  cliConfigSecretRef:
+    name: tf-cloud
+    namespace: flux-system
+  runnerPodTemplate:
+    spec:
+      envFrom:
+        - secretRef:
+            name: tf-runner-bws

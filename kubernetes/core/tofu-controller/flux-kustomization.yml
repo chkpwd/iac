@@ -24,11 +24,12 @@ apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: tofu-controller-resources
-  namespace: &ns flux-system
+  namespace: flux-system
 spec:
-  targetNamespace: *ns
   dependsOn:
     - name: tofu-controller
+    - name: external-secrets
+      namespace: security
   path: ./kubernetes/core/tofu-controller/resources
   commonMetadata:
     labels:
@@ -38,5 +39,6 @@ spec:
     kind: GitRepository
     name: chkpwd-ops
     namespace: flux-system
-  wait: true
+  # A plan waiting for approval never reports Ready.
+  wait: false
   interval: 30m

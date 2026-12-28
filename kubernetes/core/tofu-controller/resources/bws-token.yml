@@ -1,0 +1,71 @@
+---
+# Copies the BWS token from security/bws-secrets so runners can call bws_lookup.py.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: eso-bws-token-reader
+  namespace: flux-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: eso-read-bws-secrets
+  namespace: security
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["bws-secrets"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: eso-read-bws-secrets
+  namespace: security
+subjects:
+  - kind: ServiceAccount
+    name: eso-bws-token-reader
+    namespace: flux-system
+roleRef:
+  kind: Role
+  name: eso-read-bws-secrets
+  apiGroup: rbac.authorization.k8s.io
+---
+# yaml-language-server: $schema=https://chkpwd.github.io/iac/external-secrets.io/secretstore_v1beta1.json
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: bws-token
+  namespace: flux-system
+spec:
+  provider:
+    kubernetes:
+      remoteNamespace: security
+      server:
+        url: https://kubernetes.default.svc
+        caProvider:
+          type: ConfigMap
+          name: kube-root-ca.crt
+          key: ca.crt
+      auth:
+        serviceAccount:
+          name: eso-bws-token-reader
+---
+# yaml-language-server: $schema=https://chkpwd.github.io/iac/external-secrets.io/externalsecret_v1beta1.json
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: tf-runner-bws
+  namespace: flux-system
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: bws-token
+    kind: SecretStore
+  target:
+    name: tf-runner-bws
+  data:
+    - secretKey: BWS_ACCESS_TOKEN
+      remoteRef:
+        key: bws-secrets
+        property: token
