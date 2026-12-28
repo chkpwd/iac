@@ -1,6 +1,6 @@
 # Flux Instance Reference
 
-Flux Operator chart **v0.65.0**, Flux distribution **v0.65.0** (Flux 2.9.x).
+Flux Operator chart **v0.65.0**, Flux distribution **v0.65.0** (Flux 2.10.x).
 
 ---
 
