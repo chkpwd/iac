@@ -26,7 +26,7 @@ spec:
                 - /bin/sh
                 - -c
                 - |
-                  pip install --quiet --target /tmp/pylibs httpx 2>/dev/null
+                  pip install --quiet --target /tmp/pylibs httpx pyyaml 2>/dev/null
                   export PYTHONPATH=/tmp/pylibs
 
                   cat > /tmp/reporter.py << 'SCRIPT'
@@ -38,6 +38,7 @@ spec:
                   from datetime import datetime, timezone, timedelta
 
                   import httpx
+                  import yaml
 
                   MCP_URL = "http://flux-operator-mcp.flux-system.svc.cluster.local:9090/mcp"
                   SESSION_ID = None
@@ -90,51 +91,72 @@ spec:
 
 
                   def extract_text(result):
-                      if not result or "result" not in result:
+                      if "error" in result:
+                          raise RuntimeError(result["error"].get("message", "MCP error"))
+                      if "result" not in result:
                           return ""
                       content = result["result"].get("content", [])
                       parts = []
                       for item in content:
                           if isinstance(item, dict) and item.get("type") == "text":
                               parts.append(item["text"])
-                      return "\n".join(parts) if parts else str(result["result"])
+                      text = "\n".join(parts)
+                      if result["result"].get("isError"):
+                          raise RuntimeError(text[:200] or "tool call failed")
+                      return text
 
 
-                  def split_resources(text):
-                      if not text:
-                          return []
-                      blocks = re.split(r"^---\s*$", text, flags=re.MULTILINE)
-                      return [b.strip() for b in blocks if b.strip()]
+                  class Loader(getattr(yaml, "CSafeLoader", yaml.SafeLoader)):
+                      """Safe loader that keeps timestamps as strings."""
 
 
-                  def get_name_ns(block):
-                      name_m = re.search(r"^\s+name:\s+(\S+)\s*$", block, re.MULTILINE)
-                      ns_m = re.search(r"^\s+namespace:\s+(\S+)\s*$", block, re.MULTILINE)
-                      if not name_m:
-                          return None, None
-                      return name_m.group(1), ns_m.group(1) if ns_m else "default"
+                  Loader.yaml_implicit_resolvers = {
+                      key: [(tag, rx) for tag, rx in resolvers
+                            if tag != "tag:yaml.org,2002:timestamp"]
+                      for key, resolvers in Loader.yaml_implicit_resolvers.items()
+                  }
 
 
-                  def check_ready(block):
-                      conditions = re.findall(
-                          r"status:\s+\"?(\w+)\"?\s*\n\s+type:\s+Ready", block
-                      )
-                      if not conditions:
-                          conditions = re.findall(
-                              r"type:\s+Ready\s*\n.*?status:\s+\"?(\w+)\"?", block
-                          )
-                      if conditions and conditions[-1] == "True":
+                  def load_resources(text):
+                      """Parse a multi-document YAML string into a list of objects."""
+                      return [d for d in yaml.load_all(text or "", Loader) if isinstance(d, dict)]
+
+
+                  def dig(obj, *path, default=None):
+                      """Read a nested field, returning default when any step is missing."""
+                      for key in path:
+                          if not isinstance(obj, dict):
+                              return default
+                          obj = obj.get(key)
+                      return default if obj is None else obj
+
+
+                  def get_fqn(obj):
+                      ns = dig(obj, "metadata", "namespace", default="default")
+                      return f"{ns}/{dig(obj, 'metadata', 'name', default='?')}"
+
+
+                  def get_condition(obj, cond_type):
+                      for cond in dig(obj, "status", "conditions", default=[]):
+                          if cond.get("type") == cond_type:
+                              return cond
+                      return {}
+
+
+                  def check_ready(obj):
+                      cond = get_condition(obj, "Ready")
+                      if cond.get("status") == "True":
                           return True, "Ready"
-                      msg_match = re.search(
-                          r"message:\s+(.+?)\s*\n.*?type:\s+Ready", block, re.DOTALL
-                      )
-                      if not msg_match:
-                          msg_match = re.search(
-                              r"type:\s+Ready.*?message:\s+(.+?)$",
-                              block, re.MULTILINE | re.DOTALL
-                          )
-                      msg = msg_match.group(1).strip()[:120] if msg_match else "Not Ready"
-                      return False, msg
+                      return False, (cond.get("message") or "Not Ready").strip()[:120]
+
+
+                  def parse_time(value):
+                      if not value:
+                          return None
+                      try:
+                          return datetime.fromisoformat(value.replace("Z", "+00:00"))
+                      except ValueError:
+                          return None
 
 
                   def fmt_bytes(b):
@@ -148,36 +170,59 @@ spec:
                       return f"{b / 1024:.0f} KiB"
 
 
+                  def mem_to_mi(raw):
+                      """Convert a Kubernetes memory quantity to MiB."""
+                      m = re.fullmatch(r"(\d+(?:\.\d+)?)([KMGT]i?|k)?", str(raw or ""))
+                      if not m:
+                          return 0
+                      factors = {
+                          None: 1, "k": 1e3, "K": 1e3, "M": 1e6, "G": 1e9, "T": 1e12,
+                          "Ki": 1024, "Mi": 1024**2, "Gi": 1024**3, "Ti": 1024**4,
+                      }
+                      return float(m.group(1)) * factors[m.group(2)] / 1024**2
+
+
+                  def cpu_to_m(raw):
+                      """Convert a Kubernetes CPU quantity to millicores."""
+                      m = re.fullmatch(r"(\d+(?:\.\d+)?)([num])?", str(raw or ""))
+                      if not m:
+                          return 0
+                      factors = {None: 1000, "m": 1, "u": 1e-3, "n": 1e-6}
+                      return float(m.group(1)) * factors[m.group(2)]
+
+
                   # ─── PARSERS ────────────────────────────────────────────
 
-                  def parse_flux_instance(text):
-                      version = "unknown"
-                      dist_version = None
-                      components = []
-                      m = re.search(r"artifact:.*?:v?([\d.]+)", text)
-                      if m:
-                          version = f"v{m.group(1)}"
-                      dv = re.search(r"distribution:\s*\n\s+.*?\n\s+.*?version:\s+(\S+)", text)
-                      if dv:
-                          dist_version = dv.group(1)
-                      for m in re.finditer(r"^\s+- ([\w-]+controller|[\w-]+server)$", text, re.MULTILINE):
-                          components.append(m.group(1))
-                      ready_match = re.search(
-                          r"conditions:.*?type:\s+Ready\s*\n\s+.*?status:\s+\"?(\w+)\"?",
-                          text, re.DOTALL
-                      )
-                      is_ready = ready_match and ready_match.group(1) == "True" if ready_match else False
-                      return version, dist_version, components, is_ready
+                  def parse_flux_instance(objs):
+                      for obj in objs:
+                          if obj.get("kind") == "FluxInstance":
+                              # lastAppliedRevision looks like v2.7.0@sha256:...
+                              revision = dig(obj, "status", "lastAppliedRevision", default="unknown")
+                              return revision.split("@")[0], check_ready(obj)[0]
+                      return "unknown", False
 
 
-                  def parse_resource_health(text):
+                  def parse_resource_health(objs):
                       healthy, unhealthy = [], []
-                      for block in split_resources(text):
-                          name, ns = get_name_ns(block)
-                          if not name:
+                      for obj in objs:
+                          is_ready, msg = check_ready(obj)
+                          if is_ready:
+                              healthy.append(get_fqn(obj))
+                          else:
+                              unhealthy.append((get_fqn(obj), msg))
+                      return healthy, unhealthy
+
+
+                  def parse_flux_sources(objs):
+                      healthy, unhealthy = [], []
+                      for obj in objs:
+                          fqn = f"{obj.get('kind', 'Source')}/{get_fqn(obj)}"
+                          # OCI HelmRepositories are static objects: Flux never sets a status.
+                          if (obj.get("kind") == "HelmRepository"
+                                  and dig(obj, "spec", "type") == "oci"):
+                              healthy.append(fqn)
                               continue
-                          fqn = f"{ns}/{name}"
-                          is_ready, msg = check_ready(block)
+                          is_ready, msg = check_ready(obj)
                           if is_ready:
                               healthy.append(fqn)
                           else:
@@ -185,416 +230,220 @@ spec:
                       return healthy, unhealthy
 
 
-                  def parse_nodes(text):
+                  def parse_nodes(objs):
                       nodes = []
-                      for block in split_resources(text):
-                          name, _ = get_name_ns(block)
-                          if not name:
-                              continue
-                          ver_match = re.search(r"kubeletVersion:\s+(\S+)", block)
-                          version = ver_match.group(1) if ver_match else "?"
-                          is_ready, _ = check_ready(block)
-                          pressures = []
-                          for cond in ["MemoryPressure", "DiskPressure", "PIDPressure"]:
-                              m = re.search(
-                                  rf"status:\s+\"?(\w+)\"?\s*\n\s+type:\s+{cond}", block
-                              )
-                              if m and m.group(1) == "True":
-                                  pressures.append(cond.replace("Pressure", ""))
+                      for obj in objs:
                           nodes.append({
-                              "name": name, "ready": is_ready,
-                              "version": version, "pressures": pressures,
+                              "name": dig(obj, "metadata", "name", default="?"),
+                              "ready": check_ready(obj)[0],
+                              "version": dig(obj, "status", "nodeInfo", "kubeletVersion", default="?"),
+                              "pressures": [
+                                  kind for kind in ("Memory", "Disk", "PID")
+                                  if get_condition(obj, f"{kind}Pressure").get("status") == "True"
+                              ],
                           })
                       return nodes
 
 
-                  def parse_crashing_pods(text):
+                  def container_statuses(pod):
+                      return (dig(pod, "status", "initContainerStatuses", default=[])
+                              + dig(pod, "status", "containerStatuses", default=[]))
+
+
+                  def parse_crashing_pods(objs):
+                      failing = {
+                          "CrashLoopBackOff", "ImagePullBackOff", "ErrImagePull",
+                          "InvalidImageName", "CreateContainerConfigError",
+                          "CreateContainerError", "RunContainerError",
+                      }
                       crashing = []
-                      seen = set()
-                      for block in split_resources(text):
-                          if not re.search(r"(CrashLoopBackOff|ImagePullBackOff)", block):
-                              continue
-                          name, ns = get_name_ns(block)
-                          if not name:
-                              continue
-                          fqn = f"{ns}/{name}"
-                          if fqn in seen:
-                              continue
-                          seen.add(fqn)
-                          reason_match = re.search(
-                              r"reason:\s+(CrashLoopBackOff|ImagePullBackOff)", block
-                          )
-                          reason = reason_match.group(1) if reason_match else "Failing"
-                          restarts_match = re.search(r"restartCount:\s+(\d+)", block)
-                          restarts = restarts_match.group(1) if restarts_match else "?"
-                          crashing.append({"pod": fqn, "reason": reason, "restarts": restarts})
+                      for obj in objs:
+                          for cs in container_statuses(obj):
+                              reason = dig(cs, "state", "waiting", "reason")
+                              if reason in failing:
+                                  crashing.append({
+                                      "pod": get_fqn(obj), "reason": reason,
+                                      "restarts": cs.get("restartCount", 0),
+                                  })
+                                  break
                       return crashing
 
 
-                  def parse_high_restart_pods(text, threshold=5):
+                  def parse_recent_restarts(objs, hours=24):
+                      """Pods with a container that restarted within the last `hours`."""
+                      cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
+                      crashing = {p["pod"] for p in parse_crashing_pods(objs)}
                       pods = []
-                      seen = set()
-                      for block in split_resources(text):
-                          if re.search(r"(CrashLoopBackOff|ImagePullBackOff)", block):
+                      for obj in objs:
+                          if get_fqn(obj) in crashing:
                               continue
-                          name, ns = get_name_ns(block)
-                          if not name:
-                              continue
-                          fqn = f"{ns}/{name}"
-                          if fqn in seen:
-                              continue
-                          seen.add(fqn)
-                          restarts = re.findall(r"restartCount:\s+(\d+)", block)
-                          if restarts:
-                              max_r = max(int(r) for r in restarts)
-                              if max_r >= threshold:
-                                  pods.append({"pod": fqn, "restarts": max_r})
-                      pods.sort(key=lambda p: p["restarts"], reverse=True)
-                      return pods[:15]
-
-
-                  def parse_metrics(text):
-                      pods = []
-                      if not text:
-                          return pods
-                      entries = re.findall(
-                          r"container:\s+(\S+)\s*\n"
-                          r"\s+cpuUsage:\s+(\S+)\s*\n"
-                          r"\s+memUsage:\s+(\S+)\s*\n"
-                          r"\s+namespace:\s+(\S+)\s*\n"
-                          r"\s+pod:\s+(\S+)",
-                          text
-                      )
-                      for container, cpu_raw, mem_raw, ns, pod_name in entries:
-                          cpu_val = 0
-                          if cpu_raw.endswith("n"):
-                              cpu_val = int(cpu_raw[:-1]) / 1_000_000
-                          elif cpu_raw.endswith("m"):
-                              cpu_val = int(cpu_raw[:-1])
-                          mem_val = 0
-                          if mem_raw.endswith("Ki"):
-                              mem_val = int(mem_raw[:-2]) / 1024
-                          elif mem_raw.endswith("Mi"):
-                              mem_val = int(mem_raw[:-2])
-                          elif mem_raw.endswith("Gi"):
-                              mem_val = int(mem_raw[:-2]) * 1024
-                          pods.append({
-                              "pod": f"{ns}/{pod_name}", "container": container,
-                              "cpu": f"{cpu_val:.0f}m", "cpu_val": cpu_val,
-                              "mem": f"{mem_val:.0f}Mi", "mem_val": mem_val,
-                          })
-                      pods.sort(key=lambda p: p["mem_val"], reverse=True)
-                      return pods[:10]
-
-
-                  def parse_certificates(text):
-                      certs = []
-                      now = datetime.now(timezone.utc)
-                      for block in split_resources(text):
-                          name, ns = get_name_ns(block)
-                          if not name:
-                              continue
-                          not_after_m = re.search(r"notAfter:\s+\"?(\S+?)\"?\s*$", block, re.MULTILINE)
-                          renewal_m = re.search(r"renewalTime:\s+\"?(\S+?)\"?\s*$", block, re.MULTILINE)
-                          is_ready, _ = check_ready(block)
-                          days_left = None
-                          if not_after_m:
-                              try:
-                                  not_after = datetime.fromisoformat(
-                                      not_after_m.group(1).replace("Z", "+00:00")
-                                  )
-                                  days_left = (not_after - now).days
-                              except Exception:
-                                  pass
-                          certs.append({
-                              "name": f"{ns}/{name}", "ready": is_ready,
-                              "days_left": days_left,
-                          })
-                      return certs
-
-
-                  def parse_flux_sources(text):
-                      healthy, unhealthy = [], []
-                      for block in split_resources(text):
-                          name, ns = get_name_ns(block)
-                          if not name:
-                              continue
-                          kind_m = re.search(r"^kind:\s+(\S+)", block, re.MULTILINE)
-                          kind = kind_m.group(1) if kind_m else "Source"
-                          fqn = f"{kind}/{ns}/{name}"
-                          is_ready, msg = check_ready(block)
-                          if is_ready:
-                              healthy.append(fqn)
-                          else:
-                              unhealthy.append((fqn, msg))
-                      return healthy, unhealthy
-
-
-                  def parse_external_secrets(text):
-                      healthy, unhealthy = [], []
-                      for block in split_resources(text):
-                          name, ns = get_name_ns(block)
-                          if not name:
-                              continue
-                          fqn = f"{ns}/{name}"
-                          synced = re.findall(
-                              r"status:\s+\"?(\w+)\"?\s*\n\s+type:\s+SecretSynced", block
-                          )
-                          if not synced:
-                              synced = re.findall(
-                                  r"type:\s+SecretSynced\s*\n.*?status:\s+\"?(\w+)\"?", block
-                              )
-                          if not synced:
-                              is_ready, msg = check_ready(block)
-                              (healthy if is_ready else unhealthy).append(
-                                  fqn if is_ready else (fqn, msg)
-                              )
-                              continue
-                          if synced[-1] == "True":
-                              healthy.append(fqn)
-                          else:
-                              msg_m = re.search(
-                                  r"message:\s+(.+?)\s*\n.*?type:\s+SecretSynced",
-                                  block, re.DOTALL
-                              )
-                              msg = msg_m.group(1).strip()[:120] if msg_m else "Sync failed"
-                              unhealthy.append((fqn, msg))
-                      return healthy, unhealthy
-
-
-                  def parse_pvcs(text):
-                      issues = []
-                      total = 0
-                      for block in split_resources(text):
-                          name, ns = get_name_ns(block)
-                          if not name:
-                              continue
-                          total += 1
-                          phase_m = re.search(r"phase:\s+(\S+)", block)
-                          phase = phase_m.group(1) if phase_m else "Unknown"
-                          if phase != "Bound":
-                              issues.append({"pvc": f"{ns}/{name}", "phase": phase})
-                      return total, issues
-
-
-                  def parse_deployments_health(text):
-                      degraded = []
-                      total = 0
-                      for block in split_resources(text):
-                          name, ns = get_name_ns(block)
-                          if not name:
-                              continue
-                          total += 1
-                          kind_m = re.search(r"^kind:\s+(\S+)", block, re.MULTILINE)
-                          kind = kind_m.group(1) if kind_m else "Workload"
-                          desired_m = re.search(r"replicas:\s+(\d+)", block)
-                          ready_m = re.search(r"readyReplicas:\s+(\d+)", block)
-                          unavail_m = re.search(r"unavailableReplicas:\s+(\d+)", block)
-                          desired = int(desired_m.group(1)) if desired_m else 0
-                          ready = int(ready_m.group(1)) if ready_m else 0
-                          unavail = int(unavail_m.group(1)) if unavail_m else 0
-                          if unavail > 0 or (desired > 0 and ready < desired):
-                              degraded.append({
-                                  "name": f"{ns}/{name}", "kind": kind,
-                                  "ready": ready, "desired": desired,
+                          recent = []
+                          for cs in dig(obj, "status", "containerStatuses", default=[]):
+                              last = dig(cs, "lastState", "terminated", default={})
+                              finished = parse_time(last.get("finishedAt"))
+                              if finished and finished >= cutoff:
+                                  recent.append((cs.get("restartCount", 0), last.get("reason", "Unknown")))
+                          if recent:
+                              restarts, reason = max(recent)
+                              pods.append({
+                                  "pod": get_fqn(obj), "restarts": restarts, "reason": reason,
                               })
-                      return total, degraded
+                      pods.sort(key=lambda p: p["restarts"], reverse=True)
+                      return pods
 
 
-                  def parse_warning_events(text):
-                      warnings = []
-                      for block in split_resources(text):
-                          if not re.search(r"type:\s+Warning", block):
-                              continue
-                          name, ns = get_name_ns(block)
-                          reason_m = re.search(r"reason:\s+(\S+)", block)
-                          msg_m = re.search(r"message:\s+(.+?)$", block, re.MULTILINE)
-                          involved_m = re.search(
-                              r"involvedObject:\s*\n\s+.*?name:\s+(\S+)", block
-                          )
-                          count_m = re.search(r"count:\s+(\d+)", block)
-                          warnings.append({
-                              "ns": ns or "?",
-                              "object": involved_m.group(1) if involved_m else (name or "?"),
-                              "reason": reason_m.group(1) if reason_m else "Unknown",
-                              "message": msg_m.group(1).strip()[:80] if msg_m else "",
-                              "count": int(count_m.group(1)) if count_m else 1,
-                          })
-                      seen = {}
-                      for w in warnings:
-                          key = f"{w['ns']}/{w['object']}/{w['reason']}"
-                          if key in seen:
-                              seen[key]["count"] += w["count"]
+                  def parse_metrics(objs):
+                      pods = []
+                      for obj in objs:
+                          for item in obj.get("items") or []:
+                              cpu_val = cpu_to_m(item.get("cpuUsage"))
+                              mem_val = mem_to_mi(item.get("memUsage"))
+                              pods.append({
+                                  "pod": f"{item.get('namespace')}/{item.get('pod')}",
+                                  "container": item.get("container"),
+                                  "cpu": f"{cpu_val:.0f}m",
+                                  "mem": f"{mem_val:.0f}Mi", "mem_val": mem_val,
+                              })
+                      pods.sort(key=lambda p: p["mem_val"], reverse=True)
+                      return pods
+
+
+                  def parse_certificates(objs, grace_hours=1):
+                      """Return (total, issues). Expiry alone is not an issue: short-lived
+                      certificates are always close to it, so check for a missed renewal."""
+                      issues = []
+                      now = datetime.now(timezone.utc)
+                      for obj in objs:
+                          not_after = parse_time(dig(obj, "status", "notAfter"))
+                          renewal = parse_time(dig(obj, "status", "renewalTime"))
+                          is_ready, msg = check_ready(obj)
+                          if not_after and not_after <= now:
+                              state, detail = "EXPIRED", f"expired {not_after:%b %d %H:%M} UTC"
+                          elif not is_ready:
+                              state, detail = "FAIL", msg
+                          elif renewal and renewal + timedelta(hours=grace_hours) < now:
+                              state, detail = "OVERDUE", f"renewal was due {renewal:%b %d %H:%M} UTC"
                           else:
-                              seen[key] = w
+                              continue
+                          issues.append({"name": get_fqn(obj), "state": state, "detail": detail})
+                      return len(objs), issues
+
+
+                  def parse_pvcs(objs):
+                      issues = []
+                      for obj in objs:
+                          phase = dig(obj, "status", "phase", default="Unknown")
+                          if phase != "Bound":
+                              issues.append({"pvc": get_fqn(obj), "phase": phase})
+                      return len(objs), issues
+
+
+                  def parse_deployments_health(objs):
+                      degraded = []
+                      for obj in objs:
+                          desired = dig(obj, "spec", "replicas", default=1)
+                          ready = dig(obj, "status", "readyReplicas", default=0)
+                          if ready < desired:
+                              degraded.append({
+                                  "name": get_fqn(obj), "ready": ready, "desired": desired,
+                              })
+                      return len(objs), degraded
+
+
+                  def parse_warning_events(objs):
+                      seen = {}
+                      for obj in objs:
+                          if obj.get("type") != "Warning":
+                              continue
+                          ns = dig(obj, "involvedObject", "namespace") or dig(
+                              obj, "metadata", "namespace", default="?")
+                          name = dig(obj, "involvedObject", "name", default="?")
+                          reason = obj.get("reason") or "Unknown"
+                          count = obj.get("count") or dig(obj, "series", "count", default=1)
+                          key = (ns, name, reason)
+                          if key in seen:
+                              seen[key]["count"] += count
+                          else:
+                              seen[key] = {
+                                  "ns": ns, "object": name, "reason": reason, "count": count,
+                                  "message": " ".join((obj.get("message") or "").split())[:80],
+                              }
                       return sorted(seen.values(), key=lambda w: w["count"], reverse=True)[:20]
 
 
-                  def parse_stale_reconciliations(hr_text, ks_text, hours=2):
+                  def parse_stale_reconciliations(objs, hours=2):
                       stale = []
                       now = datetime.now(timezone.utc)
-                      cutoff = now - timedelta(hours=hours)
-                      for text, kind in [(hr_text, "HelmRelease"), (ks_text, "Kustomization")]:
-                          for block in split_resources(text or ""):
-                              name, ns = get_name_ns(block)
-                              if not name:
-                                  continue
-                              is_ready, _ = check_ready(block)
-                              if is_ready:
-                                  continue
-                              ltt_m = re.search(
-                                  r"lastTransitionTime:\s+\"?(\S+?)\"?\s*\n.*?type:\s+Ready",
-                                  block, re.DOTALL
-                              )
-                              if ltt_m:
-                                  try:
-                                      ltt = datetime.fromisoformat(
-                                          ltt_m.group(1).replace("Z", "+00:00")
-                                      )
-                                      if ltt < cutoff:
-                                          age_h = (now - ltt).total_seconds() / 3600
-                                          stale.append({
-                                              "name": f"{ns}/{name}",
-                                              "kind": kind,
-                                              "hours": f"{age_h:.0f}",
-                                          })
-                                  except Exception:
-                                      pass
+                      for obj in objs:
+                          if check_ready(obj)[0]:
+                              continue
+                          since = parse_time(get_condition(obj, "Ready").get("lastTransitionTime"))
+                          if since and now - since > timedelta(hours=hours):
+                              stale.append({
+                                  "name": get_fqn(obj),
+                                  "kind": obj.get("kind", "?"),
+                                  "hours": f"{(now - since).total_seconds() / 3600:.0f}",
+                              })
                       return stale
 
 
-                  def parse_ceph_cluster(text):
-                      info = {
-                          "health": "UNKNOWN", "version": "unknown",
-                          "total_bytes": 0, "used_bytes": 0, "avail_bytes": 0,
-                          "osd_count": 0, "phase": "Unknown",
+                  def parse_ceph_cluster(objs):
+                      status = dig(objs[0], "status", default={}) if objs else {}
+                      capacity = dig(status, "ceph", "capacity", default={})
+                      return {
+                          "health": dig(status, "ceph", "health", default="UNKNOWN"),
+                          "version": dig(status, "version", "version", default="unknown"),
+                          "total_bytes": capacity.get("bytesTotal") or 0,
+                          "used_bytes": capacity.get("bytesUsed") or 0,
+                          "avail_bytes": capacity.get("bytesAvailable") or 0,
+                          "osd_count": sum(
+                              dig(status, "storage", "osd", "storeType", default={}).values()
+                          ),
                       }
-                      if not text:
-                          return info
-                      for key, pattern in [
-                          ("health", r"health:\s+(HEALTH_\w+)"),
-                          ("phase", r"phase:\s+(\w+)"),
-                          ("version", r"version:\s+(\S+)"),
-                      ]:
-                          m = re.search(pattern, text)
-                          if m:
-                              info[key] = m.group(1)
-                      for key, pattern in [
-                          ("total_bytes", r"bytesTotal:\s+(\d+)"),
-                          ("used_bytes", r"bytesUsed:\s+(\d+)"),
-                          ("avail_bytes", r"bytesAvailable:\s+(\d+)"),
-                          ("osd_count", r"bluestore:\s+(\d+)"),
-                      ]:
-                          m = re.search(pattern, text)
-                          if m:
-                              info[key] = int(m.group(1))
-                      return info
 
 
-                  def parse_ceph_blockpools(text):
-                      pools = []
-                      for block in split_resources(text):
-                          name, ns = get_name_ns(block)
-                          if not name:
-                              continue
-                          phase_m = re.search(r"phase:\s+(\w+)", block)
-                          pools.append({
-                              "name": name,
-                              "phase": phase_m.group(1) if phase_m else "Unknown",
-                          })
-                      return pools
+                  def parse_ceph_blockpools(objs):
+                      return [{
+                          "name": dig(obj, "metadata", "name", default="?"),
+                          "phase": dig(obj, "status", "phase", default="Unknown"),
+                      } for obj in objs]
 
 
-                  def parse_cilium_lb_pools(text):
+                  def parse_cilium_lb_pools(objs):
                       """Parse CiliumLoadBalancerIPPool status for IP allocation."""
                       pools = []
-                      for block in split_resources(text):
-                          name, _ = get_name_ns(block)
-                          if not name:
-                              continue
-                          total_m = re.search(r"type:\s+cilium\.io/IPsTotal.*?message:\s+\"?(\d+)", block, re.DOTALL)
-                          avail_m = re.search(r"type:\s+cilium\.io/IPsAvailable.*?message:\s+\"?(\d+)", block, re.DOTALL)
-                          # Try alternate order (message before type)
-                          if not total_m:
-                              total_m = re.search(r"message:\s+\"?(\d+)\"?.*?type:\s+cilium\.io/IPsTotal", block, re.DOTALL)
-                          if not avail_m:
-                              avail_m = re.search(r"message:\s+\"?(\d+)\"?.*?type:\s+cilium\.io/IPsAvailable", block, re.DOTALL)
-                          cidr_m = re.search(r"cidr:\s+(\S+)", block)
-                          total = int(total_m.group(1)) if total_m else 0
-                          avail = int(avail_m.group(1)) if avail_m else 0
+                      for obj in objs:
+                          # Cilium reports each count as the message of its condition.
+                          total = int(get_condition(obj, "cilium.io/IPsTotal").get("message") or 0)
+                          used = int(get_condition(obj, "cilium.io/IPsUsed").get("message") or 0)
+                          blocks = dig(obj, "spec", "blocks", default=[])
                           pools.append({
-                              "name": name,
-                              "cidr": cidr_m.group(1) if cidr_m else "?",
-                              "total": total, "available": avail,
-                              "used": total - avail,
+                              "name": dig(obj, "metadata", "name", default="?"),
+                              "cidr": ", ".join(
+                                  b.get("cidr") or f"{b.get('start')}-{b.get('stop')}" for b in blocks
+                              ),
+                              "total": total, "used": used,
                           })
                       return pools
 
 
-                  def count_cilium_resources(endpoints_text, identities_text):
-                      """Count CiliumEndpoints and CiliumIdentities."""
-                      ep_count = len(split_resources(endpoints_text)) if endpoints_text else 0
-                      id_count = len(split_resources(identities_text)) if identities_text else 0
-                      return ep_count, id_count
-
-
-                  def parse_resource_usage_vs_limits(pods_text, metrics_text):
+                  def parse_resource_usage_vs_limits(pods, metrics):
                       limits = {}
-                      for block in split_resources(pods_text or ""):
-                          name, ns = get_name_ns(block)
-                          if not name:
-                              continue
-                          container_blocks = re.findall(
-                              r"- (?:name|containerPort).*?(?=\n\s+- |\nstatus:|\Z)",
-                              block, re.DOTALL
-                          )
-                          for cb in container_blocks:
-                              cn_m = re.search(r"name:\s+(\S+)", cb)
-                              lim_m = re.search(r"limits:\s*\n\s+.*?memory:\s+(\S+)", cb)
-                              if cn_m and lim_m:
-                                  lim_raw = lim_m.group(1)
-                                  lim_mi = 0
-                                  if lim_raw.endswith("Mi"):
-                                      lim_mi = int(lim_raw[:-2])
-                                  elif lim_raw.endswith("Gi"):
-                                      lim_mi = int(lim_raw[:-2]) * 1024
-                                  elif lim_raw.endswith("Ki"):
-                                      lim_mi = int(lim_raw[:-2]) / 1024
-                                  if lim_mi > 0:
-                                      limits[f"{ns}/{name}/{cn_m.group(1)}"] = lim_mi
+                      for pod in pods:
+                          for c in dig(pod, "spec", "containers", default=[]):
+                              limit = mem_to_mi(dig(c, "resources", "limits", "memory"))
+                              if limit > 0:
+                                  limits[(get_fqn(pod), c.get("name"))] = limit
                       at_risk = []
-                      if not metrics_text:
-                          return at_risk
-                      entries = re.findall(
-                          r"container:\s+(\S+)\s*\n"
-                          r"\s+cpuUsage:\s+(\S+)\s*\n"
-                          r"\s+memUsage:\s+(\S+)\s*\n"
-                          r"\s+namespace:\s+(\S+)\s*\n"
-                          r"\s+pod:\s+(\S+)",
-                          metrics_text
-                      )
-                      for container, _, mem_raw, ns, pod_name in entries:
-                          mem_val = 0
-                          if mem_raw.endswith("Ki"):
-                              mem_val = int(mem_raw[:-2]) / 1024
-                          elif mem_raw.endswith("Mi"):
-                              mem_val = int(mem_raw[:-2])
-                          elif mem_raw.endswith("Gi"):
-                              mem_val = int(mem_raw[:-2]) * 1024
-                          key = f"{ns}/{pod_name}/{container}"
-                          if key in limits:
-                              limit = limits[key]
-                              pct = (mem_val / limit) * 100
-                              if pct >= 80:
-                                  at_risk.append({
-                                      "pod": f"{ns}/{pod_name}",
-                                      "container": container,
-                                      "usage_mi": mem_val,
-                                      "limit_mi": limit,
-                                      "pct": pct,
-                                  })
+                      for m in metrics:
+                          limit = limits.get((m["pod"], m["container"]))
+                          if limit and m["mem_val"] / limit >= 0.8:
+                              at_risk.append({
+                                  "pod": m["pod"], "container": m["container"],
+                                  "pct": m["mem_val"] / limit * 100,
+                              })
                       at_risk.sort(key=lambda x: x["pct"], reverse=True)
-                      return at_risk[:10]
+                      return at_risk
 
 
                   # ─── EMBED CONSTRUCTION ─────────────────────────────────
@@ -610,11 +459,11 @@ spec:
                       # Collected after we know issue state — inserted at pos 0 later
 
                       # ── 2. FLUX GITOPS ────────────────────────────────
-                      version, dist_ver, components, flux_ready = parse_flux_instance(
-                          data.get("flux_instance", "")
+                      version, flux_ready = parse_flux_instance(
+                          data.get("flux_instance", [])
                       )
-                      hr_ok, hr_fail = parse_resource_health(data.get("helm_releases", ""))
-                      ks_ok, ks_fail = parse_resource_health(data.get("kustomizations", ""))
+                      hr_ok, hr_fail = parse_resource_health(data.get("helm_releases", []))
+                      ks_ok, ks_fail = parse_resource_health(data.get("kustomizations", []))
                       src_ok, src_fail = [], []
                       for key in ["git_repos", "oci_repos", "helm_repos"]:
                           h, u = parse_flux_sources(data.get(key, ""))
@@ -628,7 +477,7 @@ spec:
                       flux_fields = [
                           {
                               "name": "Flux",
-                              "value": f"`{version}`{(' · dist ' + dist_ver) if dist_ver else ''}",
+                              "value": f"`{version}`",
                               "inline": True,
                           },
                           {
@@ -679,7 +528,7 @@ spec:
 
                       # Stale reconciliations
                       stale = parse_stale_reconciliations(
-                          data.get("helm_releases", ""), data.get("kustomizations", "")
+                          data.get("helm_releases", []) + data.get("kustomizations", [])
                       )
                       if stale:
                           fail_lines.append("")
@@ -703,7 +552,7 @@ spec:
 
                       # ── 3. INFRASTRUCTURE ─────────────────────────────
                       # Nodes
-                      nodes = parse_nodes(data.get("nodes", ""))
+                      nodes = parse_nodes(data.get("nodes", []))
                       node_lines = []
                       node_ok = True
                       for n in nodes:
@@ -721,8 +570,8 @@ spec:
                           node_lines.append(line)
 
                       # Ceph
-                      ceph = parse_ceph_cluster(data.get("ceph_cluster", ""))
-                      ceph_pools = parse_ceph_blockpools(data.get("ceph_blockpools", ""))
+                      ceph = parse_ceph_cluster(data.get("ceph_cluster", []))
+                      ceph_pools = parse_ceph_blockpools(data.get("ceph_blockpools", []))
                       total_b = ceph["total_bytes"]
                       used_b = ceph["used_bytes"]
                       avail_b = ceph["avail_bytes"]
@@ -749,11 +598,9 @@ spec:
                           ceph_line += f"\nPools: {pool_str}"
 
                       # Cilium
-                      cilium_pools = parse_cilium_lb_pools(data.get("cilium_lb_pools", ""))
-                      ep_count, id_count = count_cilium_resources(
-                          data.get("cilium_endpoints", ""),
-                          data.get("cilium_identities", ""),
-                      )
+                      cilium_pools = parse_cilium_lb_pools(data.get("cilium_lb_pools", []))
+                      ep_count = len(data.get("cilium_endpoints", []))
+                      id_count = len(data.get("cilium_identities", []))
                       cilium_parts = [f"`{ep_count}` endpoints · `{id_count}` identities"]
                       for pool in cilium_pools:
                           pct = (pool["used"] / pool["total"] * 100) if pool["total"] > 0 else 0
@@ -793,38 +640,20 @@ spec:
                       })
 
                       # ── 4. SECURITY & SECRETS ─────────────────────────
-                      certs = parse_certificates(data.get("certificates", ""))
-                      es_ok, es_fail = parse_external_secrets(data.get("external_secrets", ""))
+                      cert_total, cert_issues = parse_certificates(data.get("certificates", []))
+                      es_ok, es_fail = parse_resource_health(data.get("external_secrets", []))
                       es_total = len(es_ok) + len(es_fail)
-
-                      expiring = [c for c in certs if c["days_left"] is not None and c["days_left"] <= 14]
-                      not_ready_certs = [c for c in certs if not c["ready"] and c not in expiring]
-                      cert_issues = expiring + not_ready_certs
 
                       sec_lines = []
 
                       # Certs summary
                       if cert_issues:
                           has_issues = True
+                          issue_summary.append(f"{len(cert_issues)} certificate(s) need attention")
                           for c in cert_issues[:5]:
-                              if c["days_left"] is not None and c["days_left"] <= 0:
-                                  sec_lines.append(f"` EXPIRED ` **{c['name']}**")
-                                  issue_summary.append(f"Certificate expired: {c['name']}")
-                              elif c["days_left"] is not None and c["days_left"] <= 7:
-                                  sec_lines.append(
-                                      f"` {c['days_left']}d ` **{c['name']}** — expiring soon"
-                                  )
-                                  issue_summary.append(f"Certificate expiring in {c['days_left']}d")
-                              elif c["days_left"] is not None:
-                                  sec_lines.append(
-                                      f"` {c['days_left']}d ` **{c['name']}**"
-                                  )
-                              elif not c["ready"]:
-                                  sec_lines.append(f"` FAIL ` **{c['name']}** — not ready")
+                              sec_lines.append(f"` {c['state']} ` **{c['name']}** — {c['detail']}")
                       else:
-                          sec_lines.append(
-                              f"All `{len(certs)}` certificates valid"
-                          )
+                          sec_lines.append(f"All `{cert_total}` certificates valid")
 
                       sec_lines.append("")  # spacer
 
@@ -847,12 +676,12 @@ spec:
                       })
 
                       # ── 5. WORKLOAD HEALTH ────────────────────────────
-                      crashing = parse_crashing_pods(data.get("pods", ""))
-                      flapping = parse_high_restart_pods(data.get("pods", ""))
-                      dep_total, dep_bad = parse_deployments_health(data.get("deployments", ""))
-                      sts_total, sts_bad = parse_deployments_health(data.get("statefulsets", ""))
+                      crashing = parse_crashing_pods(data.get("pods", []))
+                      flapping = parse_recent_restarts(data.get("pods", []))
+                      dep_total, dep_bad = parse_deployments_health(data.get("deployments", []))
+                      sts_total, sts_bad = parse_deployments_health(data.get("statefulsets", []))
                       all_degraded = dep_bad + sts_bad
-                      pvc_total, pvc_issues = parse_pvcs(data.get("pvcs", ""))
+                      pvc_total, pvc_issues = parse_pvcs(data.get("pvcs", []))
 
                       wl_lines = []
                       wl_has_issues = False
@@ -881,13 +710,14 @@ spec:
                                   f"{p['reason']} ×{p['restarts']}"
                               )
 
-                      # Flapping pods
+                      # Pods that restarted in the last 24h
                       if flapping:
                           if wl_lines:
                               wl_lines.append("")
                           for p in flapping[:5]:
                               wl_lines.append(
-                                  f"` {p['restarts']}× ` {p['pod']} — restarting"
+                                  f"` RESTART ` {p['pod']} — {p['reason']} "
+                                  f"in last 24h (×{p['restarts']} total)"
                               )
 
                       # PVC issues
@@ -915,10 +745,9 @@ spec:
                       })
 
                       # ── 6. RESOURCE PRESSURE ──────────────────────────
-                      at_risk = parse_resource_usage_vs_limits(
-                          data.get("pods", ""), data.get("metrics", "")
-                      )
-                      top_pods = parse_metrics(data.get("metrics", ""))
+                      usage = parse_metrics(data.get("metrics", []))
+                      at_risk = parse_resource_usage_vs_limits(data.get("pods", []), usage)
+                      top_pods = usage[:10]
 
                       res_fields = []
 
@@ -956,7 +785,7 @@ spec:
                           })
 
                       # ── 7. EVENTS ─────────────────────────────────────
-                      warnings = parse_warning_events(data.get("events", ""))
+                      warnings = parse_warning_events(data.get("events", []))
                       if warnings:
                           evt_lines = []
                           for w in warnings[:12]:
@@ -974,6 +803,8 @@ spec:
 
                       # ── 8. ERRORS ─────────────────────────────────────
                       if errors:
+                          has_issues = True
+                          issue_summary.append(f"{len(errors)} check(s) could not run")
                           embeds.append({
                               "author": {"name": "Collection Errors"},
                               "color": C_DIM,
@@ -1029,7 +860,7 @@ spec:
                       async def safe_call(key, tool, args=None):
                           try:
                               result = await call_tool(client, tool, args)
-                              data[key] = extract_text(result)
+                              data[key] = load_resources(extract_text(result))
                           except Exception as exc:
                               errors.append(f"{key}: {exc}")
 
@@ -1044,7 +875,7 @@ spec:
                           "apiVersion": "source.toolkit.fluxcd.io/v1", "kind": "GitRepository",
                       })
                       await safe_call("oci_repos", "get_kubernetes_resources", {
-                          "apiVersion": "source.toolkit.fluxcd.io/v1beta2", "kind": "OCIRepository",
+                          "apiVersion": "source.toolkit.fluxcd.io/v1", "kind": "OCIRepository",
                       })
                       await safe_call("helm_repos", "get_kubernetes_resources", {
                           "apiVersion": "source.toolkit.fluxcd.io/v1", "kind": "HelmRepository",
@@ -1094,22 +925,19 @@ spec:
                           ns_result = await call_tool(client, "get_kubernetes_resources", {
                               "apiVersion": "v1", "kind": "Namespace",
                           })
-                          ns_text = extract_text(ns_result)
-                          namespaces = re.findall(
-                              r"^\s+name:\s+(\S+)\s*$", ns_text, re.MULTILINE
-                          )
+                          namespaces = [
+                              ns["metadata"]["name"] for ns in load_resources(extract_text(ns_result))
+                          ]
                           all_metrics = []
                           for ns in namespaces:
                               try:
                                   result = await call_tool(client, "get_kubernetes_metrics", {
                                       "pod_namespace": ns,
                                   })
-                                  text = extract_text(result)
-                                  if text:
-                                      all_metrics.append(text)
+                                  all_metrics.extend(load_resources(extract_text(result)))
                               except Exception:
                                   pass
-                          data["metrics"] = "\n".join(all_metrics)
+                          data["metrics"] = all_metrics
                       except Exception as exc:
                           errors.append(f"metrics: {exc}")
 
