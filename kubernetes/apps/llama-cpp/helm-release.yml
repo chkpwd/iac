@@ -18,7 +18,6 @@ spec:
         namespace: flux-system
   values:
     defaultPodOptions:
-      automountServiceAccountToken: false
       affinity:
         nodeAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
@@ -37,7 +36,6 @@ spec:
         seccompProfile: {type: RuntimeDefault}
     controllers:
       llama-cpp:
-        strategy: Recreate
         containers:
           app:
             image:
@@ -88,16 +86,12 @@ spec:
                 memory: 12Gi
     service:
       app:
-        controller: llama-cpp
         ports:
           http:
             port: 8080
     # No route on purpose: only reachable inside the cluster or by port-forward
     persistence:
       models: # can be downloaded again, so no volsync backup
-        type: persistentVolumeClaim
         accessMode: ReadWriteOnce
         size: 20Gi
         storageClass: ceph-block
-        globalMounts:
-          - path: /models
