@@ -1,4 +1,4 @@
-FROM ghcr.io/astral-sh/uv:0.11.32 AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
 FROM docker.io/library/python:3.15-slim
 
