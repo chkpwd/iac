@@ -75,6 +75,10 @@ helm-controller watches its own memory use every 500ms. If it hits 95% of the li
 
 If a new commit lands while kustomize-controller is still doing health checks on the previous apply, it cancels and starts fresh. Avoids stale health check state blocking a new deployment.
 
+### Terraform alerts (Alert CRD)
+
+Adds `Terraform` to the kinds an Alert can watch, so tofu-controller events can go to Discord. It patches the CRD by version index, so check it when a Flux upgrade changes the CRD's versions.
+
 ### Config watch label selector
 
 ```text
