@@ -47,7 +47,9 @@ Use only facts stated in the text you are given.
 - Each card tests one fact. Never ask two things in one question.
 - The question has only one possible answer and makes sense without the text,
   so never write "the paragraph", "the article" or "this week".
-- The answer is short: a phrase or one sentence.
+- Never ask for "one way", "an example" or anything else with several answers.
+- The answer is short, a phrase or one sentence, and says something that the
+  question doesn't already give away.
 - Skip any question in the text that the text itself doesn't answer.
 - Prefer reasons, Bible examples and what a scripture teaches over trivia.
 - "evidence" is 4 to 12 consecutive words copied exactly from the text that
@@ -192,12 +194,13 @@ def scripture(path):
     """The text of a cited scripture, from the chapter it links to."""
     address, root = page(path)
     match = re.search(
-        r"v=(\d+):(\d+):(\d+)-(\d+):(\d+):(\d+)",
+        r"v=(\d+):(\d+):(\d+)(?:-\d+:(\d+):(\d+))?",
         urllib.parse.unquote(urllib.parse.urlsplit(address).fragment),
     )
     if not match:
         return ""
-    book, chapter, first, _, last_chapter, last = map(int, match.groups())
+    book, chapter, first = map(int, match.group(1, 2, 3))
+    last_chapter, last = map(int, match.group(4, 5) if match[4] else match.group(2, 3))
     if chapter != last_chapter:
         return ""  # a reading assignment, not a single point
     verses = []
@@ -206,7 +209,8 @@ def scripture(path):
         if found:
             numbers = tuple(map(int, found.groups()))
             if numbers[:2] == (book, chapter) and first <= numbers[2] <= last:
-                verses.append(text_of(element))
+                # "+" marks a cross-reference
+                verses.append(text_of(element).replace("+", ""))
     return " ".join(verses)
 
 
@@ -324,18 +328,17 @@ def publications(monday):
 
 
 def chunks(sections):
-    """Join short neighbours. A question always stays with its paragraphs."""
-    labels, texts, count = [], [], 0
+    """Group short neighbours. A question always stays with its paragraphs."""
+    group, count = [], 0
     for label, text in sections:
         words = len(text.split())
-        if texts and count + words > CHUNK_WORDS:
-            yield "; ".join(labels), "\n".join(texts)
-            labels, texts, count = [], [], 0
-        labels.append(label)
-        texts.append(text)
+        if group and count + words > CHUNK_WORDS:
+            yield group
+            group, count = [], 0
+        group.append((label, text))
         count += words
-    if texts:
-        yield "; ".join(labels), "\n".join(texts)
+    if group:
+        yield group
 
 
 def normalise(text):
@@ -386,28 +389,46 @@ def generate(title, text):
     return cards
 
 
-def problem(card, text, seen):
+def repeats(question, answer):
+    """Whether the answer only says the question again."""
+    known = {word[:4] for word in normalise(question).split()}
+    words = [word[:4] for word in normalise(answer).split() if len(word) > 3]
+    return len(words) > 2 and sum(w in known for w in words) / len(words) >= 0.8
+
+
+def problem(card, seen):
     question, answer = card["question"].strip(), card["answer"].strip()
-    evidence = normalise(card["evidence"])
     if not question.endswith("?") or question.count("?") > 1:
         return "not a single question"
     if not answer or len(answer.split()) > 40:
         return "answer is empty or too long"
-    if re.search(r"\b(paragraph|article|this week|the text)\b", question, re.I):
+    if re.search(r"\b(paragraph|article|this week)\b", question, re.I):
         return "question refers to the source"
-    if len(evidence.split()) < 3 or evidence not in normalise(statements(text)):
-        return "evidence isn't in the source"
+    if repeats(question, answer):
+        return "answer repeats the question"
     if normalise(question) in seen:
         return "duplicate"
     return None
 
 
+def source_of(card, group):
+    """The section that holds the card's evidence."""
+    evidence = normalise(card["evidence"])
+    if len(evidence.split()) >= 3:
+        for label, text in group:
+            if evidence in normalise(statements(text)):
+                return label
+    return None
+
+
 def make_cards(title, sections):
     kept, seen = [], set()
-    for label, text in chunks(sections):
-        log(f"  {label} ({len(text.split())} words)")
+    for group in chunks(sections):
+        text = "\n".join(text for _, text in group)
+        log(f"  {'; '.join(label for label, _ in group)} ({len(text.split())} words)")
         for card in generate(title, text):
-            reason = problem(card, text, seen)
+            label = source_of(card, group)
+            reason = problem(card, seen) if label else "evidence isn't in the source"
             if reason:
                 log(f"  dropped, {reason}: {json.dumps(card, ensure_ascii=False)}")
                 continue
