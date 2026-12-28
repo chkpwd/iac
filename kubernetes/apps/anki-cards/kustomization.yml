@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - external-secret.yml
+  - helm-release.yml
+configMapGenerator:
+  - name: anki-cards
+    files:
+      - wol_cards/__init__.py
+      - wol_cards/__main__.py
+      - wol_cards/anki.py
+      - wol_cards/cards.py
+      - wol_cards/collect.py
+      - wol_cards/discord.py
+      - wol_cards/rules.txt
+      - wol_cards/wol.py
+generatorOptions:
+  disableNameSuffixHash: true
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled

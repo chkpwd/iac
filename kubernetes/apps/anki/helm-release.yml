@@ -92,7 +92,8 @@ spec:
             namespace: networking
             sectionName: https
     # The Anki window (VNC on 5900) has no password, so only a port-forward can
-    # reach it. AnkiConnect is only reachable through the private gateway.
+    # reach it. AnkiConnect is only reachable through the private gateway,
+    # and directly by the weekly card job.
     rawResources:
       ciliumnetworkpolicy:
         forceRename: anki
@@ -109,6 +110,9 @@ spec:
                   - matchLabels:
                       k8s:io.kubernetes.pod.namespace: networking
                       gateway.networking.k8s.io/gateway-name: private
+                  - matchLabels:
+                      k8s:io.kubernetes.pod.namespace: tools
+                      app.kubernetes.io/name: anki-cards
                 toPorts:
                   - ports:
                       - port: "8765"
