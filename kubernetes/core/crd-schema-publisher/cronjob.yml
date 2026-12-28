@@ -53,6 +53,8 @@ spec:
               command: ["/bin/sh", "-c"]
               args:
                 - |
+                  # Fail the job if any step fails, including the push
+                  set -e
                   while [ ! -f /data/current/index.html ]; do sleep 5; done
                   echo "Publisher complete, starting git sync"
 
@@ -77,11 +79,14 @@ spec:
                   git add -A
                   if ! git diff --cached --quiet; then
                     git commit -m "update schemas $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-                    git push origin "${GIT_BRANCH}"
-                    echo "Schemas pushed successfully"
                   else
-                    echo "No changes to push"
+                    echo "No schema changes"
                   fi
+
+                  # /repo survives a container restart, so always push: a retry may
+                  # find the commit already made but not pushed yet.
+                  git push origin "${GIT_BRANCH}"
+                  echo "Schemas are up to date on ${GIT_BRANCH}"
               env:
                 - name: GITHUB_TOKEN
                   valueFrom:
