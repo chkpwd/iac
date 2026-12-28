@@ -30,7 +30,7 @@ spec:
         annotations:
           reloader.stakater.com/auto: "true"
         pod:
-          # Anki only saves the AnkiWeb login and syncs on a clean exit
+          # Anki only saves its state on a clean exit
           terminationGracePeriodSeconds: 120
         containers:
           main:
@@ -91,9 +91,8 @@ spec:
           - name: private
             namespace: networking
             sectionName: https
-    # The Anki window (VNC on 5900) has no password, so only a port-forward can
-    # reach it. AnkiConnect is only reachable through the private gateway,
-    # and directly by the weekly card job.
+    # AnkiConnect is only reachable through the private gateway, and directly by
+    # the weekly card job
     rawResources:
       ciliumnetworkpolicy:
         forceRename: anki
