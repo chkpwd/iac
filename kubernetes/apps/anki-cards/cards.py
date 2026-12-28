@@ -1,26 +1,26 @@
 """Add flashcards for the coming week's meetings to Anki.
 
-Downloads the study Watchtower and the meeting workbook as EPUB files through
-jw.org's own download listing, asks a local model for cards, and adds them
-through AnkiConnect. It only adds notes: it never edits or deletes any.
+Reads the week's study Watchtower article and meeting workbook on wol.jw.org,
+asks a local model for cards, and adds them through AnkiConnect. It only adds
+notes: it never edits or deletes any.
+
+For personal use only: the text and the cards stay in the cluster.
 """
 
-import hashlib
 import html
-import io
 import json
 import os
 import re
 import sys
 import time
-import urllib.error
 import urllib.parse
 import urllib.request
-import zipfile
 from datetime import date, timedelta
+from html.parser import HTMLParser
 from xml.etree import ElementTree
 
-LISTING_URL = "https://b.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS"
+SITE = "https://wol.jw.org"
+LIBRARY = "r1/lp-e"  # English
 MONTHS = [
     "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE",
     "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER",
@@ -35,7 +35,9 @@ LLM_MODEL = os.environ.get("LLM_MODEL", "default")
 LLM_TIMEOUT = int(os.environ.get("LLM_TIMEOUT", "3600"))
 SYNC = os.environ.get("ANKI_SYNC", "true") == "true"
 
-MAX_DOWNLOAD = 64 * 1024 * 1024
+MAX_RESPONSE = 8 * 1024 * 1024
+PAGE_DELAY = 5  # seconds. robots.txt asks for at least 1
+MAX_PAGES = 12
 CHUNK_WORDS = 500
 WORDS_PER_CARD = 110
 
@@ -65,7 +67,8 @@ def log(message):
     print(message, flush=True)
 
 
-def request(url, body=None, timeout=60, limit=MAX_DOWNLOAD):
+def request(url, body=None, timeout=60):
+    """Return the final address and the content."""
     headers = {"User-Agent": "anki-cards"}
     data = None
     if body is not None:
@@ -73,62 +76,64 @@ def request(url, body=None, timeout=60, limit=MAX_DOWNLOAD):
         data = json.dumps(body).encode()
     req = urllib.request.Request(url, data=data, headers=headers)
     with urllib.request.urlopen(req, timeout=timeout) as response:
-        content = response.read(limit + 1)
-    if len(content) > limit:
+        content = response.read(MAX_RESPONSE + 1)
+        final = response.geturl()
+    if len(content) > MAX_RESPONSE:
         raise RuntimeError(f"Response from {url} is too large")
-    return content
+    return final, content
 
 
-# --- Publications ---------------------------------------------------------
+# --- Pages ----------------------------------------------------------------
 
 
-def months_before(day, count):
-    index = day.year * 12 + day.month - 1 - count
-    return f"{index // 12}{index % 12 + 1:02d}"
+class TreeBuilder(HTMLParser):
+    """Build an element tree from HTML."""
+
+    VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link",
+            "meta", "source", "track", "wbr"}  # fmt: skip
+
+    def __init__(self):
+        super().__init__()
+        self.root = ElementTree.Element("html")
+        self.stack = [self.root]
+
+    def handle_starttag(self, name, attrs):
+        attributes = {key: value or "" for key, value in attrs}
+        element = ElementTree.SubElement(self.stack[-1], name, attributes)
+        if name not in self.VOID:
+            self.stack.append(element)
+
+    def handle_endtag(self, name):
+        for index in range(len(self.stack) - 1, 0, -1):
+            if self.stack[index].tag == name:
+                del self.stack[index:]
+                return
+
+    def handle_data(self, data):
+        parent = self.stack[-1]
+        if len(parent):
+            parent[-1].tail = (parent[-1].tail or "") + data
+        else:
+            parent.text = (parent.text or "") + data
 
 
-def download_epub(pub, issue):
-    query = urllib.parse.urlencode(
-        {
-            "output": "json",
-            "pub": pub,
-            "issue": issue,
-            "fileformat": "EPUB",
-            "alllangs": 0,
-            "langwritten": "E",
-            "txtCMSLang": "E",
-        }
-    )
-    time.sleep(1)
-    try:
-        listing = json.loads(request(f"{LISTING_URL}?{query}"))
-    except urllib.error.HTTPError as err:
-        if err.code == 404:
-            return None  # not published yet
-        raise
-    file = listing["files"]["E"]["EPUB"][0]["file"]
-    time.sleep(1)
-    content = request(file["url"], timeout=300)
-    if hashlib.md5(content).hexdigest() != file["checksum"]:
-        raise RuntimeError(f"Checksum mismatch for {pub} {issue}")
-    return zipfile.ZipFile(io.BytesIO(content))
+pages = {}
 
 
-def documents(epub):
-    for info in sorted(epub.infolist(), key=lambda i: i.filename):
-        name = info.filename
-        if not re.fullmatch(r"OEBPS/\d+\.xhtml", name):
-            continue
-        if info.file_size > MAX_DOWNLOAD:
-            raise RuntimeError(f"{name} is too large")
-        source = epub.read(info)
-        if b"<!DOCTYPE" in source or b"<!ENTITY" in source:
-            raise RuntimeError(f"{name} has an unexpected document type")
-        yield ElementTree.fromstring(source)
-
-
-def tag(element):
-    return element.tag.rpartition("}")[2] if isinstance(element.tag, str) else ""
+def page(path):
+    """Fetch a page once. Returns its final address and element tree."""
+    url = urllib.parse.urljoin(SITE, path)
+    if not url.startswith(f"{SITE}/"):
+        raise RuntimeError(f"Unexpected address {url}")
+    if url not in pages:
+        time.sleep(PAGE_DELAY)
+        final, content = request(url)
+        if not final.startswith(f"{SITE}/"):
+            raise RuntimeError(f"Unexpected redirect to {final}")
+        builder = TreeBuilder()
+        builder.feed(content.decode("utf-8"))
+        pages[url] = final, builder.root
+    return pages[url]
 
 
 def has_class(element, name):
@@ -145,7 +150,7 @@ def walk(element, skip):
 
 def find(root, name=None, cls=None):
     for element in root.iter():
-        if (name is None or tag(element) == name) and (
+        if (name is None or element.tag == name) and (
             cls is None or has_class(element, cls)
         ):
             return element
@@ -170,6 +175,11 @@ def text_of(element):
     return " ".join(text.replace("^", " ").replace("*", " ").split())
 
 
+def statements(text):
+    """The text without its questions, which prove nothing."""
+    return re.sub(r"[^.?!\n]*\?", " ", text)
+
+
 def starts_on(label, monday):
     match = re.match(r"([A-Z]+)\s+(\d+)\b", label.upper().strip())
     return bool(match) and (match[1], int(match[2])) == (
@@ -178,20 +188,35 @@ def starts_on(label, monday):
     )
 
 
-def citations(root):
-    """Map citation ids to the scripture text printed with the document."""
-    found = {}
-    for element in root.iter():
-        if has_class(element, "extScrpCite") and element.get("id"):
-            found[element.get("id")] = text_of(element)
-    return found
+def scripture(path):
+    """The text of a cited scripture, from the chapter it links to."""
+    address, root = page(path)
+    match = re.search(
+        r"v=(\d+):(\d+):(\d+)-(\d+):(\d+):(\d+)",
+        urllib.parse.unquote(urllib.parse.urlsplit(address).fragment),
+    )
+    if not match:
+        return ""
+    book, chapter, first, _, last_chapter, last = map(int, match.groups())
+    if chapter != last_chapter:
+        return ""  # a reading assignment, not a single point
+    verses = []
+    for element in root.iter("span"):
+        found = re.fullmatch(r"v(\d+)-(\d+)-(\d+)-\d+", element.get("id", ""))
+        if found:
+            numbers = tuple(map(int, found.groups()))
+            if numbers[:2] == (book, chapter) and first <= numbers[2] <= last:
+                verses.append(text_of(element))
+    return " ".join(verses)
 
 
-def cited_text(element, cited):
-    for node in element.iter():
-        href = node.get("href", "")
-        if href.startswith("#") and href[1:] in cited:
-            yield cited[href[1:]]
+def cited_text(element):
+    for link in element.iter("a"):
+        path = link.get("href", "")
+        if "/wol/bc/" in path and len(pages) < MAX_PAGES:
+            text = scripture(path)
+            if text:
+                yield text
 
 
 def watchtower_sections(root):
@@ -199,20 +224,20 @@ def watchtower_sections(root):
     body = find(root, "div", "bodyTxt")
 
     def skip(element):
-        return tag(element) in ("aside", "figure") or has_class(
+        return element.tag in ("aside", "figure") or has_class(
             element, "groupFootnote"
         )
 
     sections = []
     for element in walk(body, skip):
-        if tag(element) != "p":
+        if element.tag != "p":
             continue
         if has_class(element, "qu"):
             sections.append((text_of(element), []))
         elif element.get("data-rel-pid") and sections:
             sections[-1][1].append(text_of(element))
     boxes = [
-        ("box", "\n".join(text_of(p) for p in box.iter() if tag(p) == "p"))
+        ("box", "\n".join(text_of(p) for p in box.iter() if p.tag == "p"))
         for box in body.iter()
         if has_class(box, "boxSupplement")
     ]
@@ -229,16 +254,15 @@ def workbook_sections(root):
     The other parts are assignments, or need publications that aren't here.
     """
     body = find(root, "div", "bodyTxt")
-    cited = citations(root)
 
     def skip(element):
-        return tag(element) in ("aside", "figure") or has_class(
+        return element.tag in ("aside", "figure") or has_class(
             element, "gen-field"
         )
 
     parts, heading, current = [], 0, None
     for element in walk(body, skip):
-        name = tag(element)
+        name = element.tag
         if name == "h2":
             heading += 1
             current = None
@@ -254,37 +278,46 @@ def workbook_sections(root):
                 parts.append(current)
         elif name == "p" and current:
             current[1].append(text_of(element))
-            current[1].extend(cited_text(element, cited))
-    # A part of only a few words points to a video or a local topic.
+            current[1].extend(cited_text(element))
+    # A part with few statements points to a video or a local topic.
     return [
         (f"part {title}", "\n".join([title, *dict.fromkeys(texts)]))
         for title, texts in parts
-        if len(" ".join(texts).split()) >= 60
+        if len(statements("\n".join(texts)).split()) >= 60
     ]
 
 
-def find_watchtower(monday):
-    for count in (2, 3):
-        issue = months_before(monday, count)
-        epub = download_epub("w", issue)
-        for root in documents(epub) if epub else ():
-            week = find(root, "p", "contextTtl")
-            if week is not None and starts_on(text_of(week), monday):
-                title = text_of(find(root, "h1"))
-                name = f"The Watchtower {issue[:4]}-{issue[4:]}, “{title}”"
-                return name, watchtower_sections(root)
-    return None
-
-
-def find_workbook(monday):
-    issue = months_before(monday, (monday.month - 1) % 2)
-    epub = download_epub("mwb", issue)
-    for root in documents(epub) if epub else ():
-        week = find(root, "h1")
-        if week is not None and starts_on(text_of(week), monday):
-            name = f"Meeting Workbook {issue[:4]}-{issue[4:]}"
-            return name, workbook_sections(root)
-    return None
+def publications(monday):
+    """The week's (source, title, address, sections)."""
+    year, week, _ = monday.isocalendar()
+    _, meetings = page(f"/en/wol/meetings/{LIBRARY}/{year}/{week}")
+    links = {
+        link.get("href", "")
+        for link in meetings.iter("a")
+        if re.fullmatch(rf"/en/wol/d/{LIBRARY}/\d+", link.get("href", ""))
+    }
+    for path in sorted(links):
+        address, root = page(path)
+        article = find(root, "article")
+        if article is None:
+            continue
+        title = find(article, "h1")
+        if has_class(article, "pub-w"):
+            week_of = find(article, "p", "contextTtl")
+            if week_of is not None and starts_on(text_of(week_of), monday):
+                yield (
+                    "watchtower",
+                    f"The Watchtower, “{text_of(title)}”",
+                    address,
+                    watchtower_sections(article),
+                )
+        elif has_class(article, "pub-mwb") and starts_on(text_of(title), monday):
+            yield (
+                "workbook",
+                f"Meeting Workbook, week of {monday:%B} {monday.day}",
+                address,
+                workbook_sections(article),
+            )
 
 
 # --- Cards ----------------------------------------------------------------
@@ -320,7 +353,7 @@ def generate(title, text):
             {"role": "system", "content": INSTRUCTIONS},
             {
                 "role": "user",
-                "content": f"Write exactly {count} cards from this text, "
+                "content": f"Write up to {count} cards from this text, "
                 f"taken from {title}.\n\n<text>\n{text}\n</text>",
             },
         ],
@@ -346,9 +379,8 @@ def generate(title, text):
         },
     }
     started = time.monotonic()
-    reply = json.loads(
-        request(f"{LLM_URL}/v1/chat/completions", body, timeout=LLM_TIMEOUT)
-    )
+    _, content = request(f"{LLM_URL}/v1/chat/completions", body, LLM_TIMEOUT)
+    reply = json.loads(content)
     cards = json.loads(reply["choices"][0]["message"]["content"])["cards"]
     log(f"  {len(cards)} cards in {time.monotonic() - started:.0f}s")
     return cards
@@ -363,9 +395,7 @@ def problem(card, text, seen):
         return "answer is empty or too long"
     if re.search(r"\b(paragraph|article|this week|the text)\b", question, re.I):
         return "question refers to the source"
-    # Questions are in the text too, but they prove nothing.
-    facts = re.sub(r"[^.?!\n]*\?", " ", text)
-    if len(evidence.split()) < 3 or evidence not in normalise(facts):
+    if len(evidence.split()) < 3 or evidence not in normalise(statements(text)):
         return "evidence isn't in the source"
     if normalise(question) in seen:
         return "duplicate"
@@ -390,13 +420,10 @@ def make_cards(title, sections):
 
 
 def anki(action, **params):
-    reply = json.loads(
-        request(
-            ANKI_URL,
-            {"action": action, "version": 6, "key": ANKI_KEY, "params": params},
-            timeout=600,  # a sync blocks the API until it finishes
-        )
-    )
+    body = {"action": action, "version": 6, "key": ANKI_KEY, "params": params}
+    # A sync blocks the API until it finishes.
+    _, content = request(ANKI_URL, body, timeout=600)
+    reply = json.loads(content)
     if reply["error"]:
         raise RuntimeError(f"AnkiConnect {action}: {reply['error']}")
     return reply["result"]
@@ -419,13 +446,14 @@ def check_anki():
         sys.exit(f"Note type {NOTE_TYPE} needs the fields Front and Back")
 
 
-def add_cards(cards, tags):
+def add_cards(cards, tags, address):
     anki("createDeck", deck=DECK)
     added = 0
     for card in cards:
         back = (
             f"{html.escape(card['answer'].strip())}"
-            f"<br><br><small>{html.escape(card['source'])}</small>"
+            f'<br><br><small><a href="{html.escape(address)}">'
+            f"{html.escape(card['source'])}</a></small>"
         )
         note = {
             "deckName": DECK,
@@ -447,6 +475,10 @@ def add_cards(cards, tags):
     return added
 
 
+def week_tag(monday, source):
+    return f"jw-weekly::{monday}::{source}"
+
+
 def main():
     today = date.fromisoformat(os.environ.get("TODAY") or date.today().isoformat())
     # Run on Sunday for the week that starts the next day.
@@ -457,32 +489,28 @@ def main():
     sync()
     check_anki()
 
-    missing = []
-    for source, finder in (
-        ("watchtower", find_watchtower),
-        ("workbook", find_workbook),
-    ):
-        week_tag = f"jw-weekly::{monday}::{source}"
-        if anki("findNotes", query=f'"tag:{week_tag}"'):
+    missing = {"watchtower", "workbook"}
+    for source in sorted(missing):
+        if anki("findNotes", query=f'"tag:{week_tag(monday, source)}"'):
             log(f"{source}: already has cards")
+            missing.remove(source)
+    if not missing:
+        return
+
+    # Read every page before the slow part.
+    for source, title, address, sections in list(publications(monday)):
+        if source not in missing:
             continue
-        found = finder(monday)
-        if not found or not found[1]:
-            log(f"{source}: nothing found for this week")
-            missing.append(source)
-            continue
-        title, sections = found
         log(f"{source}: {title}")
         cards = make_cards(title, sections)
-        if not cards:
-            missing.append(source)
-            continue
-        added = add_cards(cards, [week_tag])
-        log(f"{source}: added {added} cards")
+        if cards:
+            added = add_cards(cards, [week_tag(monday, source)], address)
+            log(f"{source}: added {added} cards")
+            missing.remove(source)
 
     sync()
     if missing:
-        sys.exit(f"No cards for: {', '.join(missing)}")
+        sys.exit(f"No cards for: {', '.join(sorted(missing))}")
 
 
 if __name__ == "__main__":
