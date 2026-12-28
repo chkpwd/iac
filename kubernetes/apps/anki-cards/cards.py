@@ -166,7 +166,7 @@ def text_of(element):
                 yield child.tail or ""
 
     text = "".join(parts(element)).replace("\u200b", "").replace("\u00ad", "")
-    text = re.sub(r"\(\s*(See (also )?(the )?(picture|box)[^)]*|Read)\.?\s*\)", "", text)
+    text = re.sub(r"\((See (also )?(the )?(picture|box)[^)]*|Read)\.?\)", "", text)
     return " ".join(text.replace("^", " ").replace("*", " ").split())
 
 
@@ -212,9 +212,9 @@ def watchtower_sections(root):
         elif element.get("data-rel-pid") and sections:
             sections[-1][1].append(text_of(element))
     boxes = [
-        ("box", text_of(element))
-        for element in body.iter()
-        if has_class(element, "boxSupplement")
+        ("box", "\n".join(text_of(p) for p in box.iter() if tag(p) == "p"))
+        for box in body.iter()
+        if has_class(box, "boxSupplement")
     ]
     return [
         (f"par. {question.partition('.')[0]}", f"{question}\n" + "\n".join(texts))
@@ -363,8 +363,8 @@ def problem(card, text, seen):
         return "answer is empty or too long"
     if re.search(r"\b(paragraph|article|this week|the text)\b", question, re.I):
         return "question refers to the source"
-    # Study questions are in the text too, but they prove nothing.
-    facts = " ".join(line for line in text.split("\n") if not line.endswith("?"))
+    # Questions are in the text too, but they prove nothing.
+    facts = re.sub(r"[^.?!\n]*\?", " ", text)
     if len(evidence.split()) < 3 or evidence not in normalise(facts):
         return "evidence isn't in the source"
     if normalise(question) in seen:
