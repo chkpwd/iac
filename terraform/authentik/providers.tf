@@ -23,7 +23,6 @@ locals {
     "karakeep",
     "grimmory",
     "trek",
-    "sure",
     "immich",
   ]
 }

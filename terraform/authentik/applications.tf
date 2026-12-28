@@ -126,29 +126,3 @@ module "authentik-app-immich" {
     secondary = authentik_group.secondary.id
   }
 }
-
-module "authentik-app-sure" {
-  source = "../_modules/authentik/oauth2_app"
-  name   = "Sure"
-  group  = "main"
-  oauth2_values = {
-    client_id         = "sure"
-    client_secret     = data.external.bws_lookup.result["sure_oidc_client_secret"]
-    property_mappings = data.authentik_property_mapping_provider_scope.sources.ids
-    allowed_redirect_uris = [
-      {
-        matching_mode = "strict",
-        url           = "https://sure.chkpwd.com/api/auth/oidc/callback",
-      },
-    ]
-  }
-  app_values = {
-    icon_url         = "https://cdn.jsdelivr.net/gh/selfhst/icons/webp/sure.webp"
-    meta_description = "Financial Management"
-  }
-
-  access_group = {
-    main      = authentik_group.main.id
-    secondary = authentik_group.secondary.id
-  }
-}
