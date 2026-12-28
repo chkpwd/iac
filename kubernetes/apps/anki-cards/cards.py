@@ -387,6 +387,7 @@ def anki(action, **params):
         request(
             ANKI_URL,
             {"action": action, "version": 6, "key": ANKI_KEY, "params": params},
+            timeout=600,  # a sync blocks the API until it finishes
         )
     )
     if reply["error"]:
