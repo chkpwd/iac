@@ -22,6 +22,14 @@ instance:
       app.kubernetes.io/name: flux
   kustomize:
     patches:
+      - # Slow connections to GitHub need more than the default 60s to clone
+        patch: |
+          - op: add
+            path: /spec/timeout
+            value: 5m
+        target:
+          kind: GitRepository
+          name: chkpwd-ops
       - # Increase the number of workers
         patch: |
           - op: add
