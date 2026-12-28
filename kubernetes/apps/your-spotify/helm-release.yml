@@ -40,13 +40,16 @@ spec:
             envFrom:
               - secretRef:
                   name: your-spotify
-            probes: &probes
+            probes:
               liveness:
                 enabled: true
               readiness:
                 enabled: true
               startup:
                 enabled: true
+                spec: # startup work can take over 30 seconds
+                  failureThreshold: 30
+                  periodSeconds: 10
             securityContext: &securityContext
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: false
@@ -69,7 +72,13 @@ spec:
               tag: 1.20.0
             env:
               API_ENDPOINT: *api_endpoint
-            probes: *probes
+            probes: &probes
+              liveness:
+                enabled: true
+              readiness:
+                enabled: true
+              startup:
+                enabled: true
             securityContext: *securityContext
       mongodb:
         type: statefulset
