@@ -20,13 +20,52 @@
     },
     "spec": {
       "additionalProperties": false,
-      "description": "ObjectStoreUserSpec represent the spec of an Objectstoreuser",
+      "description": "ObjectStoreUserSpec represents the spec of a CephObjectStoreUser",
       "properties": {
+        "accountRef": {
+          "additionalProperties": false,
+          "description": "AccountRef is a reference to a CephObjectStoreAccount to associate this user with.\nThe referenced account must be in the same namespace as the user.\nWhen set, the user is created as an account user with no default permissions,\nand resources created by this user are owned by the account.",
+          "properties": {
+            "name": {
+              "description": "Name of the CephObjectStoreAccount CR",
+              "maxLength": 2048,
+              "minLength": 1,
+              "pattern": "^[a-zA-Z0-9 ._-]+$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": [
+            "object",
+            "null"
+          ],
+          "x-kubernetes-validations": [
+            {
+              "message": "accountRef is immutable",
+              "rule": "self == oldSelf"
+            }
+          ]
+        },
         "capabilities": {
           "additionalProperties": false,
           "description": "Additional admin-level capabilities for the Ceph object store user",
           "nullable": true,
           "properties": {
+            "accounts": {
+              "description": "Add capabilities for user to manage accounts. Documented in https://docs.ceph.com/en/latest/radosgw/admin/?#add-remove-admin-capabilities\nNote: Only supported from Ceph Squid (v19.2.3) onwards",
+              "enum": [
+                "*",
+                "read",
+                "write",
+                "read, write"
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "amz-cache": {
               "description": "Add capabilities for user to send request to RGW Cache API header. Documented in https://docs.ceph.com/en/latest/radosgw/rgw-cache/#cache-api",
               "enum": [
@@ -209,6 +248,19 @@
                 "null"
               ]
             },
+            "userInfoWithoutKeys": {
+              "description": "Add capabilities for user to fetch user info without keys. Documented in https://docs.ceph.com/en/latest/radosgw/admin/?#add-remove-admin-capabilities\nNote: Only supported from Ceph Squid (v19.2.0) onwards",
+              "enum": [
+                "*",
+                "read",
+                "write",
+                "read, write"
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "users": {
               "description": "Admin capabilities to read/write Ceph object store users. Documented in https://docs.ceph.com/en/latest/radosgw/admin/?#add-remove-admin-capabilities",
               "enum": [
@@ -243,6 +295,26 @@
         },
         "clusterNamespace": {
           "description": "The namespace where the parent CephCluster and CephObjectStore are found",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "defaultPlacement": {
+          "description": "DefaultPlacement sets the default pool placement target for buckets\ncreated by this user. It must name a placement target known to the\nzonegroup serving the referenced object store; RGW rejects unknown\ntargets. If this field is absent the controller does not manage the\nuser's placement: an existing value (set previously through this\nfield, or outside of Rook) is left in place.",
+          "maxLength": 2048,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9._-]+$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "defaultStorageClass": {
+          "description": "DefaultStorageClass sets the default storage class for objects created\nby this user, within the placement set by DefaultPlacement (which must\nalso be set). The storage class must exist on that placement target;\nRGW rejects unknown storage classes. If this field is absent the\ncontroller does not manage the user's storage class: an existing value\nis preserved, except when DefaultPlacement changes, which resets the\nstorage class to the new target's default (STANDARD).",
+          "maxLength": 2048,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9._-]+$",
           "type": [
             "string",
             "null"
@@ -338,7 +410,7 @@
         "opMask": {
           "description": "The op-mask of the user.",
           "items": {
-            "description": "Internally, RGW labels \"operations\" on persistent state as `RGW_OP_TYPE_READ` (`read`), `RGW_OP_TYPE_WRITE` (`write`), or `RGW_OP_TYPE_DELETE` (`delete`). All RGW users have an \"operation mask\", which does not function as mask or filter as is typically implied by the word \"mask\", but as a set of allowed or permissible \"operation\" types the user is able to perform. The \"operation mask\" is applied regardless of the bucket or IAM policy. For example, in order for an RGW user to be able to read an object from a bucket, that user must have **both** the `read` \"op mask\" bit and an IAM/bucket policy that allows `s3:GetObject`. The default operations allowed are `read`, `write`, and `delete`. Setting the value to `[]` (an empty YAML sequence) causes all \"operations\" in the mask to be removed, meaning that the user will not be able to perform any operations. These operation masks are supported: `read`, `write`, `delete`",
+            "description": "Internally, RGW labels \"operations\" on persistent state as `RGW_OP_TYPE_READ` (`read`), `RGW_OP_TYPE_WRITE` (`write`), or `RGW_OP_TYPE_DELETE` (`delete`). All RGW users have an \"operation mask\", which does not function as a mask or filter as is typically implied by the word \"mask\", but as a set of allowed or permissible \"operation\" types the user is able to perform. The \"operation mask\" is applied regardless of the bucket or IAM policy. For example, in order for an RGW user to be able to read an object from a bucket, that user must have **both** the `read` \"op mask\" bit and an IAM/bucket policy that allows `s3:GetObject`. The default operations allowed are `read`, `write`, and `delete`. Setting the value to `[]` (an empty YAML sequence) causes all \"operations\" in the mask to be removed, meaning that the user will not be able to perform any operations. These operation masks are supported: `read`, `write`, `delete`",
             "enum": [
               "read",
               "write",
@@ -377,23 +449,109 @@
               ]
             },
             "maxSize": {
-              "anyOf": [
+              "description": "Maximum size limit of all objects across all the user's buckets\nSee https://pkg.go.dev/k8s.io/apimachinery/pkg/api/resource#Quantity for more info.",
+              "oneOf": [
+                {
+                  "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                  "type": "string"
+                },
                 {
                   "type": "integer"
                 },
                 {
-                  "type": "string"
+                  "type": "null"
                 }
               ],
-              "description": "Maximum size limit of all objects across all the user's buckets\nSee https://pkg.go.dev/k8s.io/apimachinery/pkg/api/resource#Quantity for more info.",
-              "nullable": true,
-              "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
               "x-kubernetes-int-or-string": true
             }
           },
           "type": [
             "object",
             "null"
+          ]
+        },
+        "secretTemplate": {
+          "additionalProperties": false,
+          "description": "SecretTemplate defines labels and annotations to add to the Secret that\nholds this user's credentials, for example to opt the Secret in to a\ntool that copies Secrets into other namespaces. Anyone who can edit this\nCephObjectStoreUser can use it to hand the credentials to such a tool.\nThe labels app, user, rook_cluster and rook_object_store, which Rook\nsets on this Secret, are reserved.",
+          "minProperties": 1,
+          "properties": {
+            "annotations": {
+              "additionalProperties": {
+                "description": "AnnotationValue is a Kubernetes annotation value of at most 256 KiB. Its\nlength is also capped at 262144 characters, the most a 256 KiB value can\nhold, because the API server needs that bound to accept the CEL rules that\ncheck a template's annotations.",
+                "maxLength": 262144,
+                "type": "string",
+                "x-kubernetes-validations": [
+                  {
+                    "message": "annotation values must be at most 256 KiB",
+                    "rule": "size(bytes(self)) \u003c= 262144"
+                  }
+                ]
+              },
+              "description": "Annotations to add to the Secret, at most 256 KiB in total. The key\ncephx-keyring, and keys with a rook.io or *.rook.io prefix, are reserved.",
+              "maxProperties": 32,
+              "minProperties": 1,
+              "type": [
+                "object",
+                "null"
+              ],
+              "x-kubernetes-validations": [
+                {
+                  "message": "annotation keys must be valid Kubernetes annotation keys",
+                  "rule": "self.all(k, !format.qualifiedName().validate(k.lowerAscii()).hasValue())"
+                },
+                {
+                  "message": "annotation key cephx-keyring is reserved by Rook",
+                  "rule": "self.all(k, k != 'cephx-keyring')"
+                },
+                {
+                  "message": "annotation keys with a rook.io prefix are reserved by Rook",
+                  "rule": "self.all(k, !k.matches('^([^/]*[.])?rook[.]io/'))"
+                },
+                {
+                  "message": "annotations must total at most 256 KiB",
+                  "rule": "self.map(k, size(bytes(k)) + size(bytes(self[k]))).sum() \u003c= 262144"
+                }
+              ]
+            },
+            "labels": {
+              "additionalProperties": {
+                "description": "LabelValue is a Kubernetes label value: at most 63 characters, empty or\nalphanumeric at both ends, with '-', '_' and '.' allowed in between.",
+                "maxLength": 63,
+                "pattern": "^(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])?$",
+                "type": "string"
+              },
+              "description": "Labels to add to the Secret. The key do_not_reconcile, and keys with a\nrook.io or *.rook.io prefix, are reserved.",
+              "maxProperties": 32,
+              "minProperties": 1,
+              "type": [
+                "object",
+                "null"
+              ],
+              "x-kubernetes-validations": [
+                {
+                  "message": "label keys must be valid Kubernetes label keys",
+                  "rule": "self.all(k, !format.qualifiedName().validate(k).hasValue())"
+                },
+                {
+                  "message": "label key do_not_reconcile is reserved by Rook",
+                  "rule": "self.all(k, k != 'do_not_reconcile')"
+                },
+                {
+                  "message": "label keys with a rook.io prefix are reserved by Rook",
+                  "rule": "self.all(k, !k.matches('^([^/]*[.])?rook[.]io/'))"
+                }
+              ]
+            }
+          },
+          "type": [
+            "object",
+            "null"
+          ],
+          "x-kubernetes-validations": [
+            {
+              "message": "label keys app, user, rook_cluster and rook_object_store are reserved by Rook",
+              "rule": "!has(self.labels) || self.labels.all(k, !(k in ['app', 'user', 'rook_cluster', 'rook_object_store']))"
+            }
           ]
         },
         "store": {
@@ -404,10 +562,15 @@
           ]
         }
       },
-      "type": "object"
+      "type": "object",
+      "x-kubernetes-validations": [
+        {
+          "message": "defaultStorageClass requires defaultPlacement",
+          "rule": "!has(self.defaultStorageClass) || has(self.defaultPlacement)"
+        }
+      ]
     },
     "status": {
-      "additionalProperties": false,
       "description": "ObjectStoreUserStatus represents the status Ceph Object Store Gateway User",
       "properties": {
         "info": {

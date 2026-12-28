@@ -3,40 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Httproutefilter v1alpha1 — gateway.envoyproxy.io</title>
+<title>HTTPRouteFilter v1alpha1 — gateway.envoyproxy.io</title>
 <link rel="icon" type="image/svg+xml" href="/iac/favicon.svg">
 <style>
   :root {
     --bg: #09090b;
     --bg-surface: rgba(24, 24, 27, 0.6);
     --bg-hover: rgba(24, 24, 27, 0.8);
+    --surface-background: linear-gradient(var(--bg-surface), var(--bg-surface)), var(--bg);
+    --surface-hover-background: linear-gradient(var(--bg-hover), var(--bg-hover)), var(--bg);
+    --surface-accent-background: linear-gradient(var(--accent-dim), var(--accent-dim)), var(--bg);
     --fg: #fafafa;
-    --fg-muted: #a1a1aa;
+    --fg-muted: #b0b3bc;
     --accent: #6bc1fe;
     --accent-dim: rgba(107, 193, 254, 0.15);
     --border: rgba(255, 255, 255, 0.1);
     --border-active: #6bc1fe;
     --stat-fg: #fafafa;
-    --required-bg: rgba(251, 191, 36, 0.15);
-    --required-fg: #fbbf24;
-    --stripes-dark: repeating-linear-gradient(100deg, #000 0%, #000 7%, transparent 10%, transparent 12%, #000 16%);
-    --rainbow: repeating-linear-gradient(100deg, #fff 10%, #fff 16%, #fff 22%, #fff 30%);
+    --required-bg: rgba(251, 191, 36, 0.25);
+    --required-fg: #f59e0b;
   }
   .light {
     --bg: #f5f7fa;
     --bg-surface: #ffffff;
     --bg-hover: #edf0f4;
     --fg: #18181b;
-    --fg-muted: #6b7785;
+    --fg-muted: #374151;
     --accent: #2563b0;
     --accent-dim: rgba(37, 99, 176, 0.08);
     --border: #d8dde4;
     --border-active: #2563b0;
     --stat-fg: #18181b;
-    --required-bg: rgba(217, 119, 6, 0.1);
-    --required-fg: #b45309;
-    --stripes-dark: none;
-    --rainbow: none;
+    --required-bg: rgba(217, 119, 6, 0.15);
+    --required-fg: #92400e;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -72,84 +71,190 @@
     mask-image: linear-gradient(to bottom, black 0%, rgba(0,0,0,0.35) 45%, transparent 80%);
     -webkit-mask-image: linear-gradient(to bottom, black 0%, rgba(0,0,0,0.35) 45%, transparent 80%);
   }
-  .flare {
-    position: fixed; top: 0; right: 0;
-    width: 100vw; height: 450px; z-index: -1;
-    pointer-events: none;
-    background-image: var(--stripes-dark), var(--rainbow);
-    background-size: 300% 200%;
-    background-position: 50% 50%;
-    filter: opacity(50%) saturate(200%);
-    opacity: 0.25;
-    mask-image: radial-gradient(ellipse at 100% 0%, black 40%, transparent 70%);
-    -webkit-mask-image: radial-gradient(ellipse at 100% 0%, black 40%, transparent 70%);
+  .light body::before { display: none; }
+  .skip-nav {
+    position: absolute; left: -999px; top: auto; width: 1px; height: 1px;
+    overflow: hidden; z-index: 100;
   }
-  .flare::after {
-    content: '';
-    position: absolute; inset: 0;
-    background-image: var(--stripes-dark), var(--rainbow);
-    background-size: 200% 100%;
-    background-attachment: fixed;
-    mix-blend-mode: difference;
+  .skip-nav:focus, .skip-nav:active {
+    left: auto; width: auto; height: auto; padding: 0.5rem 1rem;
+    background: var(--accent); color: #09090b;
+    border-radius: 6px; font-weight: 600; text-decoration: none;
+    margin: 0.5rem; outline: 2px solid var(--accent);
   }
-  .light body::before, .light .flare { display: none; }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0;
+    margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0);
+    white-space: nowrap; border: 0;
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+    }
+  }
   .theme-toggle {
     background: none; border: 1px solid var(--border); border-radius: 6px;
-    color: var(--fg-muted); cursor: pointer; padding: 0.35rem 0.6rem; font-size: 0.85rem;
+    color: var(--fg-muted); cursor: pointer; padding: 0.35rem 0.6rem; font-size: 0.9rem;
     transition: border-color 0.2s, color 0.2s;
   }
   .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
   .copied-toast {
     position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
     background: var(--accent); color: #09090b; padding: 0.4rem 1rem;
-    border-radius: 6px; font-size: 0.8rem; font-weight: 600;
+    border-radius: 6px; font-size: 0.875rem; font-weight: 600;
     opacity: 0; transition: opacity 0.2s;
     pointer-events: none; z-index: 10;
   }
   .copied-toast.show { opacity: 1; }
+  .back-to-top {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    background: var(--bg-surface); color: var(--fg-muted);
+    border: 1px solid var(--border); border-radius: 50%;
+    width: 2.5rem; height: 2.5rem; font-size: 1.1rem;
+    cursor: pointer; display: none; align-items: center; justify-content: center;
+    transition: color 0.2s, border-color 0.2s;
+    z-index: 10;
+  }
+  .back-to-top:hover { color: var(--accent); border-color: var(--accent); }
+  .back-to-top.visible { display: flex; }
   footer {
     margin-top: 3rem; padding-top: 1.5rem;
     border-top: 1px solid var(--border);
-    text-align: center; font-size: 0.8rem; color: var(--fg-muted);
+    text-align: center; font-size: 0.875rem; color: var(--fg-muted);
   }
   footer a { color: var(--accent); text-decoration: none; }
   footer a:hover { text-decoration: underline; }
+
+  .search-box {
+    width: 100%; padding: 0.65rem 1rem; font-size: 0.95rem;
+    background: var(--surface-background); color: var(--fg);
+    border: 1px solid var(--border); border-radius: 6px;
+    outline: none; transition: border-color 0.2s;
+  }
+  .search-box::placeholder { color: var(--fg-muted); }
+  .search-box:focus { border-color: var(--accent); }
+  .search-input-wrap {
+    display: grid;
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-background);
+    font: inherit; font-size: 0.95rem; line-height: 1.2;
+    font-family: inherit; font-weight: inherit; letter-spacing: inherit;
+    text-transform: inherit; text-indent: inherit; font-kerning: inherit;
+    transition: border-color 0.2s;
+  }
+  .search-input-wrap:focus-within { border-color: var(--accent); }
+  .search-input-wrap .search-box {
+    grid-area: 1 / 1;
+    position: relative; z-index: 1;
+    background: transparent; border-color: transparent;
+    padding-right: 2.75rem;
+    margin: 0; appearance: none; -webkit-appearance: none;
+    font: inherit; line-height: inherit;
+    font-family: inherit; font-size: inherit; font-weight: inherit; letter-spacing: inherit;
+    text-transform: inherit; text-indent: inherit; font-kerning: inherit;
+    width: 100%;
+  }
+  .search-input-wrap .search-box:focus { border-color: transparent; }
+  .search-input-wrap .search-box::-webkit-search-decoration,
+  .search-input-wrap .search-box::-webkit-search-cancel-button,
+  .search-input-wrap .search-box::-webkit-search-results-button,
+  .search-input-wrap .search-box::-webkit-search-results-decoration { display: none; }
+  .search-clear {
+    position: absolute; right: 0.55rem; top: 50%; transform: translateY(-50%);
+    z-index: 2; width: 1.5rem; height: 1.5rem; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid transparent; border-radius: 999px;
+    background: transparent; color: var(--accent); cursor: pointer;
+    opacity: 0.85; font: inherit; font-size: 0; line-height: 1;
+    transition: background 0.15s, opacity 0.15s;
+  }
+  .search-clear::before,
+  .search-clear::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: 0.7rem; height: 2px; border-radius: 999px;
+    background: currentColor; transform-origin: center;
+  }
+  .search-clear::before { transform: translate(-50%, -50%) rotate(45deg); }
+  .search-clear::after { transform: translate(-50%, -50%) rotate(-45deg); }
+  .search-clear:hover,
+  .search-clear:focus-visible {
+    background: var(--accent-dim); opacity: 1;
+  }
+  .search-clear[hidden] { display: none; }
+  .search-status {
+    color: var(--fg-muted); font-size: 0.875rem;
+    min-height: 1.25rem; overflow-wrap: anywhere;
+  }
+  .search-status.has-results { color: var(--accent); }
+  .no-results {
+    text-align: center; color: var(--fg-muted); padding: 3rem 1rem;
+    font-size: 0.95rem; display: none;
+  }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
   .nav-row {
     display: flex; align-items: center; justify-content: space-between;
     margin-bottom: 1.5rem;
   }
-  .back-link { font-size: 0.85rem; display: flex; align-items: center; gap: 0.4rem; }
+  .schema-title {
+    font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em;
+    margin-bottom: 0.25rem;
+  }
+  .schema-title-group {
+    color: var(--fg-muted); font-size: 0.95rem; margin-bottom: 1.25rem;
+    font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
+  }
+  .back-link { font-size: 0.875rem; display: flex; align-items: center; gap: 0.4rem; }
   .back-link kbd {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 0.6rem; color: var(--fg-muted); background: var(--bg-surface);
+    font-size: 0.75rem; color: var(--fg-muted); background: var(--bg-surface);
     border: 1px solid var(--border); border-radius: 4px;
     padding: 0.1rem 0.35rem; line-height: 1;
   }
-  .meta-cards {
-    display: flex; gap: 0.75rem; margin-bottom: 1.25rem; flex-wrap: wrap;
-  }
-  .meta-card {
-    background: var(--bg-surface); border: 1px solid var(--border);
-    border-radius: 6px; padding: 0.5rem 1rem;
-  }
-  .meta-card .label { font-size: 0.7rem; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.05em; }
-  .meta-card .value { font-size: 1rem; font-weight: 600; }
   .yaml-block {
-    background: var(--bg-surface); border: 1px solid var(--border);
+    background: var(--surface-background); border: 1px solid var(--border);
     border-radius: 6px; padding: 0.75rem 1rem; margin-bottom: 1.5rem;
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
-    font-size: 0.8rem; white-space: pre; overflow-x: auto; color: var(--fg);
+    font-size: 0.875rem; white-space: pre; overflow-x: auto; color: var(--fg);
   }
   .toolbar {
     display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;
     align-items: center; justify-content: space-between;
   }
-  .toolbar-left { display: flex; gap: 0.75rem; }
+  .search-row {
+    width: 100%;
+    display: flex; flex-direction: column; gap: 0.35rem;
+    margin-bottom: 1rem;
+  }
+  .search-ghost {
+    grid-area: 1 / 1;
+    position: absolute; inset: 0;
+    padding: 0 2.75rem 0 1rem; line-height: inherit;
+    display: flex; align-items: center;
+    pointer-events: none; white-space: pre; overflow: hidden;
+    font: inherit; letter-spacing: inherit;
+    font-family: inherit; font-size: inherit; font-weight: inherit;
+    text-transform: inherit; text-indent: inherit; font-kerning: inherit;
+  }
+  .search-ghost-prefix,
+  .search-ghost-suffix {
+    font: inherit; line-height: inherit; letter-spacing: inherit;
+    font-family: inherit; font-size: inherit; font-weight: inherit;
+    text-transform: inherit; text-indent: inherit; font-kerning: inherit;
+  }
+  .search-ghost-prefix { visibility: hidden; }
+  .search-ghost-suffix { color: var(--fg-muted); opacity: 0.75; }
+  .toolbar-groups {
+    display: contents;
+  }
+  .toolbar-left { display: flex; gap: 0.75rem; flex-wrap: wrap; }
   .toolbar button, .toolbar a {
     background: none; border: none; color: var(--fg-muted); cursor: pointer;
-    font-size: 0.8rem; padding: 0.2rem 0; transition: color 0.15s;
+    font-size: 0.875rem; padding: 0.2rem 0; transition: color 0.15s;
   }
   .toolbar button:hover, .toolbar a:hover { color: var(--accent); text-decoration: underline; }
   .prop {
@@ -157,67 +262,111 @@
     margin-bottom: 0.35rem; transition: border-color 0.2s;
   }
   .prop[open] { border-color: var(--border-active); border-left-width: 2px; }
+  .prop.search-match,
+  .prop-leaf.search-match {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent-dim);
+  }
+  .prop.search-ancestor,
+  .prop-leaf.search-ancestor {
+    border-color: var(--border-active);
+  }
   .prop > summary {
     padding: 0.5rem 0.75rem; cursor: pointer;
-    font-size: 0.85rem; background: var(--bg-surface); border-radius: 6px;
-    list-style: none; display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.85rem; background: var(--surface-background); border-radius: 6px;
+    list-style: none; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
     transition: background 0.15s;
   }
+  .prop.search-match > summary,
+  .prop-leaf.search-match { background: var(--surface-accent-background); }
   .prop > summary::-webkit-details-marker { display: none; }
-  .prop > summary::before { content: "\25B8"; color: var(--fg-muted); font-size: 0.7rem; }
+  .prop > summary::before { content: "\25B8"; color: var(--fg); font-size: 0.8rem; }
   .prop[open] > summary::before { content: "\25BE"; color: var(--accent); }
-  .prop > summary:hover { background: var(--bg-hover); }
-  .prop-content { padding: 0.5rem 0.75rem 0.75rem; padding-left: 1.5rem; }
+  .prop > summary:hover { background: var(--surface-hover-background); }
+  .prop-content { padding: 0.5rem 0.75rem 0.75rem; padding-left: 1.5rem; min-width: 0; }
   .prop-leaf {
     padding: 0.5rem 0.75rem;
-    font-size: 0.85rem; display: flex; align-items: flex-start; gap: 0.5rem;
+    font-size: 0.85rem; display: flex; align-items: flex-start; gap: 0.5rem; flex-wrap: wrap;
     border: 1px solid var(--border); border-radius: 6px;
-    margin-bottom: 0.35rem; background: var(--bg-surface);
+    margin-bottom: 0.35rem; background: var(--surface-background);
   }
   .prop-leaf .prop-name { min-width: 0; }
   .prop-name {
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
-    color: var(--accent); font-weight: 600; white-space: nowrap;
+    color: var(--accent); font-weight: 600; min-width: 0;
+    overflow-wrap: anywhere; white-space: normal;
   }
   .type-badge {
     background: var(--accent-dim); color: var(--accent);
-    font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.4rem;
+    font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem;
     border-radius: 8px; white-space: nowrap;
   }
   .required-badge {
     background: var(--required-bg); color: var(--required-fg);
-    font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.4rem;
+    font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem;
     border-radius: 8px; white-space: nowrap;
   }
-  .prop-desc { color: var(--fg-muted); font-size: 0.82rem; margin-top: 0.25rem; }
+  .prop-desc { color: var(--fg-muted); font-size: 0.9rem; margin-top: 0.25rem; overflow-wrap: anywhere; }
   .prop-constraints {
-    color: var(--fg-muted); font-size: 0.75rem; margin-top: 0.2rem;
+    color: var(--fg-muted); font-size: 0.875rem; margin-top: 0.2rem;
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
   }
   .prop-children { margin-top: 0.5rem; }
-  .leaf-desc { color: var(--fg-muted); font-size: 0.82rem; flex: 1; min-width: 0; }
+  .leaf-desc { color: var(--fg-muted); font-size: 0.9rem; flex: 1 1 12rem; min-width: min(100%, 12rem); overflow-wrap: anywhere; }
   .leaf-constraints {
-    color: var(--fg-muted); font-size: 0.75rem; margin-top: 0.15rem;
+    color: var(--fg-muted); font-size: 0.875rem; margin-top: 0.15rem;
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
+  }
+  .schema-constraint { max-width: 100%; min-width: 0; }
+  .schema-constraint code {
+    white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+  }
+  .schema-constraint-label { font-weight: 700; color: var(--fg-muted); }
+  .schema-constraint-value { color: var(--fg-muted); }
+  .schema-constraint-long > summary {
+    cursor: pointer; display: flex; align-items: baseline; gap: 0.35rem;
+    min-width: 0;
+  }
+  .schema-constraint-long > summary code { min-width: 0; }
+  .schema-constraint-long[open] .schema-constraint-preview { display: none; }
+  .schema-constraint-full {
+    display: block; margin-top: 0.25rem; padding-left: 0.75rem;
+  }
+  @media (max-width: 640px) {
+    .leaf-desc,
+    .leaf-constraints {
+      flex: 0 0 100%;
+    }
+    .prop-content {
+      padding-left: 0.75rem;
+    }
   }
 </style>
 <script>if(localStorage.getItem('theme')==='light')document.documentElement.className='light';</script>
 </head>
 <body data-base-path="/iac">
-<div class="flare"></div>
-<div class="nav-row">
+<a class="skip-nav" href="#search">Skip to search</a>
+<main id="main">
+<nav class="nav-row" aria-label="Page navigation">
   <a href="/iac/" class="back-link">← Back to index <kbd>Esc</kbd></a>
-  <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode">☀/☾</button>
-</div>
-<div class="meta-cards">
-  <div class="meta-card"><div class="label">Kind</div><div class="value">Httproutefilter</div></div>
-  <div class="meta-card"><div class="label">Group</div><div class="value">gateway.envoyproxy.io</div></div>
-  <div class="meta-card"><div class="label">Version</div><div class="value">v1alpha1</div></div>
-</div>
+  <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode" aria-label="Light mode" aria-pressed="false">☀/☾</button>
+</nav>
+<header>
+  <h1 class="schema-title">HTTPRouteFilter</h1>
+  <p class="schema-title-group">gateway.envoyproxy.io / v1alpha1</p>
+</header>
 <div class="yaml-block">apiVersion: gateway.envoyproxy.io/v1alpha1
-kind: Httproutefilter
+kind: HTTPRouteFilter
 metadata:
   name: example</div>
+<div class="search-row">
+  <div class="search-input-wrap">
+    <input type="search" class="search-box" placeholder="Search schema fields...  ( / to focus, Esc to clear )" id="search" autocomplete="off" spellcheck="false" aria-label="Search schema fields" aria-controls="properties" aria-describedby="search-status">
+    <div class="search-ghost" id="search-ghost" aria-hidden="true"><span class="search-ghost-prefix" id="search-ghost-prefix"></span><span class="search-ghost-suffix" id="search-ghost-suffix"></span></div>
+    <button type="button" class="search-clear" id="search-clear" aria-label="Clear search" title="Clear search" hidden></button>
+  </div>
+  <div class="search-status" id="search-status" data-empty-message="Tip: use .spec.backendPriority for path-only search" role="status" aria-live="polite" aria-atomic="true"></div>
+</div>
 <div class="toolbar">
   <div class="toolbar-left">
     <button id="expand-all">Expand all</button>
@@ -229,7 +378,10 @@ metadata:
   </div>
 </div>
 <div id="properties">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="apiVersion" data-path-key="|apiVersion|" data-parent-path="" data-name="apiVersion" data-text="APIVersion defines the versioned schema of this representation of an object.
+Servers should convert recognized schemas to the latest internal value, and
+may reject unrecognized values.
+More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources">
   <span class="prop-name">apiVersion</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">APIVersion defines the versioned schema of this representation of an object.
@@ -238,7 +390,11 @@ may reject unrecognized values.
 More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="kind" data-path-key="|kind|" data-parent-path="" data-name="kind" data-text="Kind is a string value representing the REST resource this object represents.
+Servers may infer this from the endpoint the client submits requests to.
+Cannot be updated.
+In CamelCase.
+More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds">
   <span class="prop-name">kind</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Kind is a string value representing the REST resource this object represents.
@@ -248,20 +404,62 @@ In CamelCase.
 More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="metadata" data-path-key="|metadata|" data-parent-path="" data-name="metadata" data-text="">
   <span class="prop-name">metadata</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec" data-path-key="|spec|" data-parent-path="" data-name="spec" data-text="Spec defines the desired state of HTTPRouteFilter.">
 <summary>
   <span class="prop-name">spec</span>
   <span class="type-badge">object</span> <span class="required-badge">required</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Spec defines the desired state of HTTPRouteFilter.</div>
   <div class="prop-children">
-<details class="prop">
+<div class="prop-leaf" data-prop-row data-path="spec.backendPriority" data-path-key="|spec|backendPriority|" data-parent-path="spec" data-name="backendPriority" data-text="BackendPriority sets the Envoy locality priority of the endpoints belonging to the
+backendRef this filter is attached to, enabling priority-based failover between the
+backendRefs of a single route rule. 0 is the highest priority.
+
+Envoy sends traffic to the lowest priority value that has enough healthy endpoints,
+and only spills over to the next value as that health degrades. It is highly
+recommended to configure active or passive health checks so that failover can be
+detected when the higher priority backends become unhealthy.
+
+This overrides the priority derived from the referenced Backend&#39;s fallback field.
+For additional details, see
+https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/priority
+
+This filter is only valid when referenced from a backendRef&#39;s filters. Referencing it
+from a route rule&#39;s filters is rejected: a rule-level filter applies uniformly to every
+backendRef of the rule, and a uniform priority carries no failover meaning. format: int32 minimum: 0 maximum: 128">
+  <span class="prop-name">backendPriority</span>
+  <span class="type-badge">integer</span>
+  <div class="leaf-desc">BackendPriority sets the Envoy locality priority of the endpoints belonging to the
+backendRef this filter is attached to, enabling priority-based failover between the
+backendRefs of a single route rule. 0 is the highest priority.
+
+Envoy sends traffic to the lowest priority value that has enough healthy endpoints,
+and only spills over to the next value as that health degrades. It is highly
+recommended to configure active or passive health checks so that failover can be
+detected when the higher priority backends become unhealthy.
+
+This overrides the priority derived from the referenced Backend&#39;s fallback field.
+For additional details, see
+https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/priority
+
+This filter is only valid when referenced from a backendRef&#39;s filters. Referencing it
+from a route rule&#39;s filters is rejected: a rule-level filter applies uniformly to every
+backendRef of the rule, and a uniform priority carries no failover meaning.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minimum: 0"><span class="schema-constraint-label">minimum:</span> <code class="schema-constraint-value">0</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maximum: 128"><span class="schema-constraint-label">maximum:</span> <code class="schema-constraint-value">128</code></div></div>
+  </div>
+</div>
+<details class="prop" data-prop-row data-path="spec.credentialInjection" data-path-key="|spec|credentialInjection|" data-parent-path="spec" data-name="credentialInjection" data-text="HTTPCredentialInjectionFilter defines the configuration to inject credentials into the request.
+This is useful when the backend service requires credentials in the request, and the original
+request does not contain them. The filter can inject credentials into the request before forwarding
+it to the backend service.">
 <summary>
   <span class="prop-name">credentialInjection</span>
   <span class="type-badge">object</span>
@@ -271,14 +469,18 @@ This is useful when the backend service requires credentials in the request, and
 request does not contain them. The filter can inject credentials into the request before forwarding
 it to the backend service.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.credentialInjection.credential" data-path-key="|spec|credentialInjection|credential|" data-parent-path="spec.credentialInjection" data-name="credential" data-text="Credential is the credential to be injected.">
 <summary>
   <span class="prop-name">credential</span>
   <span class="type-badge">object</span> <span class="required-badge">required</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Credential is the credential to be injected.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.credentialInjection.credential.valueRef" data-path-key="|spec|credentialInjection|credential|valueRef|" data-parent-path="spec.credentialInjection.credential" data-name="valueRef" data-text="ValueRef is a reference to the secret containing the credentials to be injected.
+This is an Opaque secret. The credential should be stored in the key
+&#34;credential&#34;, and the value should be the credential to be injected.
+For example, for basic authentication, the value should be &#34;Basic &lt;base64 encoded username:password&gt;&#34;.
+for bearer token, the value should be &#34;Bearer &lt;token&gt;&#34;.">
 <summary>
   <span class="prop-name">valueRef</span>
   <span class="type-badge">object</span> <span class="required-badge">required</span>
@@ -289,26 +491,42 @@ This is an Opaque secret. The credential should be stored in the key
 For example, for basic authentication, the value should be &#34;Basic &lt;base64 encoded username:password&gt;&#34;.
 for bearer token, the value should be &#34;Bearer &lt;token&gt;&#34;.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.credentialInjection.credential.valueRef.group" data-path-key="|spec|credentialInjection|credential|valueRef|group|" data-parent-path="spec.credentialInjection.credential.valueRef" data-name="group" data-text="Group is the group of the referent. For example, &#34;gateway.networking.k8s.io&#34;.
+When unspecified or empty string, core API group is inferred. pattern: ^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$ maxLength: 253">
   <span class="prop-name">group</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Group is the group of the referent. For example, &#34;gateway.networking.k8s.io&#34;.
-When unspecified or empty string, core API group is inferred.<div class="leaf-constraints">pattern: ^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$</div><div class="leaf-constraints">maxLength: 253</div>
+When unspecified or empty string, core API group is inferred.<div class="leaf-constraints">
+<div class="schema-constraint" title="pattern: ^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maxLength: 253"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">253</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.credentialInjection.credential.valueRef.kind" data-path-key="|spec|credentialInjection|credential|valueRef|kind|" data-parent-path="spec.credentialInjection.credential.valueRef" data-name="kind" data-text="Kind is kind of the referent. For example &#34;Secret&#34;. pattern: ^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$ minLength: 1 maxLength: 63">
   <span class="prop-name">kind</span>
   <span class="type-badge">string</span>
-  <div class="leaf-desc">Kind is kind of the referent. For example &#34;Secret&#34;.<div class="leaf-constraints">pattern: ^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$</div><div class="leaf-constraints">minLength: 1</div><div class="leaf-constraints">maxLength: 63</div>
+  <div class="leaf-desc">Kind is kind of the referent. For example &#34;Secret&#34;.<div class="leaf-constraints">
+<div class="schema-constraint" title="pattern: ^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maxLength: 63"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">63</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.credentialInjection.credential.valueRef.name" data-path-key="|spec|credentialInjection|credential|valueRef|name|" data-parent-path="spec.credentialInjection.credential.valueRef" data-name="name" data-text="Name is the name of the referent. minLength: 1 maxLength: 253">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">Name is the name of the referent.<div class="leaf-constraints">minLength: 1</div><div class="leaf-constraints">maxLength: 253</div>
+  <div class="leaf-desc">Name is the name of the referent.<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maxLength: 253"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">253</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.credentialInjection.credential.valueRef.namespace" data-path-key="|spec|credentialInjection|credential|valueRef|namespace|" data-parent-path="spec.credentialInjection.credential.valueRef" data-name="namespace" data-text="Namespace is the namespace of the referenced object. When unspecified, the local
+namespace is inferred.
+
+Note that when a namespace different than the local namespace is specified,
+a ReferenceGrant object is required in the referent namespace to allow that
+namespace&#39;s owner to accept the reference. See the ReferenceGrant
+documentation for details.
+
+Support: Core pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ minLength: 1 maxLength: 63">
   <span class="prop-name">namespace</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Namespace is the namespace of the referenced object. When unspecified, the local
@@ -319,7 +537,10 @@ a ReferenceGrant object is required in the referent namespace to allow that
 namespace&#39;s owner to accept the reference. See the ReferenceGrant
 documentation for details.
 
-Support: Core<div class="leaf-constraints">pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$</div><div class="leaf-constraints">minLength: 1</div><div class="leaf-constraints">maxLength: 63</div>
+Support: Core<div class="leaf-constraints">
+<div class="schema-constraint" title="pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^[a-z0-9]([-a-z0-9]*[a-z0-9])?$</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maxLength: 63"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">63</code></div></div>
   </div>
 </div>
   </div>
@@ -328,14 +549,16 @@ Support: Core<div class="leaf-constraints">pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9]
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.credentialInjection.header" data-path-key="|spec|credentialInjection|header|" data-parent-path="spec.credentialInjection" data-name="header" data-text="Header is the name of the header where the credentials are injected.
+If not specified, the credentials are injected into the Authorization header.">
   <span class="prop-name">header</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Header is the name of the header where the credentials are injected.
 If not specified, the credentials are injected into the Authorization header.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.credentialInjection.overwrite" data-path-key="|spec|credentialInjection|overwrite|" data-parent-path="spec.credentialInjection" data-name="overwrite" data-text="Whether to overwrite the value or not if the injected headers already exist.
+If not specified, the default value is false.">
   <span class="prop-name">overwrite</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">Whether to overwrite the value or not if the injected headers already exist.
@@ -345,14 +568,29 @@ If not specified, the default value is false.
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.directResponse" data-path-key="|spec|directResponse|" data-parent-path="spec" data-name="directResponse" data-text="DirectResponse returns a fixed response for matching requests.
+
+When this filter is referenced from a GRPCRoute, only a non-2xx status code
+is supported. gRPC signals success with a grpc-status trailer and a response
+message, which a direct response cannot produce, so a 2xx status code (which
+maps to the gRPC OK status) yields an invalid response for gRPC clients. Use a
+non-2xx status code to deny or block gRPC requests (e.g. 403 maps to
+PERMISSION_DENIED, 404 to UNIMPLEMENTED, 429/503 to UNAVAILABLE).">
 <summary>
   <span class="prop-name">directResponse</span>
   <span class="type-badge">object</span>
 </summary>
-<div class="prop-content"><div class="prop-desc">HTTPDirectResponseFilter defines the configuration to return a fixed response.</div>
+<div class="prop-content"><div class="prop-desc">DirectResponse returns a fixed response for matching requests.
+
+When this filter is referenced from a GRPCRoute, only a non-2xx status code
+is supported. gRPC signals success with a grpc-status trailer and a response
+message, which a direct response cannot produce, so a 2xx status code (which
+maps to the gRPC OK status) yields an invalid response for gRPC clients. Use a
+non-2xx status code to deny or block gRPC requests (e.g. 403 maps to
+PERMISSION_DENIED, 404 to UNIMPLEMENTED, 429/503 to UNAVAILABLE).</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.directResponse.body" data-path-key="|spec|directResponse|body|" data-parent-path="spec.directResponse" data-name="body" data-text="Body of the direct response.
+Supports Envoy command operators for dynamic content (see https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage#command-operators).">
 <summary>
   <span class="prop-name">body</span>
   <span class="type-badge">object</span>
@@ -360,20 +598,26 @@ If not specified, the default value is false.
 <div class="prop-content"><div class="prop-desc">Body of the direct response.
 Supports Envoy command operators for dynamic content (see https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage#command-operators).</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.directResponse.body.inline" data-path-key="|spec|directResponse|body|inline|" data-parent-path="spec.directResponse.body" data-name="inline" data-text="Inline contains the value as an inline string.">
   <span class="prop-name">inline</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Inline contains the value as an inline string.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.directResponse.body.type" data-path-key="|spec|directResponse|body|type|" data-parent-path="spec.directResponse.body" data-name="type" data-text="Type is the type of method to use to read the body value.
+Valid values are Inline and ValueRef, default is Inline.">
   <span class="prop-name">type</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">Type is the type of method to use to read the body value.
 Valid values are Inline and ValueRef, default is Inline.
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.directResponse.body.valueRef" data-path-key="|spec|directResponse|body|valueRef|" data-parent-path="spec.directResponse.body" data-name="valueRef" data-text="ValueRef contains the contents of the body
+specified as a local object reference.
+Only a reference to ConfigMap is supported.
+
+The value of key `response.body` in the ConfigMap will be used as the response body.
+If the key is not found, the first value in the ConfigMap will be used.">
 <summary>
   <span class="prop-name">valueRef</span>
   <span class="type-badge">object</span>
@@ -385,23 +629,31 @@ Only a reference to ConfigMap is supported.
 The value of key `response.body` in the ConfigMap will be used as the response body.
 If the key is not found, the first value in the ConfigMap will be used.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.directResponse.body.valueRef.group" data-path-key="|spec|directResponse|body|valueRef|group|" data-parent-path="spec.directResponse.body.valueRef" data-name="group" data-text="Group is the group of the referent. For example, &#34;gateway.networking.k8s.io&#34;.
+When unspecified or empty string, core API group is inferred. pattern: ^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$ maxLength: 253">
   <span class="prop-name">group</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">Group is the group of the referent. For example, &#34;gateway.networking.k8s.io&#34;.
-When unspecified or empty string, core API group is inferred.<div class="leaf-constraints">pattern: ^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$</div><div class="leaf-constraints">maxLength: 253</div>
+When unspecified or empty string, core API group is inferred.<div class="leaf-constraints">
+<div class="schema-constraint" title="pattern: ^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maxLength: 253"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">253</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.directResponse.body.valueRef.kind" data-path-key="|spec|directResponse|body|valueRef|kind|" data-parent-path="spec.directResponse.body.valueRef" data-name="kind" data-text="Kind is kind of the referent. For example &#34;HTTPRoute&#34; or &#34;Service&#34;. pattern: ^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$ minLength: 1 maxLength: 63">
   <span class="prop-name">kind</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">Kind is kind of the referent. For example &#34;HTTPRoute&#34; or &#34;Service&#34;.<div class="leaf-constraints">pattern: ^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$</div><div class="leaf-constraints">minLength: 1</div><div class="leaf-constraints">maxLength: 63</div>
+  <div class="leaf-desc">Kind is kind of the referent. For example &#34;HTTPRoute&#34; or &#34;Service&#34;.<div class="leaf-constraints">
+<div class="schema-constraint" title="pattern: ^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maxLength: 63"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">63</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.directResponse.body.valueRef.name" data-path-key="|spec|directResponse|body|valueRef|name|" data-parent-path="spec.directResponse.body.valueRef" data-name="name" data-text="Name is the name of the referent. minLength: 1 maxLength: 253">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">Name is the name of the referent.<div class="leaf-constraints">minLength: 1</div><div class="leaf-constraints">maxLength: 253</div>
+  <div class="leaf-desc">Name is the name of the referent.<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maxLength: 253"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">253</code></div></div>
   </div>
 </div>
   </div>
@@ -410,20 +662,35 @@ When unspecified or empty string, core API group is inferred.<div class="leaf-co
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.directResponse.contentType" data-path-key="|spec|directResponse|contentType|" data-parent-path="spec.directResponse" data-name="contentType" data-text="Content Type of the direct response. This will be set in the Content-Type header.">
   <span class="prop-name">contentType</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Content Type of the direct response. This will be set in the Content-Type header.
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.directResponse.header" data-path-key="|spec|directResponse|header|" data-parent-path="spec.directResponse" data-name="header" data-text="Header defines the headers of the direct response.">
 <summary>
   <span class="prop-name">header</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Header defines the headers of the direct response.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.directResponse.header.add" data-path-key="|spec|directResponse|header|add|" data-parent-path="spec.directResponse.header" data-name="add" data-text="Add adds the given header(s) (name, value) to the request
+before the action. It appends to any existing values associated
+with the header name.
+
+Input:
+  GET /foo HTTP/1.1
+  my-header: foo
+
+Config:
+  add:
+  - name: &#34;my-header&#34;
+    value: &#34;bar,baz&#34;
+
+Output:
+  GET /foo HTTP/1.1
+  my-header: foo,bar,baz maxItems: 16">
 <summary>
   <span class="prop-name">add</span>
   <span class="type-badge">[]object</span>
@@ -443,9 +710,17 @@ Config:
 
 Output:
   GET /foo HTTP/1.1
-  my-header: foo,bar,baz</div><div class="prop-constraints">maxItems: 16</div>
+  my-header: foo,bar,baz</div><div class="prop-constraints">
+<div class="schema-constraint" title="maxItems: 16"><span class="schema-constraint-label">maxItems:</span> <code class="schema-constraint-value">16</code></div></div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.directResponse.header.add[].name" data-path-key="|spec|directResponse|header|add[]|name|" data-parent-path="spec.directResponse.header.add" data-name="name" data-text="Name is the name of the HTTP Header to be matched. Name matching MUST be
+case-insensitive. (See https://tools.ietf.org/html/rfc7230#section-3.2).
+
+If multiple entries specify equivalent header names, the first entry with
+an equivalent name MUST be considered for a match. Subsequent entries
+with an equivalent header name MUST be ignored. Due to the
+case-insensitivity of header names, &#34;foo&#34; and &#34;Foo&#34; are considered
+equivalent. pattern: ^[A-Za-z0-9!#$%&amp;&#39;*&#43;\-.^_\x60|~]&#43;$ minLength: 1 maxLength: 256">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">Name is the name of the HTTP Header to be matched. Name matching MUST be
@@ -455,10 +730,19 @@ If multiple entries specify equivalent header names, the first entry with
 an equivalent name MUST be considered for a match. Subsequent entries
 with an equivalent header name MUST be ignored. Due to the
 case-insensitivity of header names, &#34;foo&#34; and &#34;Foo&#34; are considered
-equivalent.<div class="leaf-constraints">pattern: ^[A-Za-z0-9!#$%&amp;&#39;*+\-.^_\x60|~]+$</div><div class="leaf-constraints">minLength: 1</div><div class="leaf-constraints">maxLength: 256</div>
+equivalent.<div class="leaf-constraints">
+<div class="schema-constraint" title="pattern: ^[A-Za-z0-9!#$%&amp;&#39;*&#43;\-.^_\x60|~]&#43;$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^[A-Za-z0-9!#$%&amp;&#39;*&#43;\-.^_\x60|~]&#43;$</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maxLength: 256"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">256</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.directResponse.header.add[].value" data-path-key="|spec|directResponse|header|add[]|value|" data-parent-path="spec.directResponse.header.add" data-name="value" data-text="Value is the value of HTTP Header to be matched.
+&lt;gateway:experimental:description&gt;
+Must consist of printable US-ASCII characters, optionally separated
+by single tabs or spaces. See: https://tools.ietf.org/html/rfc7230#section-3.2
+&lt;/gateway:experimental:description&gt;
+
+&lt;gateway:experimental:validation:Pattern=`^[!-~]&#43;([\t ]?[!-~]&#43;)*$`&gt; minLength: 1 maxLength: 4096">
   <span class="prop-name">value</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">Value is the value of HTTP Header to be matched.
@@ -467,13 +751,31 @@ Must consist of printable US-ASCII characters, optionally separated
 by single tabs or spaces. See: https://tools.ietf.org/html/rfc7230#section-3.2
 &lt;/gateway:experimental:description&gt;
 
-&lt;gateway:experimental:validation:Pattern=`^[!-~]&#43;([\t ]?[!-~]&#43;)*$`&gt;<div class="leaf-constraints">minLength: 1</div><div class="leaf-constraints">maxLength: 4096</div>
+&lt;gateway:experimental:validation:Pattern=`^[!-~]&#43;([\t ]?[!-~]&#43;)*$`&gt;<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maxLength: 4096"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">4096</code></div></div>
   </div>
 </div>
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.directResponse.header.remove" data-path-key="|spec|directResponse|header|remove|" data-parent-path="spec.directResponse.header" data-name="remove" data-text="Remove the given header(s) from the HTTP request before the action. The
+value of Remove is a list of HTTP header names. Note that the header
+names are case-insensitive (see
+https://datatracker.ietf.org/doc/html/rfc2616#section-4.2).
+
+Input:
+  GET /foo HTTP/1.1
+  my-header1: foo
+  my-header2: bar
+  my-header3: baz
+
+Config:
+  remove: [&#34;my-header1&#34;, &#34;my-header3&#34;]
+
+Output:
+  GET /foo HTTP/1.1
+  my-header2: bar maxItems: 16">
   <span class="prop-name">remove</span>
   <span class="type-badge">[]string</span>
   <div class="leaf-desc">Remove the given header(s) from the HTTP request before the action. The
@@ -492,10 +794,25 @@ Config:
 
 Output:
   GET /foo HTTP/1.1
-  my-header2: bar<div class="leaf-constraints">maxItems: 16</div>
+  my-header2: bar<div class="leaf-constraints">
+<div class="schema-constraint" title="maxItems: 16"><span class="schema-constraint-label">maxItems:</span> <code class="schema-constraint-value">16</code></div></div>
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.directResponse.header.set" data-path-key="|spec|directResponse|header|set|" data-parent-path="spec.directResponse.header" data-name="set" data-text="Set overwrites the request with the given header (name, value)
+before the action.
+
+Input:
+  GET /foo HTTP/1.1
+  my-header: foo
+
+Config:
+  set:
+  - name: &#34;my-header&#34;
+    value: &#34;bar&#34;
+
+Output:
+  GET /foo HTTP/1.1
+  my-header: bar maxItems: 16">
 <summary>
   <span class="prop-name">set</span>
   <span class="type-badge">[]object</span>
@@ -514,9 +831,17 @@ Config:
 
 Output:
   GET /foo HTTP/1.1
-  my-header: bar</div><div class="prop-constraints">maxItems: 16</div>
+  my-header: bar</div><div class="prop-constraints">
+<div class="schema-constraint" title="maxItems: 16"><span class="schema-constraint-label">maxItems:</span> <code class="schema-constraint-value">16</code></div></div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.directResponse.header.set[].name" data-path-key="|spec|directResponse|header|set[]|name|" data-parent-path="spec.directResponse.header.set" data-name="name" data-text="Name is the name of the HTTP Header to be matched. Name matching MUST be
+case-insensitive. (See https://tools.ietf.org/html/rfc7230#section-3.2).
+
+If multiple entries specify equivalent header names, the first entry with
+an equivalent name MUST be considered for a match. Subsequent entries
+with an equivalent header name MUST be ignored. Due to the
+case-insensitivity of header names, &#34;foo&#34; and &#34;Foo&#34; are considered
+equivalent. pattern: ^[A-Za-z0-9!#$%&amp;&#39;*&#43;\-.^_\x60|~]&#43;$ minLength: 1 maxLength: 256">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">Name is the name of the HTTP Header to be matched. Name matching MUST be
@@ -526,10 +851,19 @@ If multiple entries specify equivalent header names, the first entry with
 an equivalent name MUST be considered for a match. Subsequent entries
 with an equivalent header name MUST be ignored. Due to the
 case-insensitivity of header names, &#34;foo&#34; and &#34;Foo&#34; are considered
-equivalent.<div class="leaf-constraints">pattern: ^[A-Za-z0-9!#$%&amp;&#39;*+\-.^_\x60|~]+$</div><div class="leaf-constraints">minLength: 1</div><div class="leaf-constraints">maxLength: 256</div>
+equivalent.<div class="leaf-constraints">
+<div class="schema-constraint" title="pattern: ^[A-Za-z0-9!#$%&amp;&#39;*&#43;\-.^_\x60|~]&#43;$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^[A-Za-z0-9!#$%&amp;&#39;*&#43;\-.^_\x60|~]&#43;$</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maxLength: 256"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">256</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.directResponse.header.set[].value" data-path-key="|spec|directResponse|header|set[]|value|" data-parent-path="spec.directResponse.header.set" data-name="value" data-text="Value is the value of HTTP Header to be matched.
+&lt;gateway:experimental:description&gt;
+Must consist of printable US-ASCII characters, optionally separated
+by single tabs or spaces. See: https://tools.ietf.org/html/rfc7230#section-3.2
+&lt;/gateway:experimental:description&gt;
+
+&lt;gateway:experimental:validation:Pattern=`^[!-~]&#43;([\t ]?[!-~]&#43;)*$`&gt; minLength: 1 maxLength: 4096">
   <span class="prop-name">value</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">Value is the value of HTTP Header to be matched.
@@ -538,7 +872,9 @@ Must consist of printable US-ASCII characters, optionally separated
 by single tabs or spaces. See: https://tools.ietf.org/html/rfc7230#section-3.2
 &lt;/gateway:experimental:description&gt;
 
-&lt;gateway:experimental:validation:Pattern=`^[!-~]&#43;([\t ]?[!-~]&#43;)*$`&gt;<div class="leaf-constraints">minLength: 1</div><div class="leaf-constraints">maxLength: 4096</div>
+&lt;gateway:experimental:validation:Pattern=`^[!-~]&#43;([\t ]?[!-~]&#43;)*$`&gt;<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maxLength: 4096"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">4096</code></div></div>
   </div>
 </div>
   </div>
@@ -547,17 +883,170 @@ by single tabs or spaces. See: https://tools.ietf.org/html/rfc7230#section-3.2
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.directResponse.statusCode" data-path-key="|spec|directResponse|statusCode|" data-parent-path="spec.directResponse" data-name="statusCode" data-text="Status Code of the HTTP response
+If unset, defaults to 200.
+Note: when this filter is referenced from a GRPCRoute, a 2xx status code
+(including the default 200) is rejected; a non-2xx status code must be set.">
   <span class="prop-name">statusCode</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">Status Code of the HTTP response
 If unset, defaults to 200.
+Note: when this filter is referenced from a GRPCRoute, a 2xx status code
+(including the default 200) is rejected; a non-2xx status code must be set.
   </div>
 </div>
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.grpcJSONTranscoder" data-path-key="|spec|grpcJSONTranscoder|" data-parent-path="spec" data-name="grpcJSONTranscoder" data-text="GRPCJSONTranscoder converts a JSON/HTTP request to a gRPC request, and the gRPC
+response back to JSON.
+
+It can only be used in the rule filters of an HTTPRoute. It is not supported in a
+GRPCRoute or in the filters of a backendRef.">
+<summary>
+  <span class="prop-name">grpcJSONTranscoder</span>
+  <span class="type-badge">object</span>
+</summary>
+<div class="prop-content"><div class="prop-desc">GRPCJSONTranscoder converts a JSON/HTTP request to a gRPC request, and the gRPC
+response back to JSON.
+
+It can only be used in the rule filters of an HTTPRoute. It is not supported in a
+GRPCRoute or in the filters of a backendRef.</div>
+  <div class="prop-children">
+<div class="prop-leaf" data-prop-row data-path="spec.grpcJSONTranscoder.convertGRPCStatus" data-path-key="|spec|grpcJSONTranscoder|convertGRPCStatus|" data-parent-path="spec.grpcJSONTranscoder" data-name="convertGRPCStatus" data-text="ConvertGRPCStatus converts the gRPC status of an error response to the HTTP
+status code and a JSON body.">
+  <span class="prop-name">convertGRPCStatus</span>
+  <span class="type-badge">boolean</span>
+  <div class="leaf-desc">ConvertGRPCStatus converts the gRPC status of an error response to the HTTP
+status code and a JSON body.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.grpcJSONTranscoder.ignoreUnknownQueryParameters" data-path-key="|spec|grpcJSONTranscoder|ignoreUnknownQueryParameters|" data-parent-path="spec.grpcJSONTranscoder" data-name="ignoreUnknownQueryParameters" data-text="IgnoreUnknownQueryParameters ignores the query parameters that can&#39;t be mapped to
+a field of the gRPC request.
+
+If false, a request with such a parameter is not transcoded and is sent to the
+backend as is.">
+  <span class="prop-name">ignoreUnknownQueryParameters</span>
+  <span class="type-badge">boolean</span>
+  <div class="leaf-desc">IgnoreUnknownQueryParameters ignores the query parameters that can&#39;t be mapped to
+a field of the gRPC request.
+
+If false, a request with such a parameter is not transcoded and is sent to the
+backend as is.
+  </div>
+</div>
+<details class="prop" data-prop-row data-path="spec.grpcJSONTranscoder.printOptions" data-path-key="|spec|grpcJSONTranscoder|printOptions|" data-parent-path="spec.grpcJSONTranscoder" data-name="printOptions" data-text="PrintOptions defines how the gRPC response is printed as JSON.">
+<summary>
+  <span class="prop-name">printOptions</span>
+  <span class="type-badge">object</span>
+</summary>
+<div class="prop-content"><div class="prop-desc">PrintOptions defines how the gRPC response is printed as JSON.</div>
+  <div class="prop-children">
+<div class="prop-leaf" data-prop-row data-path="spec.grpcJSONTranscoder.printOptions.addWhitespace" data-path-key="|spec|grpcJSONTranscoder|printOptions|addWhitespace|" data-parent-path="spec.grpcJSONTranscoder.printOptions" data-name="addWhitespace" data-text="AddWhitespace adds spaces, line breaks and indentation to the JSON output.">
+  <span class="prop-name">addWhitespace</span>
+  <span class="type-badge">boolean</span>
+  <div class="leaf-desc">AddWhitespace adds spaces, line breaks and indentation to the JSON output.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.grpcJSONTranscoder.printOptions.alwaysPrintPrimitiveFields" data-path-key="|spec|grpcJSONTranscoder|printOptions|alwaysPrintPrimitiveFields|" data-parent-path="spec.grpcJSONTranscoder.printOptions" data-name="alwaysPrintPrimitiveFields" data-text="AlwaysPrintPrimitiveFields prints the primitive fields even when they have
+default values.">
+  <span class="prop-name">alwaysPrintPrimitiveFields</span>
+  <span class="type-badge">boolean</span>
+  <div class="leaf-desc">AlwaysPrintPrimitiveFields prints the primitive fields even when they have
+default values.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.grpcJSONTranscoder.printOptions.preserveProtoFieldNames" data-path-key="|spec|grpcJSONTranscoder|printOptions|preserveProtoFieldNames|" data-parent-path="spec.grpcJSONTranscoder.printOptions" data-name="preserveProtoFieldNames" data-text="PreserveProtoFieldNames uses the field names in the proto file instead of
+lowerCamelCase names.">
+  <span class="prop-name">preserveProtoFieldNames</span>
+  <span class="type-badge">boolean</span>
+  <div class="leaf-desc">PreserveProtoFieldNames uses the field names in the proto file instead of
+lowerCamelCase names.
+  </div>
+</div>
+  </div>
+</div>
+</details>
+<details class="prop" data-prop-row data-path="spec.grpcJSONTranscoder.protoDescriptor" data-path-key="|spec|grpcJSONTranscoder|protoDescriptor|" data-parent-path="spec.grpcJSONTranscoder" data-name="protoDescriptor" data-text="ProtoDescriptor defines where to find the protobuf descriptor set of the gRPC services.">
+<summary>
+  <span class="prop-name">protoDescriptor</span>
+  <span class="type-badge">object</span> <span class="required-badge">required</span>
+</summary>
+<div class="prop-content"><div class="prop-desc">ProtoDescriptor defines where to find the protobuf descriptor set of the gRPC services.</div>
+  <div class="prop-children">
+<details class="prop" data-prop-row data-path="spec.grpcJSONTranscoder.protoDescriptor.valueRef" data-path-key="|spec|grpcJSONTranscoder|protoDescriptor|valueRef|" data-parent-path="spec.grpcJSONTranscoder.protoDescriptor" data-name="valueRef" data-text="ValueRef references a ConfigMap in the same namespace that holds the descriptor set.
+
+The descriptor set is read from the `proto-descriptor` key, either in `binaryData`
+or in `data`, where it can be base64-encoded. If the ConfigMap has no `data` and only
+one `binaryData` entry, that entry is used.
+
+The descriptor set must include all the imported files. It can be generated with
+`protoc --include_imports --descriptor_set_out=...`.">
+<summary>
+  <span class="prop-name">valueRef</span>
+  <span class="type-badge">object</span> <span class="required-badge">required</span>
+</summary>
+<div class="prop-content"><div class="prop-desc">ValueRef references a ConfigMap in the same namespace that holds the descriptor set.
+
+The descriptor set is read from the `proto-descriptor` key, either in `binaryData`
+or in `data`, where it can be base64-encoded. If the ConfigMap has no `data` and only
+one `binaryData` entry, that entry is used.
+
+The descriptor set must include all the imported files. It can be generated with
+`protoc --include_imports --descriptor_set_out=...`.</div>
+  <div class="prop-children">
+<div class="prop-leaf" data-prop-row data-path="spec.grpcJSONTranscoder.protoDescriptor.valueRef.group" data-path-key="|spec|grpcJSONTranscoder|protoDescriptor|valueRef|group|" data-parent-path="spec.grpcJSONTranscoder.protoDescriptor.valueRef" data-name="group" data-text="Group is the group of the referent. For example, &#34;gateway.networking.k8s.io&#34;.
+When unspecified or empty string, core API group is inferred. pattern: ^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$ maxLength: 253">
+  <span class="prop-name">group</span>
+  <span class="type-badge">string</span> <span class="required-badge">required</span>
+  <div class="leaf-desc">Group is the group of the referent. For example, &#34;gateway.networking.k8s.io&#34;.
+When unspecified or empty string, core API group is inferred.<div class="leaf-constraints">
+<div class="schema-constraint" title="pattern: ^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maxLength: 253"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">253</code></div></div>
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.grpcJSONTranscoder.protoDescriptor.valueRef.kind" data-path-key="|spec|grpcJSONTranscoder|protoDescriptor|valueRef|kind|" data-parent-path="spec.grpcJSONTranscoder.protoDescriptor.valueRef" data-name="kind" data-text="Kind is kind of the referent. For example &#34;HTTPRoute&#34; or &#34;Service&#34;. pattern: ^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$ minLength: 1 maxLength: 63">
+  <span class="prop-name">kind</span>
+  <span class="type-badge">string</span> <span class="required-badge">required</span>
+  <div class="leaf-desc">Kind is kind of the referent. For example &#34;HTTPRoute&#34; or &#34;Service&#34;.<div class="leaf-constraints">
+<div class="schema-constraint" title="pattern: ^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maxLength: 63"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">63</code></div></div>
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.grpcJSONTranscoder.protoDescriptor.valueRef.name" data-path-key="|spec|grpcJSONTranscoder|protoDescriptor|valueRef|name|" data-parent-path="spec.grpcJSONTranscoder.protoDescriptor.valueRef" data-name="name" data-text="Name is the name of the referent. minLength: 1 maxLength: 253">
+  <span class="prop-name">name</span>
+  <span class="type-badge">string</span> <span class="required-badge">required</span>
+  <div class="leaf-desc">Name is the name of the referent.<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maxLength: 253"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">253</code></div></div>
+  </div>
+</div>
+  </div>
+</div>
+</details>
+  </div>
+</div>
+</details>
+<div class="prop-leaf" data-prop-row data-path="spec.grpcJSONTranscoder.services" data-path-key="|spec|grpcJSONTranscoder|services|" data-parent-path="spec.grpcJSONTranscoder" data-name="services" data-text="Services defines the gRPC services to transcode.
+
+If not specified, all the services defined in the descriptor are transcoded,
+except the ones that come from imported files.">
+  <span class="prop-name">services</span>
+  <span class="type-badge">[]string</span>
+  <div class="leaf-desc">Services defines the gRPC services to transcode.
+
+If not specified, all the services defined in the descriptor are transcoded,
+except the ones that come from imported files.
+  </div>
+</div>
+  </div>
+</div>
+</details>
+<details class="prop" data-prop-row data-path="spec.matches" data-path-key="|spec|matches|" data-parent-path="spec" data-name="matches" data-text="Matches defines additional matching criteria for the HTTPRoute rule.
+As with HTTPRouteRule.Matches, the rule is matched if any one match applies.
+When both HTTPRouteRule.Matches and HTTPRouteFilter.Matches are set, the
+effective matching is the logical AND of the two sets. maxItems: 8">
 <summary>
   <span class="prop-name">matches</span>
   <span class="type-badge">[]object</span>
@@ -565,32 +1054,41 @@ If unset, defaults to 200.
 <div class="prop-content"><div class="prop-desc">Matches defines additional matching criteria for the HTTPRoute rule.
 As with HTTPRouteRule.Matches, the rule is matched if any one match applies.
 When both HTTPRouteRule.Matches and HTTPRouteFilter.Matches are set, the
-effective matching is the logical AND of the two sets.</div><div class="prop-constraints">maxItems: 8</div>
+effective matching is the logical AND of the two sets.</div><div class="prop-constraints">
+<div class="schema-constraint" title="maxItems: 8"><span class="schema-constraint-label">maxItems:</span> <code class="schema-constraint-value">8</code></div></div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.matches[].cookies" data-path-key="|spec|matches[]|cookies|" data-parent-path="spec.matches" data-name="cookies" data-text="Cookies is a list of cookie matchers evaluated against the HTTP request.
+All specified matchers must match. minItems: 1 maxItems: 16">
 <summary>
   <span class="prop-name">cookies</span>
   <span class="type-badge">[]object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Cookies is a list of cookie matchers evaluated against the HTTP request.
-All specified matchers must match.</div><div class="prop-constraints">minItems: 1</div><div class="prop-constraints">maxItems: 16</div>
+All specified matchers must match.</div><div class="prop-constraints">
+<div class="schema-constraint" title="minItems: 1"><span class="schema-constraint-label">minItems:</span> <code class="schema-constraint-value">1</code></div></div><div class="prop-constraints">
+<div class="schema-constraint" title="maxItems: 16"><span class="schema-constraint-label">maxItems:</span> <code class="schema-constraint-value">16</code></div></div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.matches[].cookies[].name" data-path-key="|spec|matches[]|cookies[]|name|" data-parent-path="spec.matches[].cookies" data-name="name" data-text="Name is the cookie name to evaluate. minLength: 1 maxLength: 256">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">Name is the cookie name to evaluate.<div class="leaf-constraints">minLength: 1</div><div class="leaf-constraints">maxLength: 256</div>
+  <div class="leaf-desc">Name is the cookie name to evaluate.<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maxLength: 256"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">256</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.matches[].cookies[].type" data-path-key="|spec|matches[]|cookies[]|type|" data-parent-path="spec.matches[].cookies" data-name="type" data-text="Type specifies how to match against the value of the cookie. enum: Exact, RegularExpression">
   <span class="prop-name">type</span>
   <span class="type-badge">string</span>
-  <div class="leaf-desc">Type specifies how to match against the value of the cookie.<div class="leaf-constraints">enum: Exact, RegularExpression</div>
+  <div class="leaf-desc">Type specifies how to match against the value of the cookie.<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: Exact, RegularExpression"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">Exact, RegularExpression</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.matches[].cookies[].value" data-path-key="|spec|matches[]|cookies[]|value|" data-parent-path="spec.matches[].cookies" data-name="value" data-text="Value is the cookie value to be matched. minLength: 1 maxLength: 4096">
   <span class="prop-name">value</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">Value is the cookie value to be matched.<div class="leaf-constraints">minLength: 1</div><div class="leaf-constraints">maxLength: 4096</div>
+  <div class="leaf-desc">Value is the cookie value to be matched.<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maxLength: 4096"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">4096</code></div></div>
   </div>
 </div>
   </div>
@@ -599,14 +1097,62 @@ All specified matchers must match.</div><div class="prop-constraints">minItems: 
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.requestMirror" data-path-key="|spec|requestMirror|" data-parent-path="spec" data-name="requestMirror" data-text="RequestMirror defines configuration for request mirroring modifiers.
+This configuration works together with the Gateway API RequestMirror filter
+on the attached HTTPRoute rule.">
+<summary>
+  <span class="prop-name">requestMirror</span>
+  <span class="type-badge">object</span>
+</summary>
+<div class="prop-content"><div class="prop-desc">RequestMirror defines configuration for request mirroring modifiers.
+This configuration works together with the Gateway API RequestMirror filter
+on the attached HTTPRoute rule.</div>
+  <div class="prop-children">
+<details class="prop" data-prop-row data-path="spec.requestMirror.hostname" data-path-key="|spec|requestMirror|hostname|" data-parent-path="spec.requestMirror" data-name="hostname" data-text="Hostname defines the configuration to rewrite the Host header for mirrored requests.">
+<summary>
+  <span class="prop-name">hostname</span>
+  <span class="type-badge">object</span>
+</summary>
+<div class="prop-content"><div class="prop-desc">Hostname defines the configuration to rewrite the Host header for mirrored requests.</div>
+  <div class="prop-children">
+<div class="prop-leaf" data-prop-row data-path="spec.requestMirror.hostname.literal" data-path-key="|spec|requestMirror|hostname|literal|" data-parent-path="spec.requestMirror.hostname" data-name="literal" data-text="Literal specifies a fixed hostname to rewrite the Host header to.
+Required when Type is &#34;Literal&#34;. Must be empty when Type is &#34;Backend&#34;.
+Note: gwapiv1.PreciseHostname already carries MinLength=1, MaxLength=253,
+and RFC 1123 pattern validation, which automatically flow into the generated CRD. pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$ minLength: 1 maxLength: 253">
+  <span class="prop-name">literal</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">Literal specifies a fixed hostname to rewrite the Host header to.
+Required when Type is &#34;Literal&#34;. Must be empty when Type is &#34;Backend&#34;.
+Note: gwapiv1.PreciseHostname already carries MinLength=1, MaxLength=253,
+and RFC 1123 pattern validation, which automatically flow into the generated CRD.<div class="leaf-constraints">
+<div class="schema-constraint" title="pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maxLength: 253"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">253</code></div></div>
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.requestMirror.hostname.type" data-path-key="|spec|requestMirror|hostname|type|" data-parent-path="spec.requestMirror.hostname" data-name="type" data-text="Type defines the type of hostname rewrite. enum: Backend, Literal">
+  <span class="prop-name">type</span>
+  <span class="type-badge">string</span> <span class="required-badge">required</span>
+  <div class="leaf-desc">Type defines the type of hostname rewrite.<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: Backend, Literal"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">Backend, Literal</code></div></div>
+  </div>
+</div>
+  </div>
+</div>
+</details>
+  </div>
+</div>
+</details>
+<details class="prop" data-prop-row data-path="spec.urlRewrite" data-path-key="|spec|urlRewrite|" data-parent-path="spec" data-name="urlRewrite" data-text="HTTPURLRewriteFilter define rewrites of HTTP URL components such as path and host">
 <summary>
   <span class="prop-name">urlRewrite</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">HTTPURLRewriteFilter define rewrites of HTTP URL components such as path and host</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.urlRewrite.appendXForwardedHost" data-path-key="|spec|urlRewrite|appendXForwardedHost|" data-parent-path="spec.urlRewrite" data-name="appendXForwardedHost" data-text="AppendXForwardedHost controls whether the original Host header value is
+appended to the X-Forwarded-Host header when hostname rewriting is configured.
+Defaults to true for backward compatibility.">
   <span class="prop-name">appendXForwardedHost</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">AppendXForwardedHost controls whether the original Host header value is
@@ -614,7 +1160,8 @@ appended to the X-Forwarded-Host header when hostname rewriting is configured.
 Defaults to true for backward compatibility.
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.urlRewrite.hostname" data-path-key="|spec|urlRewrite|hostname|" data-parent-path="spec.urlRewrite" data-name="hostname" data-text="Hostname is the value to be used to replace the Host header value during
+forwarding.">
 <summary>
   <span class="prop-name">hostname</span>
   <span class="type-badge">object</span>
@@ -622,29 +1169,105 @@ Defaults to true for backward compatibility.
 <div class="prop-content"><div class="prop-desc">Hostname is the value to be used to replace the Host header value during
 forwarding.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.urlRewrite.hostname.header" data-path-key="|spec|urlRewrite|hostname|header|" data-parent-path="spec.urlRewrite.hostname" data-name="header" data-text="Header is the name of the header whose value would be used to rewrite the Host header">
   <span class="prop-name">header</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Header is the name of the header whose value would be used to rewrite the Host header
   </div>
 </div>
-<div class="prop-leaf">
-  <span class="prop-name">type</span>
+<details class="prop" data-prop-row data-path="spec.urlRewrite.hostname.pathRegex" data-path-key="|spec|urlRewrite|hostname|pathRegex|" data-parent-path="spec.urlRewrite.hostname" data-name="pathRegex" data-text="PathRegex defines a regex match and substitution applied to the request path to compute
+the rewritten Host header.
+For example, with:
+pathRegex:
+  pattern: &#34;^/tenant/([a-z0-9-]&#43;)/.*&#34;
+  substitution: &#34;\\1.example.internal&#34;
+a request to &#34;http://foo.bar.com/tenant/tenant1/api/v1&#34; has its upstream Host header rewritten
+to &#34;tenant1.example.internal&#34; (the request path &#34;/tenant/tenant1/api/v1&#34; is preserved).">
+<summary>
+  <span class="prop-name">pathRegex</span>
+  <span class="type-badge">object</span>
+</summary>
+<div class="prop-content"><div class="prop-desc">PathRegex defines a regex match and substitution applied to the request path to compute
+the rewritten Host header.
+For example, with:
+pathRegex:
+  pattern: &#34;^/tenant/([a-z0-9-]&#43;)/.*&#34;
+  substitution: &#34;\\1.example.internal&#34;
+a request to &#34;http://foo.bar.com/tenant/tenant1/api/v1&#34; has its upstream Host header rewritten
+to &#34;tenant1.example.internal&#34; (the request path &#34;/tenant/tenant1/api/v1&#34; is preserved).</div>
+  <div class="prop-children">
+<div class="prop-leaf" data-prop-row data-path="spec.urlRewrite.hostname.pathRegex.pattern" data-path-key="|spec|urlRewrite|hostname|pathRegex|pattern|" data-parent-path="spec.urlRewrite.hostname.pathRegex" data-name="pattern" data-text="Pattern matches a regular expression against the value of the HTTP Path. The regex string must
+adhere to the syntax documented in https://github.com/google/re2/wiki/Syntax. minLength: 1">
+  <span class="prop-name">pattern</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">HTTPPathModifierType defines the type of Hostname rewrite.<div class="leaf-constraints">enum: Header, Backend</div>
+  <div class="leaf-desc">Pattern matches a regular expression against the value of the HTTP Path. The regex string must
+adhere to the syntax documented in https://github.com/google/re2/wiki/Syntax.<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div>
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.urlRewrite.hostname.pathRegex.substitution" data-path-key="|spec|urlRewrite|hostname|pathRegex|substitution|" data-parent-path="spec.urlRewrite.hostname.pathRegex" data-name="substitution" data-text="Substitution is an expression that replaces the matched portion. The expression may include numbered
+capture groups that adhere to syntax documented in https://github.com/google/re2/wiki/Syntax.
+
+The resulting value is used as the upstream Host header and should be constrained to a valid
+DNS hostname by using explicit regex capture groups in Pattern.
+
+The NUL, CR, and LF characters are not allowed: they are invalid in an HTTP header value and are
+rejected by the Envoy proto (well_known_regex HTTP_HEADER_VALUE), which would otherwise cause the
+generated configuration to be rejected by the data plane. pattern: ^[^\r\n\x00]*$ minLength: 1">
+  <span class="prop-name">substitution</span>
+  <span class="type-badge">string</span> <span class="required-badge">required</span>
+  <div class="leaf-desc">Substitution is an expression that replaces the matched portion. The expression may include numbered
+capture groups that adhere to syntax documented in https://github.com/google/re2/wiki/Syntax.
+
+The resulting value is used as the upstream Host header and should be constrained to a valid
+DNS hostname by using explicit regex capture groups in Pattern.
+
+The NUL, CR, and LF characters are not allowed: they are invalid in an HTTP header value and are
+rejected by the Envoy proto (well_known_regex HTTP_HEADER_VALUE), which would otherwise cause the
+generated configuration to be rejected by the data plane.<div class="leaf-constraints">
+<div class="schema-constraint" title="pattern: ^[^\r\n\x00]*$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^[^\r\n\x00]*$</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div>
   </div>
 </div>
   </div>
 </div>
 </details>
-<details class="prop">
+<div class="prop-leaf" data-prop-row data-path="spec.urlRewrite.hostname.type" data-path-key="|spec|urlRewrite|hostname|type|" data-parent-path="spec.urlRewrite.hostname" data-name="type" data-text="HTTPPathModifierType defines the type of Hostname rewrite. enum: Header, Backend, PathRegex">
+  <span class="prop-name">type</span>
+  <span class="type-badge">string</span> <span class="required-badge">required</span>
+  <div class="leaf-desc">HTTPPathModifierType defines the type of Hostname rewrite.<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: Header, Backend, PathRegex"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">Header, Backend, PathRegex</code></div></div>
+  </div>
+</div>
+  </div>
+</div>
+</details>
+<details class="prop" data-prop-row data-path="spec.urlRewrite.path" data-path-key="|spec|urlRewrite|path|" data-parent-path="spec.urlRewrite" data-name="path" data-text="Path defines a path rewrite.">
 <summary>
   <span class="prop-name">path</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Path defines a path rewrite.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.urlRewrite.path.replaceRegexMatch" data-path-key="|spec|urlRewrite|path|replaceRegexMatch|" data-parent-path="spec.urlRewrite.path" data-name="replaceRegexMatch" data-text="ReplaceRegexMatch defines a path regex rewrite. The path portions matched by the regex pattern are replaced by the defined substitution.
+https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/route/v3/route_components.proto#envoy-v3-api-field-config-route-v3-routeaction-regex-rewrite
+Some examples:
+(1) replaceRegexMatch:
+      pattern: ^/service/([^/]&#43;)(/.*)$
+      substitution: \2/instance/\1
+    Would transform /service/foo/v1/api into /v1/api/instance/foo.
+(2) replaceRegexMatch:
+      pattern: one
+      substitution: two
+    Would transform /xxx/one/yyy/one/zzz into /xxx/two/yyy/two/zzz.
+(3) replaceRegexMatch:
+      pattern: ^(.*?)one(.*)$
+      substitution: \1two\2
+    Would transform /xxx/one/yyy/one/zzz into /xxx/two/yyy/one/zzz.
+(3) replaceRegexMatch:
+      pattern: (?i)/xxx/
+      substitution: /yyy/
+    Would transform path /aaa/XxX/bbb into /aaa/yyy/bbb (case-insensitive).">
 <summary>
   <span class="prop-name">replaceRegexMatch</span>
   <span class="type-badge">object</span>
@@ -669,14 +1292,17 @@ Some examples:
       substitution: /yyy/
     Would transform path /aaa/XxX/bbb into /aaa/yyy/bbb (case-insensitive).</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.urlRewrite.path.replaceRegexMatch.pattern" data-path-key="|spec|urlRewrite|path|replaceRegexMatch|pattern|" data-parent-path="spec.urlRewrite.path.replaceRegexMatch" data-name="pattern" data-text="Pattern matches a regular expression against the value of the HTTP Path.The regex string must
+adhere to the syntax documented in https://github.com/google/re2/wiki/Syntax. minLength: 1">
   <span class="prop-name">pattern</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">Pattern matches a regular expression against the value of the HTTP Path.The regex string must
-adhere to the syntax documented in https://github.com/google/re2/wiki/Syntax.<div class="leaf-constraints">minLength: 1</div>
+adhere to the syntax documented in https://github.com/google/re2/wiki/Syntax.<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.urlRewrite.path.replaceRegexMatch.substitution" data-path-key="|spec|urlRewrite|path|replaceRegexMatch|substitution|" data-parent-path="spec.urlRewrite.path.replaceRegexMatch" data-name="substitution" data-text="Substitution is an expression that replaces the matched portion.The expression may include numbered
+capture groups that adhere to syntax documented in https://github.com/google/re2/wiki/Syntax.">
   <span class="prop-name">substitution</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">Substitution is an expression that replaces the matched portion.The expression may include numbered
@@ -686,10 +1312,11 @@ capture groups that adhere to syntax documented in https://github.com/google/re2
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.urlRewrite.path.type" data-path-key="|spec|urlRewrite|path|type|" data-parent-path="spec.urlRewrite.path" data-name="type" data-text="HTTPPathModifierType defines the type of path redirect or rewrite. enum: ReplaceRegexMatch">
   <span class="prop-name">type</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">HTTPPathModifierType defines the type of path redirect or rewrite.<div class="leaf-constraints">enum: ReplaceRegexMatch</div>
+  <div class="leaf-desc">HTTPPathModifierType defines the type of path redirect or rewrite.<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: ReplaceRegexMatch"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">ReplaceRegexMatch</code></div></div>
   </div>
 </div>
   </div>
@@ -702,43 +1329,458 @@ capture groups that adhere to syntax documented in https://github.com/google/re2
 </div>
 </details>
 </div>
-<div class="copied-toast" id="toast">Copied!</div>
+<p class="no-results" id="no-results" data-no-results-message="No matches. Try .spec.backendPriority for an exact path">No matches. Try .spec.backendPriority for an exact path</p>
+</main>
+<div class="copied-toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <footer>
-  Generated by <a href="https://github.com/sholdee/crd-schema-publisher">crd-schema-publisher</a>
+  Generated by <a href="https://sholdee.github.io/crd-schema-publisher/">crd-schema-publisher</a>
 </footer>
+<button class="back-to-top" id="back-to-top" title="Back to top" aria-label="Back to top">&#8593;</button>
+<script src="/iac/schema-search.js"></script>
 <script>
+function hasHashSearchQuery(){
+  return (location.hash || '').indexOf('#q=') === 0;
+}
+function readHashSearchQuery(){
+  var hash = location.hash || '';
+  if (hasHashSearchQuery()) {
+    try {
+      return decodeURIComponent(hash.slice(3));
+    } catch (err) {
+      return '';
+    }
+  }
+  return '';
+}
+function writeHashSearchQuery(q){
+  history.replaceState(null, '', q ? '#q=' + encodeURIComponent(q) : location.pathname);
+}
+function scrollToTop(){
+  var behavior = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  window.scrollTo({top: 0, behavior: behavior});
+}
 (function(){
+  var btt = document.getElementById('back-to-top');
+  if (!btt) return;
+  window.addEventListener('scroll', function(){
+    btt.classList.toggle('visible', window.scrollY > 300);
+  }, {passive: true});
+  btt.addEventListener('click', function(){
+    scrollToTop();
+  });
+})();
+var copyToastTimer;
+function showCopyToast(message){
+  var toast = document.getElementById('toast');
+  if (!toast) return;
+  clearTimeout(copyToastTimer);
+  toast.textContent = message;
+  toast.classList.add('show');
+  copyToastTimer = setTimeout(function(){
+    toast.classList.remove('show');
+    toast.textContent = '';
+  }, 1500);
+}
+function copyURLWithToast(url){
+  if (typeof navigator === 'undefined' || !navigator.clipboard || !navigator.clipboard.writeText) {
+    showCopyToast('Copy unavailable');
+    return Promise.resolve(false);
+  }
+  return navigator.clipboard.writeText(url).then(function(){
+    showCopyToast('Copied!');
+    return true;
+  }).catch(function(){
+    showCopyToast('Copy failed');
+    return false;
+  });
+}
+(function(){
+  var input = document.getElementById('search');
+  var searchClear = document.getElementById('search-clear');
+  var searchGhost = document.getElementById('search-ghost');
+  var searchGhostPrefix = document.getElementById('search-ghost-prefix');
+  var searchGhostSuffix = document.getElementById('search-ghost-suffix');
+  var searchStatus = document.getElementById('search-status');
+  var noResults = document.getElementById('no-results');
   var props = document.querySelectorAll('.prop');
+  var rows = Array.prototype.slice.call(document.querySelectorAll('[data-prop-row]'));
+  var learnedPathSearchStorageKey = 'crd-schema-publisher:path-search-learned';
+  var completionCandidates = [];
+  var completionIndex = -1;
+  var rowByPath = {};
+  rows.forEach(function(row){
+    rowByPath[row.dataset.path] = row;
+  });
+
+  function visibleRows() {
+    return rows.filter(function(row){ return row.style.display !== 'none'; });
+  }
+
+  function setSearchStatus(message, hasResults) {
+    searchStatus.textContent = message;
+    searchStatus.classList.toggle('has-results', !!hasResults);
+  }
+
+  function updateSearchClear() {
+    searchClear.hidden = !input.value;
+  }
+
+  function hasLearnedPathSearch() {
+    try {
+      return localStorage.getItem(learnedPathSearchStorageKey) === '1';
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function markPathSearchLearned(rawQuery) {
+    var query = (rawQuery || '').trim();
+    if (query.indexOf('.') !== 0) {
+      return;
+    }
+    var queryState = splitPathSegments(query);
+    if (queryState.segments.length < 2) {
+      return;
+    }
+    try {
+      localStorage.setItem(learnedPathSearchStorageKey, '1');
+    } catch (err) {
+      
+    }
+  }
+
+  function currentSuggestions() {
+    return rows.map(function(row){ return row.dataset.path || ''; });
+  }
+
+  function selectedCompletion() {
+    if (completionIndex < 0 || completionIndex >= completionCandidates.length) {
+      return '';
+    }
+    return completionCandidates[completionIndex];
+  }
+
+  function bestCompletionForQuery(query) {
+    return bestCompletionForPaths(query, currentSuggestions());
+  }
+
+  function updateGhostSuggestion(rawQuery) {
+    var completion = selectedCompletion() || bestCompletionForQuery(rawQuery);
+    var suffix = ghostSuffixForCompletion(input.value, completion);
+    var prefix = ghostPrefixForCompletion(input.value, completion);
+    searchGhost.hidden = !suffix;
+    searchGhostPrefix.textContent = suffix ? prefix : '';
+    searchGhostSuffix.textContent = suffix;
+  }
+
+  function clearSearchState() {
+    rows.forEach(function(row){
+      row.style.display = '';
+      row.classList.remove('search-match', 'search-ancestor');
+      if (row.tagName === 'DETAILS') {
+        row.removeAttribute('open');
+      }
+    });
+    noResults.style.display = 'none';
+    setSearchStatus(hasLearnedPathSearch() ? '' : (searchStatus.dataset.emptyMessage || ''), false);
+    searchGhost.hidden = true;
+    searchGhostPrefix.textContent = '';
+    searchGhostSuffix.textContent = '';
+    completionCandidates = [];
+    completionIndex = -1;
+    updateSearchClear();
+  }
+
+  document.getElementById('copy-url').addEventListener('click', function(){
+    copyURLWithToast(location.origin + this.dataset.url);
+  });
+
+  var schemaSearch = window.SchemaSearch;
+  if (!schemaSearch) {
+    clearSearchState();
+    input.value = '';
+    input.disabled = true;
+    input.placeholder = 'Schema search unavailable';
+    setSearchStatus('Search unavailable', false);
+    if (window.console && console.warn) {
+      console.warn('schema-search.js failed to load; schema search disabled');
+    }
+    document.getElementById('expand-all').addEventListener('click', function(){
+      props.forEach(function(p){ p.setAttribute('open',''); });
+    });
+    document.getElementById('collapse-all').addEventListener('click', function(){
+      props.forEach(function(p){ p.removeAttribute('open'); });
+    });
+    document.addEventListener('keydown', function(e){
+      if (e.key !== 'Escape') {
+        return;
+      }
+      e.preventDefault();
+      var hadOpen = false;
+      visibleRows().forEach(function(row){
+        if (row.tagName === 'DETAILS' && row.hasAttribute('open')) {
+          hadOpen = true;
+          row.removeAttribute('open');
+        }
+      });
+      if (hadOpen) {
+        return;
+      }
+      if (document.activeElement && document.activeElement !== document.body) {
+        document.activeElement.blur();
+        return;
+      }
+      location.href = document.body.dataset.basePath + '/';
+    });
+    return;
+  }
+
+  var bestCompletionForPaths = schemaSearch.bestCompletionForPaths;
+  var completionCandidatesForPaths = schemaSearch.completionCandidatesForPaths;
+  var ghostPrefixForCompletion = schemaSearch.ghostPrefixForCompletion;
+  var ghostSuffixForCompletion = schemaSearch.ghostSuffixForCompletion;
+  var dotAdvanceForPathSearch = schemaSearch.dotAdvanceForPathSearch;
+  var isPathLikeQuery = schemaSearch.isPathLikeQuery;
+  var matchesPathQuery = schemaSearch.matchesPathQuery;
+  var splitPathSegments = schemaSearch.splitPathSegments;
+  var trimPathSearch = schemaSearch.trimPathSearch;
+
+  function addAncestorPaths(path, visiblePaths, openPaths) {
+    var current = path;
+    var directMatch = true;
+    while (current) {
+      visiblePaths[current] = true;
+      if (!directMatch) {
+        openPaths[current] = true;
+      }
+      var row = rowByPath[current];
+      if (!row || !row.dataset.parentPath) {
+        break;
+      }
+      current = row.dataset.parentPath;
+      directMatch = false;
+    }
+  }
+
+  function applySearch(rawQuery) {
+    updateSearchClear();
+    var trimmedQuery = rawQuery.trim();
+    var query = trimmedQuery.toLowerCase();
+    if (!query) {
+      clearSearchState();
+      writeHashSearchQuery('');
+      return;
+    }
+
+    var pathOnly = query.indexOf('.') === 0;
+    if (pathOnly) {
+      query = query.slice(1);
+    }
+    if (pathOnly && !query) {
+      clearSearchState();
+      writeHashSearchQuery('');
+      return;
+    }
+
+    markPathSearchLearned(rawQuery);
+
+    completionCandidates = completionCandidatesForPaths(rawQuery.trim(), currentSuggestions());
+    completionIndex = -1;
+
+    var directMatches = {};
+    var visiblePaths = {};
+    var openPaths = {};
+    rows.forEach(function(row){
+      var path = (row.dataset.path || '').toLowerCase();
+      var name = (row.dataset.name || '').toLowerCase();
+      var text = (row.dataset.text || '').toLowerCase();
+      var pathMatch = query.indexOf('.') !== -1
+        ? matchesPathQuery(path, trimmedQuery)
+        : path.indexOf(query) !== -1;
+      var matched = pathOnly
+        ? matchesPathQuery(path, trimmedQuery)
+        : pathMatch || name.indexOf(query) !== -1 || text.indexOf(query) !== -1;
+      if (!matched) {
+        return;
+      }
+      directMatches[row.dataset.path] = true;
+      addAncestorPaths(row.dataset.path, visiblePaths, openPaths);
+    });
+
+    var selectedRow = rows.find(function(row){ return !!directMatches[row.dataset.path]; });
+    if (selectedRow && selectedRow.tagName === 'DETAILS') {
+      openPaths[selectedRow.dataset.path] = true;
+    }
+
+    var matchCount = Object.keys(directMatches).length;
+    rows.forEach(function(row){
+      var path = row.dataset.path;
+      var visible = !!visiblePaths[path];
+      var open = !!openPaths[path];
+      row.style.display = visible ? '' : 'none';
+      row.classList.toggle('search-match', !!directMatches[path]);
+      row.classList.toggle('search-ancestor', visible && !directMatches[path]);
+      if (row.tagName === 'DETAILS') {
+        if (open) {
+          row.setAttribute('open', '');
+        } else {
+          row.removeAttribute('open');
+        }
+      }
+    });
+
+    noResults.style.display = matchCount ? 'none' : 'block';
+    noResults.textContent = noResults.dataset.noResultsMessage || 'No matches';
+    setSearchStatus(matchCount ? matchCount + ' matches' : 'No matches', matchCount > 0);
+    updateGhostSuggestion(rawQuery.trim());
+    writeHashSearchQuery(rawQuery.trim());
+  }
+
   document.getElementById('expand-all').addEventListener('click', function(){
+    if (input.value) {
+      visibleRows().forEach(function(row){
+        if (row.tagName === 'DETAILS') row.setAttribute('open', '');
+      });
+      return;
+    }
     props.forEach(function(p){ p.setAttribute('open',''); });
   });
   document.getElementById('collapse-all').addEventListener('click', function(){
+    if (input.value) {
+      applySearch(input.value);
+      return;
+    }
     props.forEach(function(p){ p.removeAttribute('open'); });
   });
-  var toast = document.getElementById('toast');
-  var toastTimer;
-  document.addEventListener('keydown', function(e){
-    if (e.key === 'Escape') {
+  input.addEventListener('input', function(){
+    applySearch(this.value);
+  });
+  searchClear.addEventListener('mousedown', function(e){
+    e.preventDefault();
+  });
+  searchClear.addEventListener('click', function(){
+    input.value = '';
+    applySearch('');
+    input.focus();
+  });
+  function caretAtInputEnd(){
+    return input.selectionStart === input.value.length && input.selectionEnd === input.value.length;
+  }
+  function cycleCompletionKey(e, delta){
+    if (document.activeElement !== input) {
+      return;
+    }
+    if (completionCandidates.length) {
       e.preventDefault();
-      if (document.activeElement && document.activeElement !== document.body) {
-        document.activeElement.blur();
+      if (completionIndex < 0) {
+        completionIndex = delta > 0 ? 0 : completionCandidates.length - 1;
+      } else {
+        completionIndex = (completionIndex + delta + completionCandidates.length) % completionCandidates.length;
       }
-      location.href = document.body.dataset.basePath + '/';
+      updateGhostSuggestion(input.value);
+    }
+  }
+  function acceptCompletionKey(e){
+    if (document.activeElement !== input || !caretAtInputEnd()) {
+      return;
+    }
+    var completion = selectedCompletion() || bestCompletionForQuery(input.value);
+    if (completion) {
+      e.preventDefault();
+      input.value = completion;
+      applySearch(completion);
+    }
+  }
+  function dotAdvanceKey(e){
+    if (document.activeElement !== input || e.ctrlKey || e.metaKey || e.altKey) {
+      return;
+    }
+    if (!isPathLikeQuery(input.value, currentSuggestions())) {
+      return;
+    }
+    if (caretAtInputEnd()) {
+      e.preventDefault();
+      var dotAdvance = dotAdvanceForPathSearch(input.value, currentSuggestions());
+      if (dotAdvance) {
+        input.value = dotAdvance;
+        applySearch(dotAdvance);
+      }
+    }
+  }
+  function focusSearchKey(e){
+    if (e.ctrlKey || e.metaKey || document.activeElement === input) {
+      return;
+    }
+    e.preventDefault();
+    input.focus();
+  }
+  function escapeKey(e){
+    e.preventDefault();
+    if (input.value) {
+      var trimmed = trimPathSearch(input.value);
+      if (trimmed !== input.value) {
+        input.value = trimmed;
+        applySearch(trimmed);
+      } else {
+        input.value = '';
+        applySearch('');
+        input.blur();
+      }
+      return;
+    }
+    var hadOpen = false;
+    visibleRows().forEach(function(row){
+      if (row.tagName === 'DETAILS' && row.hasAttribute('open')) {
+        hadOpen = true;
+        row.removeAttribute('open');
+      }
+    });
+    if (hadOpen) {
+      return;
+    }
+    if (document.activeElement && document.activeElement !== document.body) {
+      document.activeElement.blur();
+      return;
+    }
+    location.href = document.body.dataset.basePath + '/';
+  }
+  var searchKeyHandlers = {
+    ArrowDown: function(e){ cycleCompletionKey(e, 1); },
+    ArrowUp: function(e){ cycleCompletionKey(e, -1); },
+    Tab: acceptCompletionKey,
+    ArrowRight: acceptCompletionKey,
+    '.': dotAdvanceKey,
+    '/': focusSearchKey,
+    Escape: escapeKey,
+  };
+  document.addEventListener('keydown', function(e){
+    var handler = Object.prototype.hasOwnProperty.call(searchKeyHandlers, e.key) ? searchKeyHandlers[e.key] : null;
+    if (handler) {
+      handler(e);
     }
   });
-  document.getElementById('copy-url').addEventListener('click', function(){
-    var url = location.origin + this.dataset.url;
-    navigator.clipboard.writeText(url).then(function(){
-      clearTimeout(toastTimer);
-      toast.classList.add('show');
-      toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 1500);
-    });
-  });
+  (function(){
+    clearSearchState();
+    var query = readHashSearchQuery();
+    if (!query) return;
+    input.value = query;
+    applySearch(query);
+  })();
 })();
+function updateThemeToggle(){
+  var toggle = document.getElementById('theme-toggle');
+  if (!toggle) return;
+  var light = document.documentElement.classList.contains('light');
+  toggle.setAttribute('aria-pressed', light ? 'true' : 'false');
+  toggle.setAttribute('aria-label', 'Light mode');
+  toggle.setAttribute('title', 'Toggle light/dark mode');
+}
 function toggleTheme(){
   document.documentElement.classList.toggle('light');
   localStorage.setItem('theme', document.documentElement.classList.contains('light') ? 'light' : 'dark');
+  updateThemeToggle();
 }
+updateThemeToggle();
 </script>
 </body>
 </html>

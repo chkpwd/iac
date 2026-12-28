@@ -1,0 +1,746 @@
+{
+  "description": "VirtualMachineInstanceMigration represents the object tracking a VMI's migration\nto another host in the cluster",
+  "properties": {
+    "apiVersion": {
+      "description": "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "kind": {
+      "description": "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "metadata": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "spec": {
+      "additionalProperties": false,
+      "properties": {
+        "addedNodeSelector": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "AddedNodeSelector is an additional selector that can be used to\ncomplement a NodeSelector or NodeAffinity as set on the VM\nto restrict the set of allowed target nodes for a migration.\nIn case of key collisions, values set on the VM objects\nare going to be preserved to ensure that addedNodeSelector\ncan only restrict but not bypass constraints already set on the VM object.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "priority": {
+          "description": "Priority of the migration. This can be one of 'system-critical', 'user-triggered', 'system-maintenance'.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "receive": {
+          "additionalProperties": false,
+          "description": "If receieve is specified, this VirtualMachineInstanceMigration will be considered the target",
+          "properties": {
+            "migrationID": {
+              "description": "A unique identifier to identify this migration.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "migrationID"
+          ],
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "sendTo": {
+          "additionalProperties": false,
+          "description": "If sendTo is specified, this VirtualMachineInstanceMigration will be considered the source",
+          "properties": {
+            "connectURL": {
+              "description": "The synchronization controller URL to connect to.",
+              "type": "string"
+            },
+            "migrationID": {
+              "description": "A unique identifier to identify this migration.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "connectURL",
+            "migrationID"
+          ],
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "vmiName": {
+          "description": "The name of the VMI to perform the migration on. VMI must exist in the migration objects namespace",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "status": {
+      "additionalProperties": false,
+      "description": "VirtualMachineInstanceMigration reprents information pertaining to a VMI's migration.",
+      "properties": {
+        "conditions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "lastProbeTime": {
+                "format": "date-time",
+                "nullable": true,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lastTransitionTime": {
+                "format": "date-time",
+                "nullable": true,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "status",
+              "type"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "migrationState": {
+          "additionalProperties": false,
+          "description": "Represents the status of a live migration",
+          "properties": {
+            "abortRequested": {
+              "description": "Indicates that the migration has been requested to abort",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "abortStatus": {
+              "description": "Indicates the final status of the live migration abortion",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "completed": {
+              "description": "Indicates the migration completed",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "endTimestamp": {
+              "description": "The time the migration action ended",
+              "format": "date-time",
+              "nullable": true,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "failed": {
+              "description": "Indicates that the migration failed",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "failureReason": {
+              "description": "Contains the reason why the migration failed",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "migrationConfiguration": {
+              "additionalProperties": false,
+              "description": "Migration configurations to apply",
+              "properties": {
+                "allowAutoConverge": {
+                  "description": "AllowAutoConverge allows the platform to compromise performance/availability of VMIs to\nguarantee successful VMI live migrations. Defaults to false",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "allowPostCopy": {
+                  "description": "AllowPostCopy enables post-copy live migrations. Such migrations allow even the busiest VMIs\nto successfully live-migrate. However, events like a network failure can cause a VMI crash.\nIf set to true, migrations will still start in pre-copy, but switch to post-copy when\nCompletionTimeoutPerGiB triggers. Defaults to false",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "allowWorkloadDisruption": {
+                  "description": "AllowWorkloadDisruption indicates that the migration shouldn't be\ncanceled after acceptableCompletionTime is exceeded. Instead, if\npermitted, migration will be switched to post-copy or the VMI will be\npaused to allow the migration to complete",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "bandwidthPerMigration": {
+                  "description": "BandwidthPerMigration limits the amount of network bandwidth live migrations are allowed to use.\nThe value is in quantity per second. Defaults to 0 (no limit)",
+                  "oneOf": [
+                    {
+                      "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "x-kubernetes-int-or-string": true
+                },
+                "completionTimeoutPerGiB": {
+                  "description": "CompletionTimeoutPerGiB is the maximum number of seconds per GiB a migration is allowed to take.\nIf the timeout is reached, the migration will be either paused, switched\nto post-copy or cancelled depending on other settings. Defaults to 150",
+                  "format": "int64",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "disableTLS": {
+                  "description": "When set to true, DisableTLS will disable the additional layer of live migration encryption\nprovided by KubeVirt. This is usually a bad idea. Defaults to false",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "matchSELinuxLevelOnMigration": {
+                  "description": "By default, the SELinux level of target virt-launcher pods is forced to the level of the source virt-launcher.\nWhen set to true, MatchSELinuxLevelOnMigration lets the CRI auto-assign a random level to the target.\nThat will ensure the target virt-launcher doesn't share categories with another pod on the node.\nHowever, migrations will fail when using RWX volumes that don't automatically deal with SELinux levels.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "network": {
+                  "description": "Network is the name of the CNI network to use for live migrations. By default, migrations go\nthrough the pod network.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "nodeDrainTaintKey": {
+                  "description": "NodeDrainTaintKey defines the taint key that indicates a node should be drained.\nNote: this option relies on the deprecated node taint feature. Default: kubevirt.io/drain",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "parallelMigrationsPerCluster": {
+                  "description": "ParallelMigrationsPerCluster is the total number of concurrent live migrations\nallowed cluster-wide. Defaults to 5",
+                  "format": "int32",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "parallelOutboundMigrationsPerNode": {
+                  "description": "ParallelOutboundMigrationsPerNode is the maximum number of concurrent outgoing live migrations\nallowed per node. Defaults to 2",
+                  "format": "int32",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "progressTimeout": {
+                  "description": "ProgressTimeout is the maximum number of seconds a live migration is allowed to make no progress.\nHitting this timeout means a migration transferred 0 data for that many seconds. The migration is\nthen considered stuck and therefore cancelled. Defaults to 150",
+                  "format": "int64",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "unsafeMigrationOverride": {
+                  "description": "UnsafeMigrationOverride allows live migrations to occur even if the compatibility check\nindicates the migration will be unsafe to the guest. Defaults to false",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "utilityVolumesTimeout": {
+                  "description": "UtilityVolumesTimeout is the maximum number of seconds a migration can wait in Pending state\nfor utility volumes to be detached. If utility volumes are still present after this timeout,\nthe migration will be marked as Failed. Defaults to 150",
+                  "format": "int64",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              },
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "migrationNetworkType": {
+              "description": "The type of migration network, either 'pod' or 'migration'",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "migrationPolicyName": {
+              "description": "Name of the migration policy. If string is empty, no policy is matched",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "migrationUid": {
+              "description": "The VirtualMachineInstanceMigration object associated with this migration",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "mode": {
+              "description": "Lets us know if the vmi is currently running pre or post copy migration",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sourceNode": {
+              "description": "The source node that the VMI originated on",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sourcePersistentStatePVCName": {
+              "description": "If the VMI being migrated uses persistent features (backend-storage), its source PVC name is saved here",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sourcePod": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sourceState": {
+              "additionalProperties": false,
+              "description": "SourceState contains migration state managed by the source virt handler",
+              "properties": {
+                "domainName": {
+                  "description": "The name of the domain on the source libvirt domain",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "domainNamespace": {
+                  "description": "Namespace used in the name of the source libvirt domain. Can be used to find and modify paths in the domain",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "migrationUID": {
+                  "description": "The Source VirtualMachineInstanceMigration object associated with this migration",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "node": {
+                  "description": "The source node that the VMI originated on",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "nodeSelectors": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "Node selectors needed by the target to start the receiving pod.",
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "persistentStatePVCName": {
+                  "description": "If the VMI being migrated uses persistent features (backend-storage), its source PVC name is saved here",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "pod": {
+                  "description": "The source pod that the VMI is originated on",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "selinuxContext": {
+                  "description": "SELinuxContext is the actual SELinux context of the pod",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "syncAddress": {
+                  "description": "The ip address/fqdn:port combination to use to synchronize the VMI with the target.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "virtualMachineInstanceUID": {
+                  "description": "VirtualMachineInstanceUID is the UID of the target virtual machine instance",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "startTimestamp": {
+              "description": "The time the migration action began",
+              "format": "date-time",
+              "nullable": true,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "targetAttachmentPodUID": {
+              "description": "The UID of the target attachment pod for hotplug volumes",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "targetCPUSet": {
+              "description": "If the VMI requires dedicated CPUs, this field will\nhold the dedicated CPU set on the target node",
+              "items": {
+                "type": "integer"
+              },
+              "type": [
+                "array",
+                "null"
+              ],
+              "x-kubernetes-list-type": "atomic"
+            },
+            "targetDirectMigrationNodePorts": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "description": "The list of ports opened for live migration on the destination node",
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "targetMemoryOverhead": {
+              "description": "TargetMemoryOverhead is the memory overhead of the target virt-launcher pod",
+              "oneOf": [
+                {
+                  "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "x-kubernetes-int-or-string": true
+            },
+            "targetNode": {
+              "description": "The target node that the VMI is moving to",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "targetNodeAddress": {
+              "description": "The address of the target node to use for the migration",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "targetNodeDomainDetected": {
+              "description": "The Target Node has seen the Domain Start Event",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "targetNodeDomainReadyTimestamp": {
+              "description": "The timestamp at which the target node detects the domain is active",
+              "format": "date-time",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "targetNodeTopology": {
+              "description": "If the VMI requires dedicated CPUs, this field will\nhold the numa topology on the target node",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "targetPersistentStatePVCName": {
+              "description": "If the VMI being migrated uses persistent features (backend-storage), its target PVC name is saved here",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "targetPod": {
+              "description": "The target pod that the VMI is moving to",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "targetState": {
+              "additionalProperties": false,
+              "description": "TargetState contains migration state managed by the target virt handler",
+              "properties": {
+                "attachmentPodUID": {
+                  "description": "The UID of the target attachment pod for hotplug volumes",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "cpuSet": {
+                  "description": "If the VMI requires dedicated CPUs, this field will\nhold the dedicated CPU set on the target node",
+                  "items": {
+                    "type": "integer"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "x-kubernetes-list-type": "atomic"
+                },
+                "directMigrationNodePorts": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "description": "The list of ports opened for live migration on the destination node",
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "domainDetected": {
+                  "description": "The Target Node has seen the Domain Start Event",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "domainName": {
+                  "description": "The name of the domain on the source libvirt domain",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "domainNamespace": {
+                  "description": "Namespace used in the name of the source libvirt domain. Can be used to find and modify paths in the domain",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "domainReadyTimestamp": {
+                  "description": "The timestamp at which the target node detects the domain is active",
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "migrationUID": {
+                  "description": "The Source VirtualMachineInstanceMigration object associated with this migration",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "node": {
+                  "description": "The source node that the VMI originated on",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "nodeAddress": {
+                  "description": "The address of the target node to use for the migration",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "nodeTopology": {
+                  "description": "If the VMI requires dedicated CPUs, this field will\nhold the numa topology on the target node",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "persistentStatePVCName": {
+                  "description": "If the VMI being migrated uses persistent features (backend-storage), its source PVC name is saved here",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "pod": {
+                  "description": "The source pod that the VMI is originated on",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "selinuxContext": {
+                  "description": "SELinuxContext is the actual SELinux context of the pod",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "syncAddress": {
+                  "description": "The ip address/fqdn:port combination to use to synchronize the VMI with the target.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "virtualMachineInstanceUID": {
+                  "description": "VirtualMachineInstanceUID is the UID of the target virtual machine instance",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": [
+                "object",
+                "null"
+              ]
+            }
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "phase": {
+          "description": "VirtualMachineInstanceMigrationPhase is a label for the condition of a VirtualMachineInstanceMigration at the current time.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "phaseTransitionTimestamps": {
+          "description": "PhaseTransitionTimestamp is the timestamp of when the last phase change occurred",
+          "items": {
+            "additionalProperties": false,
+            "description": "VirtualMachineInstanceMigrationPhaseTransitionTimestamp gives a timestamp in relation to when a phase is set on a vmi",
+            "properties": {
+              "phase": {
+                "description": "Phase is the status of the VirtualMachineInstanceMigrationPhase in kubernetes world. It is not the VirtualMachineInstanceMigrationPhase status, but partially correlates to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "phaseTransitionTimestamp": {
+                "description": "PhaseTransitionTimestamp is the timestamp of when the phase change occurred",
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-kubernetes-list-type": "atomic"
+        },
+        "synchronizationAddresses": {
+          "description": "The synchronization addresses one can use to connect to the synchronization controller, includes the port, if multiple\naddresses are available, the first one is reported in the synchronizationAddress field.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-kubernetes-list-type": "atomic"
+        }
+      },
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "spec"
+  ],
+  "type": "object"
+}

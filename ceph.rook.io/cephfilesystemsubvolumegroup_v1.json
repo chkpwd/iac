@@ -127,16 +127,19 @@
           ]
         },
         "quota": {
-          "anyOf": [
+          "description": "Quota size of the Ceph Filesystem subvolume group.",
+          "oneOf": [
+            {
+              "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+              "type": "string"
+            },
             {
               "type": "integer"
             },
             {
-              "type": "string"
+              "type": "null"
             }
           ],
-          "description": "Quota size of the Ceph Filesystem subvolume group.",
-          "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
           "x-kubernetes-int-or-string": true
         }
       },
@@ -146,7 +149,6 @@
       "type": "object"
     },
     "status": {
-      "additionalProperties": false,
       "description": "Status represents the status of a CephFilesystem SubvolumeGroup",
       "properties": {
         "info": {
@@ -159,6 +161,14 @@
             "null"
           ]
         },
+        "message": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "observedGeneration": {
           "description": "ObservedGeneration is the latest generation observed by the controller.",
           "format": "int64",
@@ -168,7 +178,7 @@
           ]
         },
         "phase": {
-          "description": "ConditionType represent a resource's status",
+          "description": "ConditionType represents a resource's status",
           "type": [
             "string",
             "null"

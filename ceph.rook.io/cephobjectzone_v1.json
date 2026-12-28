@@ -20,7 +20,7 @@
     },
     "spec": {
       "additionalProperties": false,
-      "description": "ObjectZoneSpec represent the spec of an ObjectZone",
+      "description": "ObjectZoneSpec represents the spec of a CephObjectZone",
       "properties": {
         "customEndpoints": {
           "description": "If this zone cannot be accessed from other peer Ceph clusters via the ClusterIP Service\nendpoint created by Rook, you must set this to the externally reachable endpoint(s). You may\ninclude the port in the definition. For example: \"https://my-object-store.my-domain.net:443\".\nIn many cases, you should set this to the endpoint of the ingress resource that makes the\nCephObjectStore associated with this CephObjectStoreZone reachable to peer clusters.\nThe list can have one or more endpoints pointing to different RGW servers in the zone.\n\nIf a CephObjectStore endpoint is omitted from this list, that object store's gateways will\nnot receive multisite replication data\n(see CephObjectStore.spec.gateway.disableMultisiteSyncTraffic).",
@@ -111,10 +111,68 @@
                   "minimum": 0,
                   "type": "integer"
                 },
+                "crushNumFailureDomains": {
+                  "description": "Number of failure domains to use for erasure coded chunk placement.\nWhen specified along with crushOSDsPerFailureDomain, a CRUSH MSR rule will be created\nthat distributes chunks across this many failure domains.",
+                  "format": "int32",
+                  "minimum": 1,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "crushOSDsPerFailureDomain": {
+                  "description": "Number of OSDs allowed per failure domain for erasure coded chunk placement.\nWhen specified along with crushNumFailureDomains, a CRUSH MSR rule will be created\nthat allows up to this many chunks on OSDs within each failure domain.",
+                  "format": "int32",
+                  "minimum": 1,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
                 "dataChunks": {
                   "description": "Number of data chunks per object in an erasure coded storage pool (required for erasure-coded pool type).\nThe number of chunks required to recover an object when any single OSD is lost is the same\nas dataChunks so be aware that the larger the number of data chunks, the higher the cost of recovery.",
                   "minimum": 0,
                   "type": "integer"
+                },
+                "stripeUnit": {
+                  "description": "Erasure code stripe size in bytes. Ceph default is 4096 bytes (4 KiB).\nValue must be a multiple of 4096 (4Ki).",
+                  "enum": [
+                    "4Ki",
+                    "16Ki",
+                    "64Ki",
+                    "256Ki",
+                    "1Mi"
+                  ],
+                  "oneOf": [
+                    {
+                      "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "x-kubernetes-int-or-string": true
+                },
+                "technique": {
+                  "description": "The erasure code technique. isa supports reed_sol_van and cauchy; jerasure supports the rest.\nIf absent, the technique of the cluster's default erasure code profile is used.\nCeph can't change the technique of an existing pool, so choose it when you create the pool.\nChanging it later leaves the pool as it is, and Rook reports an error until it's changed back.",
+                  "enum": [
+                    "reed_sol_van",
+                    "cauchy",
+                    "reed_sol_r6_op",
+                    "cauchy_orig",
+                    "cauchy_good",
+                    "liberation",
+                    "blaum_roth",
+                    "liber8tion"
+                  ],
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "required": [
@@ -124,6 +182,12 @@
               "type": [
                 "object",
                 "null"
+              ],
+              "x-kubernetes-validations": [
+                {
+                  "message": "crushNumFailureDomains and crushOSDsPerFailureDomain must be specified together",
+                  "rule": "has(self.crushNumFailureDomains) == has(self.crushOSDsPerFailureDomain)"
+                }
               ]
             },
             "failureDomain": {
@@ -184,7 +248,7 @@
                     "description": "SnapshotScheduleSpec represents the snapshot scheduling settings of a mirrored pool",
                     "properties": {
                       "interval": {
-                        "description": "Interval represent the periodicity of the snapshot.",
+                        "description": "Interval represents the periodicity of the snapshot.",
                         "type": [
                           "string",
                           "null"
@@ -339,7 +403,6 @@
               ]
             },
             "statusCheck": {
-              "additionalProperties": false,
               "description": "The mirroring statusCheck",
               "properties": {
                 "mirror": {
@@ -463,10 +526,68 @@
                   "minimum": 0,
                   "type": "integer"
                 },
+                "crushNumFailureDomains": {
+                  "description": "Number of failure domains to use for erasure coded chunk placement.\nWhen specified along with crushOSDsPerFailureDomain, a CRUSH MSR rule will be created\nthat distributes chunks across this many failure domains.",
+                  "format": "int32",
+                  "minimum": 1,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "crushOSDsPerFailureDomain": {
+                  "description": "Number of OSDs allowed per failure domain for erasure coded chunk placement.\nWhen specified along with crushNumFailureDomains, a CRUSH MSR rule will be created\nthat allows up to this many chunks on OSDs within each failure domain.",
+                  "format": "int32",
+                  "minimum": 1,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
                 "dataChunks": {
                   "description": "Number of data chunks per object in an erasure coded storage pool (required for erasure-coded pool type).\nThe number of chunks required to recover an object when any single OSD is lost is the same\nas dataChunks so be aware that the larger the number of data chunks, the higher the cost of recovery.",
                   "minimum": 0,
                   "type": "integer"
+                },
+                "stripeUnit": {
+                  "description": "Erasure code stripe size in bytes. Ceph default is 4096 bytes (4 KiB).\nValue must be a multiple of 4096 (4Ki).",
+                  "enum": [
+                    "4Ki",
+                    "16Ki",
+                    "64Ki",
+                    "256Ki",
+                    "1Mi"
+                  ],
+                  "oneOf": [
+                    {
+                      "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "x-kubernetes-int-or-string": true
+                },
+                "technique": {
+                  "description": "The erasure code technique. isa supports reed_sol_van and cauchy; jerasure supports the rest.\nIf absent, the technique of the cluster's default erasure code profile is used.\nCeph can't change the technique of an existing pool, so choose it when you create the pool.\nChanging it later leaves the pool as it is, and Rook reports an error until it's changed back.",
+                  "enum": [
+                    "reed_sol_van",
+                    "cauchy",
+                    "reed_sol_r6_op",
+                    "cauchy_orig",
+                    "cauchy_good",
+                    "liberation",
+                    "blaum_roth",
+                    "liber8tion"
+                  ],
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "required": [
@@ -476,6 +597,12 @@
               "type": [
                 "object",
                 "null"
+              ],
+              "x-kubernetes-validations": [
+                {
+                  "message": "crushNumFailureDomains and crushOSDsPerFailureDomain must be specified together",
+                  "rule": "has(self.crushNumFailureDomains) == has(self.crushOSDsPerFailureDomain)"
+                }
               ]
             },
             "failureDomain": {
@@ -536,7 +663,7 @@
                     "description": "SnapshotScheduleSpec represents the snapshot scheduling settings of a mirrored pool",
                     "properties": {
                       "interval": {
-                        "description": "Interval represent the periodicity of the snapshot.",
+                        "description": "Interval represents the periodicity of the snapshot.",
                         "type": [
                           "string",
                           "null"
@@ -691,7 +818,6 @@
               ]
             },
             "statusCheck": {
-              "additionalProperties": false,
               "description": "The mirroring statusCheck",
               "properties": {
                 "mirror": {
@@ -822,7 +948,7 @@
                           "type": "string"
                         },
                         "name": {
-                          "description": "Name is the StorageClass name. Ceph allows arbitrary name for StorageClasses,\nhowever most clients/libs insist on AWS names so it is recommended to use\none of the valid x-amz-storage-class values for better compatibility:\nREDUCED_REDUNDANCY | STANDARD_IA | ONEZONE_IA | INTELLIGENT_TIERING | GLACIER | DEEP_ARCHIVE | OUTPOSTS | GLACIER_IR | SNOW | EXPRESS_ONEZONE\nSee AWS docs: https://aws.amazon.com/de/s3/storage-classes/",
+                          "description": "Name is the StorageClass name. Ceph allows arbitrary name for StorageClasses,\nhowever most clients/libs insist on AWS names so it is recommended to use\none of the valid x-amz-storage-class values for better compatibility:\nREDUCED_REDUNDANCY | STANDARD_IA | ONEZONE_IA | INTELLIGENT_TIERING | GLACIER | DEEP_ARCHIVE | OUTPOSTS | GLACIER_IR | SNOW | EXPRESS_ONEZONE | FSX_OPENZFS | FSX_ONTAP | AWS_BACKUP_WARM | AWS_BACKUP_LOW_COST_WARM\nSee AWS docs: https://aws.amazon.com/de/s3/storage-classes/",
                           "minLength": 1,
                           "pattern": "^[a-zA-Z0-9._/-]+$",
                           "type": "string"
@@ -834,7 +960,7 @@
                       ],
                       "type": "object"
                     },
-                    "maxItems": 10,
+                    "maxItems": 32,
                     "type": [
                       "array",
                       "null"
@@ -854,7 +980,7 @@
               ]
             },
             "preserveRadosNamespaceDataOnDelete": {
-              "description": "Whether the RADOS namespaces should be preserved on deletion of the object store",
+              "description": "NOT IMPLEMENTED: This setting has no effect. See https://github.com/rook/rook/issues/13921.",
               "type": [
                 "boolean",
                 "null"
@@ -877,7 +1003,6 @@
       "type": "object"
     },
     "status": {
-      "additionalProperties": false,
       "description": "Status represents the status of an object",
       "properties": {
         "conditions": {
@@ -919,7 +1044,7 @@
                 ]
               },
               "type": {
-                "description": "ConditionType represent a resource's status",
+                "description": "ConditionType represents a resource's status",
                 "type": [
                   "string",
                   "null"

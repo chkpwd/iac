@@ -83,9 +83,10 @@
           "type": "string"
         },
         "provider": {
-          "description": "Provider used for authentication, can be 'azure', 'github', 'generic'.\nWhen not specified, defaults to 'generic'.",
+          "description": "Provider used for authentication, can be 'aws', 'azure', 'github', 'generic'.\nWhen not specified, defaults to 'generic'.",
           "enum": [
             "generic",
+            "aws",
             "azure",
             "github"
           ],
@@ -181,7 +182,7 @@
           ]
         },
         "serviceAccountName": {
-          "description": "ServiceAccountName is the name of the Kubernetes ServiceAccount used to\nauthenticate to the GitRepository. This field is only supported for 'azure' provider.",
+          "description": "ServiceAccountName is the name of the Kubernetes ServiceAccount used to\nauthenticate to the GitRepository. This field is only supported for 'azure' and 'aws' providers.",
           "type": [
             "string",
             "null"
@@ -238,7 +239,7 @@
             },
             "secretRef": {
               "additionalProperties": false,
-              "description": "SecretRef specifies the Secret containing the public keys of trusted Git\nauthors.",
+              "description": "SecretRef specifies the Secret containing the public keys of trusted Git\nauthors. PGP public keys must be stored under keys with the .asc suffix,\nand SSH public keys must be stored under keys with the .sshpub suffix.",
               "properties": {
                 "name": {
                   "description": "Name of the referent.",
@@ -270,8 +271,8 @@
       ],
       "x-kubernetes-validations": [
         {
-          "message": "serviceAccountName can only be set when provider is 'azure'",
-          "rule": "!has(self.serviceAccountName) || (has(self.provider) \u0026\u0026 self.provider == 'azure')"
+          "message": "serviceAccountName can only be set when provider is 'azure' or 'aws'",
+          "rule": "!has(self.serviceAccountName) || (has(self.provider) \u0026\u0026 (self.provider == 'azure' || self.provider == 'aws'))"
         }
       ]
     },
@@ -543,6 +544,13 @@
           },
           "type": [
             "array",
+            "null"
+          ]
+        },
+        "sourceVerificationFingerprint": {
+          "description": "SourceVerificationFingerprint is the fingerprint of the public keys used\nto verify the signature of the Git object(s) for the current Artifact.\nIt is used to detect changes to the verification policy, such as a key\nrotation, that require the current revision to be verified again.",
+          "type": [
+            "string",
             "null"
           ]
         },

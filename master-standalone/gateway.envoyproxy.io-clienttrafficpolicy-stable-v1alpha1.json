@@ -56,10 +56,24 @@
                 "null"
               ]
             },
+            "directSourceIP": {
+              "description": "DirectSourceIP configures the geoip filter to use the downstream connection\nsource address (the TCP peer of the connection terminated by Envoy) as the client IP.\n\nUse this in L4-transparent topologies where a load balancer preserves the original\nclient source IP at TCP level and does not populate XFF or a custom header — for\nexample, AWS NLB with target-type=instance + externalTrafficPolicy=Local, or\nAzure Standard Load Balancer.\n\nMutually exclusive with XForwardedFor and CustomHeader.",
+              "type": [
+                "object",
+                "null"
+              ]
+            },
             "xForwardedFor": {
               "additionalProperties": false,
               "description": "XForwardedForSettings provides configuration for using X-Forwarded-For headers for determining the client IP address.",
               "properties": {
+                "disableXForwardedForAppend": {
+                  "description": "DisableXForwardedForAppend configures Envoy Proxy to stop appending the downstream address\nto the X-Forwarded-For header.\n\nThis only disables the automatic append behavior. It does not remove or sanitize\nan incoming X-Forwarded-For header.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
                 "numTrustedHops": {
                   "description": "NumTrustedHops specifies how many trusted hops to count from the rightmost side of\nthe X-Forwarded-For (XFF) header when determining the original client’s IP address.\n\nIf NumTrustedHops is set to N, the client IP is taken from the Nth address from the\nright end of the XFF header.\n\nExample:\n  XFF = \"203.0.113.128, 203.0.113.10, 203.0.113.1\"\n  NumTrustedHops = 2\n  → Trusted client address = 203.0.113.10\n\nOnly one of NumTrustedHops or TrustedCIDRs should be configured.",
                   "format": "int32",
@@ -72,6 +86,7 @@
                   "description": "TrustedCIDRs is a list of CIDR ranges to trust when evaluating\nthe remote IP address to determine the original client’s IP address.\nWhen the remote IP address matches a trusted CIDR and the x-forwarded-for header was sent,\neach entry in the x-forwarded-for header is evaluated from right to left\nand the first public non-trusted address is used as the original client address.\nIf all addresses in x-forwarded-for are within the trusted list, the first (leftmost) entry is used.\nOnly one of NumTrustedHops and TrustedCIDRs must be set.",
                   "items": {
                     "description": "CIDR defines a CIDR Address range.\nA CIDR can be an IPv4 address range such as \"192.168.1.0/24\" or an IPv6 address range such as \"2001:0db8:11a3:09d7::/64\".",
+                    "maxLength": 64,
                     "pattern": "((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\/([0-9]+))|((([0-9a-fA-F]{1,4}:){7,7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:)|fe80:(:[0-9a-fA-F]{0,4}){0,4}%[0-9a-zA-Z]{1,}|::(ffff(:0{1,4}){0,1}:){0,1}((25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])\\.){3,3}(25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])|([0-9a-fA-F]{1,4}:){1,4}:((25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])\\.){3,3}(25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9]))\\/([0-9]+))",
                     "type": "string"
                   },
@@ -100,8 +115,8 @@
           ],
           "x-kubernetes-validations": [
             {
-              "message": "customHeader cannot be used in conjunction with xForwardedFor",
-              "rule": "!(has(self.xForwardedFor) \u0026\u0026 has(self.customHeader))"
+              "message": "exactly one of xForwardedFor, customHeader, or directSourceIP must be set",
+              "rule": "[has(self.xForwardedFor), has(self.customHeader), has(self.directSourceIP)].filter(x, x).size() == 1"
             }
           ]
         },
@@ -118,15 +133,18 @@
                   "pattern": "^[1-9]+[0-9]*([EPTGMK]i|[EPTGMk])?$"
                 }
               ],
-              "anyOf": [
+              "description": "BufferLimit provides configuration for the maximum buffer size in bytes for each incoming connection.\nBufferLimit applies to connection streaming (maybe non-streaming) channel between processes, it's in user space.\nFor example, 20Mi, 1Gi, 256Ki etc.\nNote that when the suffix is not provided, the value is interpreted as bytes.\nDefault: 32768 bytes.",
+              "oneOf": [
+                {
+                  "type": "string"
+                },
                 {
                   "type": "integer"
                 },
                 {
-                  "type": "string"
+                  "type": "null"
                 }
               ],
-              "description": "BufferLimit provides configuration for the maximum buffer size in bytes for each incoming connection.\nBufferLimit applies to connection streaming (maybe non-streaming) channel between processes, it's in user space.\nFor example, 20Mi, 1Gi, 256Ki etc.\nNote that when the suffix is not provided, the value is interpreted as bytes.\nDefault: 32768 bytes.",
               "x-kubernetes-int-or-string": true
             },
             "connectionLimit": {
@@ -146,6 +164,16 @@
                   "pattern": "^([0-9]{1,5}(h|m|s|ms)){1,4}$",
                   "type": [
                     "string",
+                    "null"
+                  ]
+                },
+                "maxConnectionDurationJitter": {
+                  "description": "MaxConnectionDurationJitter adds a random extra amount of time to each connection's\nMaxConnectionDuration, up to this percentage of that duration. This keeps connections\nopened together from expiring at the same moment. Requires MaxConnectionDuration.\nIf not specified, no jitter is added.",
+                  "format": "int32",
+                  "maximum": 100,
+                  "minimum": 0,
+                  "type": [
+                    "integer",
                     "null"
                   ]
                 },
@@ -183,6 +211,10 @@
                 {
                   "message": "closeDelay can only be configured when value is set",
                   "rule": "!has(self.closeDelay) || has(self.value)"
+                },
+                {
+                  "message": "maxConnectionDurationJitter can only be configured when maxConnectionDuration is set",
+                  "rule": "!has(self.maxConnectionDurationJitter) || has(self.maxConnectionDuration)"
                 }
               ]
             },
@@ -204,15 +236,18 @@
                   "pattern": "^[1-9]+[0-9]*([EPTGMK]i|[EPTGMk])?$"
                 }
               ],
-              "anyOf": [
+              "description": "SocketBufferLimit provides configuration for the maximum buffer size in bytes for each incoming socket.\nSocketBufferLimit applies to socket streaming channel between TCP/IP stacks, it's in kernel space.\nFor example, 20Mi, 1Gi, 256Ki etc.\nNote that when the suffix is not provided, the value is interpreted as bytes.",
+              "oneOf": [
+                {
+                  "type": "string"
+                },
                 {
                   "type": "integer"
                 },
                 {
-                  "type": "string"
+                  "type": "null"
                 }
               ],
-              "description": "SocketBufferLimit provides configuration for the maximum buffer size in bytes for each incoming socket.\nSocketBufferLimit applies to socket streaming channel between TCP/IP stacks, it's in kernel space.\nFor example, 20Mi, 1Gi, 256Ki etc.\nNote that when the suffix is not provided, the value is interpreted as bytes.",
               "x-kubernetes-int-or-string": true
             }
           },
@@ -222,7 +257,7 @@
           ]
         },
         "enableProxyProtocol": {
-          "description": "EnableProxyProtocol interprets the ProxyProtocol header and adds the\nClient Address into the X-Forwarded-For header.\nNote Proxy Protocol must be present when this field is set, else the connection\nis closed.\n\nDeprecated: Use ProxyProtocol instead.",
+          "description": "EnableProxyProtocol interprets the ProxyProtocol header and adds the\nClient Address into the X-Forwarded-For header.\nNote Proxy Protocol must be present when this field is set, else the connection\nis closed.\n\nDeprecated: Use ProxyProtocol instead. This field will be removed in v1.11.",
           "type": [
             "boolean",
             "null"
@@ -251,6 +286,13 @@
           "properties": {
             "disableRateLimitHeaders": {
               "description": "DisableRateLimitHeaders configures Envoy Proxy to omit the \"X-RateLimit-\" response headers\nwhen rate limiting is enabled.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "disableRetryAfterHeader": {
+              "description": "DisableRetryAfterHeader configures Envoy Proxy to omit the \"Retry-After\" response header\non rate-limited 429 responses.",
               "type": [
                 "boolean",
                 "null"
@@ -333,6 +375,122 @@
                     "name"
                   ],
                   "x-kubernetes-list-type": "map"
+                },
+                "mutations": {
+                  "description": "Mutations is an ordered list of header operations that are applied in\nexactly the order specified. Use this field when the sequence of\noperations matters, for example setting a header and then appending to\nit, or removing a header and then re-adding it.\n\nMutations are always applied FIRST, in list order. The Set, Add,\nAddIfAbsent, Remove and RemoveOnMatch fields below are then applied after\nthe mutations, preserving their existing ordering (Add, then Set, then\nAddIfAbsent, then Remove, then RemoveOnMatch).",
+                  "items": {
+                    "additionalProperties": false,
+                    "description": "HTTPHeaderMutation defines a single header mutation operation.",
+                    "maxProperties": 1,
+                    "minProperties": 1,
+                    "properties": {
+                      "remove": {
+                        "description": "Remove removes the named header if it exists. Header names are\ncase-insensitive.",
+                        "minLength": 1,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "removeOnMatch": {
+                        "additionalProperties": false,
+                        "description": "RemoveOnMatch removes every header whose name matches the specified string\nmatcher. Matching is performed on the header name (case-insensitive).",
+                        "properties": {
+                          "type": {
+                            "default": "Exact",
+                            "description": "Type specifies how to match against a string.",
+                            "enum": [
+                              "Exact",
+                              "Prefix",
+                              "Suffix",
+                              "RegularExpression"
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "value": {
+                            "description": "Value specifies the string value that the match must have.",
+                            "maxLength": 1024,
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "value"
+                        ],
+                        "type": [
+                          "object",
+                          "null"
+                        ]
+                      },
+                      "write": {
+                        "additionalProperties": false,
+                        "description": "Write adds or modifies a header using the specified action.",
+                        "properties": {
+                          "action": {
+                            "default": "Add",
+                            "description": "Action controls how the header value is written when a header with the\nsame name already exists. Defaults to Add.",
+                            "enum": [
+                              "Add",
+                              "Set",
+                              "AddIfAbsent",
+                              "SetIfExists"
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "header": {
+                            "additionalProperties": false,
+                            "description": "Header is the header name and value to write. The value may contain\nEnvoy substitution format operators such as \"%REQ(x-foo)%\", which are\nevaluated per request.\nSee https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage#command-operators",
+                            "properties": {
+                              "name": {
+                                "description": "Name is the name of the HTTP Header to be matched. Name matching MUST be\ncase-insensitive. (See https://tools.ietf.org/html/rfc7230#section-3.2).\n\nIf multiple entries specify equivalent header names, the first entry with\nan equivalent name MUST be considered for a match. Subsequent entries\nwith an equivalent header name MUST be ignored. Due to the\ncase-insensitivity of header names, \"foo\" and \"Foo\" are considered\nequivalent.",
+                                "maxLength": 256,
+                                "minLength": 1,
+                                "pattern": "^[A-Za-z0-9!#$%\u0026'*+\\-.^_\\x60|~]+$",
+                                "type": "string"
+                              },
+                              "value": {
+                                "description": "Value is the value of HTTP Header to be matched.\n\u003cgateway:experimental:description\u003e\nMust consist of printable US-ASCII characters, optionally separated\nby single tabs or spaces. See: https://tools.ietf.org/html/rfc7230#section-3.2\n\u003c/gateway:experimental:description\u003e\n\n\u003cgateway:experimental:validation:Pattern=`^[!-~]+([\\t ]?[!-~]+)*$`\u003e",
+                                "maxLength": 4096,
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "value"
+                            ],
+                            "type": "object"
+                          },
+                          "keepEmptyValue": {
+                            "description": "KeepEmptyValue controls whether the header is still written when its\nvalue is empty. This matters for values produced by substitution\nformatters, e.g. \"%REQ(x-foo)%\", which may resolve to an empty string at\nrequest time. Envoy drops such headers by default; set this to true to\nkeep them with an empty value.\n\nWhen unset, it defaults to true only if the configured value itself is\nthe empty string, so a literal empty header is always written.",
+                            "type": [
+                              "boolean",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "header"
+                        ],
+                        "type": [
+                          "object",
+                          "null"
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "maxItems": 64,
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "remove": {
                   "description": "Remove the given header(s) from the HTTP request before the action. The\nvalue of Remove is a list of HTTP header names. Note that the header\nnames are case-insensitive (see\nhttps://datatracker.ietf.org/doc/html/rfc2616#section-4.2).\n\nInput:\n  GET /foo HTTP/1.1\n  my-header1: foo\n  my-header2: bar\n  my-header3: baz\n\nConfig:\n  remove: [\"my-header1\", \"my-header3\"]\n\nOutput:\n  GET /foo HTTP/1.1\n  my-header2: bar",
@@ -436,6 +594,23 @@
                 "null"
               ]
             },
+            "host": {
+              "additionalProperties": false,
+              "description": "Host enables managing how the Host/Authority header set by clients can be normalized.",
+              "properties": {
+                "stripTrailingHostDot": {
+                  "description": "StripTrailingHostDot determines if the trailing dot of the host should be removed\nfrom the Host/Authority header before any processing of the request.\nThis affects the upstream host header as well. Without this option, incoming requests\nwith host \"example.com.\" will not match routes with domains set to \"example.com\".\nWhen the host includes a port (for example \"example.com.:443\"), only the trailing dot\nfrom the host section is stripped, leaving the port as-is (\"example.com:443\").\nDefaults to false.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": [
+                "object",
+                "null"
+              ]
+            },
             "lateResponseHeaders": {
               "additionalProperties": false,
               "description": "LateResponseHeaders defines settings for global response header modification.",
@@ -513,6 +688,122 @@
                     "name"
                   ],
                   "x-kubernetes-list-type": "map"
+                },
+                "mutations": {
+                  "description": "Mutations is an ordered list of header operations that are applied in\nexactly the order specified. Use this field when the sequence of\noperations matters, for example setting a header and then appending to\nit, or removing a header and then re-adding it.\n\nMutations are always applied FIRST, in list order. The Set, Add,\nAddIfAbsent, Remove and RemoveOnMatch fields below are then applied after\nthe mutations, preserving their existing ordering (Add, then Set, then\nAddIfAbsent, then Remove, then RemoveOnMatch).",
+                  "items": {
+                    "additionalProperties": false,
+                    "description": "HTTPHeaderMutation defines a single header mutation operation.",
+                    "maxProperties": 1,
+                    "minProperties": 1,
+                    "properties": {
+                      "remove": {
+                        "description": "Remove removes the named header if it exists. Header names are\ncase-insensitive.",
+                        "minLength": 1,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "removeOnMatch": {
+                        "additionalProperties": false,
+                        "description": "RemoveOnMatch removes every header whose name matches the specified string\nmatcher. Matching is performed on the header name (case-insensitive).",
+                        "properties": {
+                          "type": {
+                            "default": "Exact",
+                            "description": "Type specifies how to match against a string.",
+                            "enum": [
+                              "Exact",
+                              "Prefix",
+                              "Suffix",
+                              "RegularExpression"
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "value": {
+                            "description": "Value specifies the string value that the match must have.",
+                            "maxLength": 1024,
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "value"
+                        ],
+                        "type": [
+                          "object",
+                          "null"
+                        ]
+                      },
+                      "write": {
+                        "additionalProperties": false,
+                        "description": "Write adds or modifies a header using the specified action.",
+                        "properties": {
+                          "action": {
+                            "default": "Add",
+                            "description": "Action controls how the header value is written when a header with the\nsame name already exists. Defaults to Add.",
+                            "enum": [
+                              "Add",
+                              "Set",
+                              "AddIfAbsent",
+                              "SetIfExists"
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "header": {
+                            "additionalProperties": false,
+                            "description": "Header is the header name and value to write. The value may contain\nEnvoy substitution format operators such as \"%REQ(x-foo)%\", which are\nevaluated per request.\nSee https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage#command-operators",
+                            "properties": {
+                              "name": {
+                                "description": "Name is the name of the HTTP Header to be matched. Name matching MUST be\ncase-insensitive. (See https://tools.ietf.org/html/rfc7230#section-3.2).\n\nIf multiple entries specify equivalent header names, the first entry with\nan equivalent name MUST be considered for a match. Subsequent entries\nwith an equivalent header name MUST be ignored. Due to the\ncase-insensitivity of header names, \"foo\" and \"Foo\" are considered\nequivalent.",
+                                "maxLength": 256,
+                                "minLength": 1,
+                                "pattern": "^[A-Za-z0-9!#$%\u0026'*+\\-.^_\\x60|~]+$",
+                                "type": "string"
+                              },
+                              "value": {
+                                "description": "Value is the value of HTTP Header to be matched.\n\u003cgateway:experimental:description\u003e\nMust consist of printable US-ASCII characters, optionally separated\nby single tabs or spaces. See: https://tools.ietf.org/html/rfc7230#section-3.2\n\u003c/gateway:experimental:description\u003e\n\n\u003cgateway:experimental:validation:Pattern=`^[!-~]+([\\t ]?[!-~]+)*$`\u003e",
+                                "maxLength": 4096,
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "value"
+                            ],
+                            "type": "object"
+                          },
+                          "keepEmptyValue": {
+                            "description": "KeepEmptyValue controls whether the header is still written when its\nvalue is empty. This matters for values produced by substitution\nformatters, e.g. \"%REQ(x-foo)%\", which may resolve to an empty string at\nrequest time. Envoy drops such headers by default; set this to true to\nkeep them with an empty value.\n\nWhen unset, it defaults to true only if the configured value itself is\nthe empty string, so a literal empty header is always written.",
+                            "type": [
+                              "boolean",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "header"
+                        ],
+                        "type": [
+                          "object",
+                          "null"
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "maxItems": 64,
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "remove": {
                   "description": "Remove the given header(s) from the HTTP request before the action. The\nvalue of Remove is a list of HTTP header names. Note that the header\nnames are case-insensitive (see\nhttps://datatracker.ietf.org/doc/html/rfc2616#section-4.2).\n\nInput:\n  GET /foo HTTP/1.1\n  my-header1: foo\n  my-header2: bar\n  my-header3: baz\n\nConfig:\n  remove: [\"my-header1\", \"my-header3\"]\n\nOutput:\n  GET /foo HTTP/1.1\n  my-header2: bar",
@@ -609,8 +900,31 @@
                 "null"
               ]
             },
+            "maxRequestHeaderLimit": {
+              "allOf": [
+                {
+                  "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$"
+                },
+                {
+                  "pattern": "^[1-9]+[0-9]*([EPTGMK]i|[EPTGMk])?$"
+                }
+              ],
+              "description": "MaxRequestHeaderLimit provides configuration for the maximum size of the\nrequest headers allowed for incoming connections, mapping to the Envoy\n`max_request_headers_kb` HTTP connection manager setting. Requests whose\nheaders exceed this limit receive a 431 (Request Header Fields Too Large)\nresponse. The value is rounded up to the nearest KiB, must be at least 1Ki,\nand cannot exceed 8192Ki (the maximum Envoy supports).\nFor example, 60Ki, 96Ki, 128Ki etc.\nNote that when the suffix is not provided, the value is interpreted as bytes.\nDefault: 60Ki bytes.",
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "x-kubernetes-int-or-string": true
+            },
             "preserveXRequestID": {
-              "description": "PreserveXRequestID configures Envoy to keep the X-Request-ID header if passed for a request that is edge\n(Edge request is the request from external clients to front Envoy) and not reset it, which is the current Envoy behaviour.\nDefaults to false and cannot be combined with RequestID.\n\nDeprecated: use RequestID=PreserveOrGenerate instead",
+              "description": "PreserveXRequestID configures Envoy to keep the X-Request-ID header if passed for a request that is edge\n(Edge request is the request from external clients to front Envoy) and not reset it, which is the current Envoy behaviour.\nDefaults to false and cannot be combined with RequestID.\n\nDeprecated: use RequestID=PreserveOrGenerate instead. This field will be removed in v1.11.",
               "type": [
                 "boolean",
                 "null"
@@ -654,11 +968,12 @@
                       "Cert",
                       "Chain",
                       "DNS",
-                      "URI"
+                      "URI",
+                      "Issuer"
                     ],
                     "type": "string"
                   },
-                  "maxItems": 5,
+                  "maxItems": 6,
                   "type": [
                     "array",
                     "null"
@@ -733,7 +1048,7 @@
               ]
             },
             "enableTrailers": {
-              "description": "EnableTrailers defines if HTTP/1 trailers should be proxied by Envoy.",
+              "description": "EnableTrailers defines if HTTP/1 trailers should be proxied by Envoy.\n\nNote: this field currently configures both the client connection and the backend HTTP/1\nprotocol settings. In a future release it will be restricted to the client connection only.\nUse BackendTrafficPolicy.http1.enableTrailers for backend settings.\nEnable the EnvoyGateway runtimeFlag ApplyClientTrafficPolicyHTTP1SettingsToClientsOnly\nto opt in to the new behavior now.",
               "type": [
                 "boolean",
                 "null"
@@ -741,7 +1056,7 @@
             },
             "http10": {
               "additionalProperties": false,
-              "description": "HTTP10 turns on support for HTTP/1.0 and HTTP/0.9 requests.",
+              "description": "HTTP10 turns on support for HTTP/1.0 and HTTP/0.9 requests.\n\nNote: this field currently forces explicit HTTP/1 for backend connections when other\nbackend-relevant HTTP/1 fields like EnableTrailers and PreserveHeaderCase are absent.\nIn a future release it will no longer force explicit HTTP/1 on backend connections.\nUse BackendTrafficPolicy.http1: {} to force HTTP/1 on a backend cluster explicitly.",
               "properties": {
                 "useDefaultHost": {
                   "description": "UseDefaultHost specifies whether a default Host header should be injected\ninto HTTP/1.0 requests that do not include one.\n\nWhen set to true, Envoy Gateway injects the hostname associated with the\nlistener or route into the request, in the following order:\n\n  1. If the targeted listener has a non-wildcard hostname, use that hostname.\n  2. If there is exactly one HTTPRoute with a non-wildcard hostname under\n     the targeted listener, use that hostname.\n\n Note: Setting this field to true without a non-wildcard hostname makes the\nClientTrafficPolicy invalid.",
@@ -794,7 +1109,7 @@
               ]
             },
             "preserveHeaderCase": {
-              "description": "PreserveHeaderCase defines if Envoy should preserve the letter case of headers.\nBy default, Envoy will lowercase all the headers.",
+              "description": "PreserveHeaderCase defines if Envoy should preserve the letter case of headers.\nBy default, Envoy will lowercase all the headers.\n\nNote: this field currently configures both the client connection and the backend HTTP/1\nprotocol settings. In a future release it will be restricted to the client connection only.\nUse BackendTrafficPolicy.http1.preserveHeaderCase for backend settings.\nEnable the EnvoyGateway runtimeFlag ApplyClientTrafficPolicyHTTP1SettingsToClientsOnly\nto opt in to the new behavior now.",
               "type": [
                 "boolean",
                 "null"
@@ -869,15 +1184,18 @@
                   "pattern": "^[1-9]+[0-9]*([EPTGMK]i|[EPTGMk])?$"
                 }
               ],
-              "anyOf": [
+              "description": "InitialConnectionWindowSize sets the initial window size for HTTP/2 connections.\nIf not set, the default value is 1 MiB.",
+              "oneOf": [
+                {
+                  "type": "string"
+                },
                 {
                   "type": "integer"
                 },
                 {
-                  "type": "string"
+                  "type": "null"
                 }
               ],
-              "description": "InitialConnectionWindowSize sets the initial window size for HTTP/2 connections.\nIf not set, the default value is 1 MiB.",
               "x-kubernetes-int-or-string": true
             },
             "initialStreamWindowSize": {
@@ -889,15 +1207,18 @@
                   "pattern": "^[1-9]+[0-9]*([EPTGMK]i|[EPTGMk])?$"
                 }
               ],
-              "anyOf": [
+              "description": "InitialStreamWindowSize sets the initial window size for HTTP/2 streams.\nIf not set, the default value is 64 KiB(64*1024).",
+              "oneOf": [
+                {
+                  "type": "string"
+                },
                 {
                   "type": "integer"
                 },
                 {
-                  "type": "string"
+                  "type": "null"
                 }
               ],
-              "description": "InitialStreamWindowSize sets the initial window size for HTTP/2 streams.\nIf not set, the default value is 64 KiB(64*1024).",
               "x-kubernetes-int-or-string": true
             },
             "maxConcurrentStreams": {
@@ -924,7 +1245,24 @@
           ]
         },
         "http3": {
+          "additionalProperties": false,
           "description": "HTTP3 provides HTTP/3 configuration on the listener.",
+          "properties": {
+            "advertisedPort": {
+              "description": "AdvertisedPort specifies the port advertised to clients in the HTTP/3\n`alt-svc` response header. It does not change the listener or Service port.\nIf unset, the Gateway listener port is advertised.",
+              "format": "int32",
+              "type": [
+                "integer",
+                "null"
+              ],
+              "x-kubernetes-validations": [
+                {
+                  "message": "advertisedPort must be between 1 and 65535",
+                  "rule": "self \u003e= 1 \u0026\u0026 self \u003c= 65535"
+                }
+              ]
+            }
+          },
           "type": [
             "object",
             "null"
@@ -965,6 +1303,64 @@
           "description": "ProxyProtocol configures the Proxy Protocol settings. When configured,\nthe Proxy Protocol header will be interpreted and the Client Address\nwill be added into the X-Forwarded-For header.\nIf both EnableProxyProtocol and ProxyProtocol are set, ProxyProtocol takes precedence.",
           "minProperties": 0,
           "properties": {
+            "forwardProtoConfig": {
+              "additionalProperties": false,
+              "description": "ForwardProtoConfig infers the x-forwarded-proto header from the PROXY protocol\ndestination port. Only takes effect when PROXY protocol is enabled.\n\nThis is useful when a Layer 4 load balancer (such as AWS NLB) terminates TLS and\nforwards traffic to Envoy over PROXY protocol, so that Envoy can set the correct\nscheme for the forwarded request.",
+              "properties": {
+                "httpDestinationPorts": {
+                  "description": "HTTPDestinationPorts are the destination ports treated as HTTP.\nWhen the PROXY protocol destination port matches one of these, the\nx-forwarded-proto header is set to \"http\".\nCommon values: 80, 8080.",
+                  "items": {
+                    "format": "int32",
+                    "type": "integer",
+                    "x-kubernetes-validations": [
+                      {
+                        "message": "port must be in the range [1, 65535]",
+                        "rule": "self \u003e= 1 \u0026\u0026 self \u003c= 65535"
+                      }
+                    ]
+                  },
+                  "maxItems": 16,
+                  "minItems": 1,
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "httpsDestinationPorts": {
+                  "description": "HTTPSDestinationPorts are the destination ports treated as HTTPS.\nWhen the PROXY protocol destination port matches one of these, the\nx-forwarded-proto header is set to \"https\".\nCommon values: 443, 8443.",
+                  "items": {
+                    "format": "int32",
+                    "type": "integer",
+                    "x-kubernetes-validations": [
+                      {
+                        "message": "port must be in the range [1, 65535]",
+                        "rule": "self \u003e= 1 \u0026\u0026 self \u003c= 65535"
+                      }
+                    ]
+                  },
+                  "maxItems": 16,
+                  "minItems": 1,
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              },
+              "type": [
+                "object",
+                "null"
+              ],
+              "x-kubernetes-validations": [
+                {
+                  "message": "at least one of httpsDestinationPorts or httpDestinationPorts must be set",
+                  "rule": "(has(self.httpsDestinationPorts) ? self.httpsDestinationPorts.size() : 0) + (has(self.httpDestinationPorts) ? self.httpDestinationPorts.size() : 0) \u003e= 1"
+                },
+                {
+                  "message": "httpsDestinationPorts and httpDestinationPorts must be disjoint",
+                  "rule": "!(has(self.httpsDestinationPorts) \u0026\u0026 has(self.httpDestinationPorts) \u0026\u0026 self.httpsDestinationPorts.exists(p, p in self.httpDestinationPorts))"
+                }
+              ]
+            },
             "optional": {
               "description": "Optional allows requests without a Proxy Protocol header to be proxied.\nIf set to true, the listener will accept requests without a Proxy Protocol header.\nIf set to false, the listener will reject requests without a Proxy Protocol header.\nIf not set, the default behavior is to reject requests without a Proxy Protocol header.\nWarning: Optional breaks conformance with the specification. Only enable if ALL traffic to the listener comes from a trusted source.\nFor more information on security implications, see haproxy.org/download/2.1/doc/proxy-protocol.txt",
               "type": [
@@ -991,7 +1387,7 @@
         },
         "targetRef": {
           "additionalProperties": false,
-          "description": "TargetRef is the name of the resource this policy is being attached to.\nThis policy and the TargetRef MUST be in the same namespace for this\nPolicy to have effect\n\nDeprecated: use targetRefs/targetSelectors instead",
+          "description": "TargetRef is the name of the resource this policy is being attached to.\nThis policy and the TargetRef MUST be in the same namespace for this\nPolicy to have effect\n\nDeprecated: use targetRefs/targetSelectors instead. This field will be removed in v1.11.",
           "properties": {
             "group": {
               "description": "Group is the group of the target resource.",
@@ -1306,6 +1702,14 @@
                     "null"
                   ]
                 },
+                "requestHeadersReceivedTimeout": {
+                  "description": "RequestHeadersReceivedTimeout is the duration envoy waits for the request headers to arrive.\nThe timer is activated when the first byte of the headers is received,\nand is disarmed when the last byte of the headers has been received.\nIf not specified or set to 0, this timeout is disabled.",
+                  "pattern": "^([0-9]{1,5}(h|m|s|ms)){1,4}$",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "requestReceivedTimeout": {
                   "description": "RequestReceivedTimeout is the duration envoy waits for the complete request reception. This timer starts upon request\ninitiation and stops when either the last byte of the request is sent upstream or when the response begins.",
                   "pattern": "^([0-9]{1,5}(h|m|s|ms)){1,4}$",
@@ -1332,8 +1736,24 @@
               "additionalProperties": false,
               "description": "Timeout settings for TCP.",
               "properties": {
+                "connectionInspectionTimeout": {
+                  "description": "ConnectionInspectionTimeout is the maximum time to wait for initial inspection\n(TLS / SNI and protocol detection, or HTTP protocol parsing) of an incoming connection on the listener socket.\nIf exceeded, the connection is dropped.\nDefault: 15 seconds.",
+                  "pattern": "^([0-9]{1,5}(h|m|s|ms)){1,4}$",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "idleTimeout": {
                   "description": "IdleTimeout for a TCP connection. Idle time is defined as a period in which there are no\nbytes sent or received on either the upstream or downstream connection.\nDefault: 1 hour.",
+                  "pattern": "^([0-9]{1,5}(h|m|s|ms)){1,4}$",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "tlsHandshakeTimeout": {
+                  "description": "TLSHandshakeTimeout for a TCP connection. The maximum time to complete transport level connection negotiation\n(e.g. the TLS handshake) after a connection is accepted.\nIf this expires before the transport reports connection establishment, the connection is summarily closed.",
                   "pattern": "^([0-9]{1,5}(h|m|s|ms)){1,4}$",
                   "type": [
                     "string",
@@ -1368,7 +1788,7 @@
               ]
             },
             "ciphers": {
-              "description": "Ciphers specifies the set of cipher suites supported when\nnegotiating TLS 1.0 - 1.2. This setting has no effect for TLS 1.3.\nFor the list of supported ciphers, please refer to the Envoy documentation:\nhttps://www.envoyproxy.io/docs/envoy/latest/api-v3/extensions/transport_sockets/tls/v3/common.proto#extensions-transport-sockets-tls-v3-tlsparameters\nIn non-FIPS Envoy Proxy builds the default cipher list is:\n- [ECDHE-ECDSA-AES128-GCM-SHA256|ECDHE-ECDSA-CHACHA20-POLY1305]\n- [ECDHE-RSA-AES128-GCM-SHA256|ECDHE-RSA-CHACHA20-POLY1305]\n- ECDHE-ECDSA-AES256-GCM-SHA384\n- ECDHE-RSA-AES256-GCM-SHA384\nIn builds using BoringSSL FIPS the default cipher list is:\n- ECDHE-ECDSA-AES128-GCM-SHA256\n- ECDHE-RSA-AES128-GCM-SHA256\n- ECDHE-ECDSA-AES256-GCM-SHA384\n- ECDHE-RSA-AES256-GCM-SHA384",
+              "description": "Ciphers specifies the set of cipher suites supported when\nnegotiating TLS 1.0 - 1.2. This setting has no effect for TLS 1.3.\nFor Envoy TLS cipher suite configuration semantics and default cipher\nlists, see the Envoy documentation:\nhttps://www.envoyproxy.io/docs/envoy/latest/api-v3/extensions/transport_sockets/tls/v3/common.proto#extensions-transport-sockets-tls-v3-tlsparameters\nSupported cipher suite names:\n- ECDHE-ECDSA-AES128-GCM-SHA256\n- ECDHE-RSA-AES128-GCM-SHA256\n- ECDHE-ECDSA-AES256-GCM-SHA384\n- ECDHE-RSA-AES256-GCM-SHA384\n- ECDHE-ECDSA-CHACHA20-POLY1305\n- ECDHE-RSA-CHACHA20-POLY1305\n- ECDHE-ECDSA-AES128-SHA\n- ECDHE-RSA-AES128-SHA\n- AES128-GCM-SHA256\n- AES128-SHA\n- ECDHE-ECDSA-AES256-SHA\n- ECDHE-RSA-AES256-SHA\n- AES256-GCM-SHA384\n- AES256-SHA\nSupported IANA/RFC aliases:\n- TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256\n- TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256\n- TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384\n- TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384\n- TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256\n- TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256\n- TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA\n- TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA\n- TLS_RSA_WITH_AES_128_GCM_SHA256\n- TLS_RSA_WITH_AES_128_CBC_SHA\n- TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA\n- TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA\n- TLS_RSA_WITH_AES_256_GCM_SHA384\n- TLS_RSA_WITH_AES_256_CBC_SHA\nIn non-FIPS Envoy Proxy builds the default cipher list is:\n- [ECDHE-ECDSA-AES128-GCM-SHA256|ECDHE-ECDSA-CHACHA20-POLY1305]\n- [ECDHE-RSA-AES128-GCM-SHA256|ECDHE-RSA-CHACHA20-POLY1305]\n- ECDHE-ECDSA-AES256-GCM-SHA384\n- ECDHE-RSA-AES256-GCM-SHA384\nIn builds using BoringSSL FIPS the default cipher list is:\n- ECDHE-ECDSA-AES128-GCM-SHA256\n- ECDHE-RSA-AES128-GCM-SHA256\n- ECDHE-ECDSA-AES256-GCM-SHA384\n- ECDHE-RSA-AES256-GCM-SHA384",
               "items": {
                 "type": "string"
               },
@@ -1381,6 +1801,13 @@
               "additionalProperties": false,
               "description": "ClientValidation specifies the configuration to validate the client\ninitiating the TLS connection to the Gateway listener.",
               "properties": {
+                "allowExpiredCertificate": {
+                  "description": "AllowExpiredCertificate permits client certificates that have expired\nbut are otherwise valid (CA chain, signature). When true, Envoy skips\nthe NotAfter check during client certificate validation.\nDefaults to false.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
                 "caCertificateRefs": {
                   "description": "CACertificateRefs contains one or more references to\nKubernetes objects that contain TLS certificates of\nthe Certificate Authorities that can be used\nas a trust anchor to validate the certificates presented by the client.\n\nA single reference to a Kubernetes ConfigMap or a Kubernetes Secret,\nwith the CA certificate in a key named `ca.crt` is currently supported.\n\nReferences to a resource in different namespace are invalid UNLESS there\nis a ReferenceGrant in the target namespace that allows the certificate\nto be attached.",
                   "items": {
@@ -1437,7 +1864,7 @@
                   ]
                 },
                 "certificateHashes": {
-                  "description": "An optional list of hex-encoded SHA-256 hashes. If specified, Envoy will\nverify that the SHA-256 of the DER-encoded presented certificate matches\none of the specified values.",
+                  "description": "An optional list of hex-encoded SHA-256 hashes. If specified, Envoy will\nverify that the SHA-256 of the DER-encoded presented certificate matches\none of the specified values.\nSetting this requires a client certificate, so it cannot be combined with\nmode VerifyIfGiven or the deprecated optional: true.",
                   "items": {
                     "type": "string"
                   },
@@ -1540,7 +1967,7 @@
                   ]
                 },
                 "spkiHashes": {
-                  "description": "An optional list of base64-encoded SHA-256 hashes. If specified, Envoy will\nverify that the SHA-256 of the DER-encoded Subject Public Key Information\n(SPKI) of the presented certificate matches one of the specified values.",
+                  "description": "An optional list of base64-encoded SHA-256 hashes. If specified, Envoy will\nverify that the SHA-256 of the DER-encoded Subject Public Key Information\n(SPKI) of the presented certificate matches one of the specified values.\nSetting this requires a client certificate, so it cannot be combined with\nmode VerifyIfGiven or the deprecated optional: true.",
                   "items": {
                     "type": "string"
                   },
@@ -1551,7 +1978,7 @@
                 },
                 "subjectAltNames": {
                   "additionalProperties": false,
-                  "description": "An optional list of Subject Alternative name matchers. If specified, Envoy\nwill verify that the Subject Alternative Name of the presented certificate\nmatches one of the specified matchers",
+                  "description": "An optional list of Subject Alternative name matchers. If specified, Envoy\nwill verify that the Subject Alternative Name of the presented certificate\nmatches one of the specified matchers.\nSetting this requires a client certificate, so it cannot be combined with\nmode VerifyIfGiven or the deprecated optional: true.",
                   "properties": {
                     "dnsNames": {
                       "description": "DNS names matchers",
@@ -1752,6 +2179,16 @@
               "type": [
                 "object",
                 "null"
+              ],
+              "x-kubernetes-validations": [
+                {
+                  "message": "allowExpiredCertificate can only be set when mode is VerifyIfGiven or RequireAndVerify",
+                  "rule": "!has(self.allowExpiredCertificate) || !self.allowExpiredCertificate || !has(self.mode) || self.mode in ['VerifyIfGiven', 'RequireAndVerify']"
+                },
+                {
+                  "message": "subjectAltNames, certificateHashes and spkiHashes cannot be used with mode VerifyIfGiven, because Envoy requires a client certificate whenever they are set",
+                  "rule": "!((has(self.mode) ? self.mode == 'VerifyIfGiven' : (has(self.optional) \u0026\u0026 self.optional)) \u0026\u0026 (has(self.subjectAltNames) || has(self.certificateHashes) || has(self.spkiHashes)))"
+                }
               ]
             },
             "ecdhCurves": {
@@ -1879,16 +2316,16 @@
           "rule": "has(self.targetRef) ? self.targetRef.group == 'gateway.networking.k8s.io' : true"
         },
         {
-          "message": "this policy can only have a targetRef.kind of Gateway",
-          "rule": "has(self.targetRef) ? self.targetRef.kind == 'Gateway' : true"
+          "message": "this policy can only have a targetRef.kind of Gateway or ListenerSet",
+          "rule": "has(self.targetRef) ? self.targetRef.kind in ['Gateway', 'ListenerSet'] : true"
         },
         {
           "message": "this policy can only have a targetRefs[*].group of gateway.networking.k8s.io",
           "rule": "has(self.targetRefs) ? self.targetRefs.all(ref, ref.group == 'gateway.networking.k8s.io') : true"
         },
         {
-          "message": "this policy can only have a targetRefs[*].kind of Gateway",
-          "rule": "has(self.targetRefs) ? self.targetRefs.all(ref, ref.kind == 'Gateway') : true"
+          "message": "this policy can only have a targetRefs[*].kind of Gateway or ListenerSet",
+          "rule": "has(self.targetRefs) ? self.targetRefs.all(ref, ref.kind in ['Gateway', 'ListenerSet']) : true"
         }
       ]
     },

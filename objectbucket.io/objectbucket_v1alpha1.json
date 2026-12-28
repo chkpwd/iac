@@ -1,46 +1,111 @@
 {
+  "description": "ObjectBucket is the Schema for the objectbuckets API",
   "properties": {
+    "apiVersion": {
+      "description": "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "kind": {
+      "description": "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "metadata": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
     "spec": {
       "additionalProperties": false,
+      "description": "ObjectBucketSpec defines the desired state of ObjectBucket. Fields defined here should be normal among all providers.\nAuthentication must be of a type defined in this package to pass type checks in reconciler",
       "properties": {
         "additionalState": {
-          "nullable": true,
-          "type": [
-            "object",
-            "null"
-          ],
-          "x-kubernetes-preserve-unknown-fields": true
-        },
-        "authentication": {
-          "items": {
-            "type": "object",
-            "x-kubernetes-preserve-unknown-fields": true
+          "additionalProperties": {
+            "type": "string"
           },
-          "nullable": true,
           "type": [
             "object",
             "null"
           ]
         },
         "claimRef": {
-          "nullable": true,
+          "additionalProperties": false,
+          "description": "ObjectReference contains enough information to let you inspect or modify the referred object.",
+          "properties": {
+            "apiVersion": {
+              "description": "API version of the referent.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "fieldPath": {
+              "description": "If referring to a piece of an object instead of an entire object, this string\nshould contain a valid JSON/Go field access statement, such as desiredState.manifest.containers[2].\nFor example, if the object reference is to a container within a pod, this would take on a value like:\n\"spec.containers{name}\" (where \"name\" refers to the name of the container that triggered\nthe event) or if no container name is specified \"spec.containers[2]\" (container with\nindex 2 in this pod). This syntax is chosen only to have some well-defined way of\nreferencing a part of an object.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "kind": {
+              "description": "Kind of the referent.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "name": {
+              "description": "Name of the referent.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "namespace": {
+              "description": "Namespace of the referent.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "resourceVersion": {
+              "description": "Specific resourceVersion to which this reference is made, if any.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#concurrency-control-and-consistency",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "uid": {
+              "description": "UID of the referent.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#uids",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
           "type": [
             "object",
             "null"
           ],
-          "x-kubernetes-preserve-unknown-fields": true
+          "x-kubernetes-map-type": "atomic"
         },
         "endpoint": {
           "additionalProperties": false,
-          "nullable": true,
+          "description": "Endpoint contains all connection relevant data that an app may require for accessing\nthe bucket",
           "properties": {
             "additionalConfig": {
-              "nullable": true,
+              "additionalProperties": {
+                "type": "string"
+              },
               "type": [
                 "object",
                 "null"
-              ],
-              "x-kubernetes-preserve-unknown-fields": true
+              ]
             },
             "bucketHost": {
               "type": [
@@ -55,7 +120,6 @@
               ]
             },
             "bucketPort": {
-              "format": "int32",
               "type": [
                 "integer",
                 "null"
@@ -80,12 +144,40 @@
           ]
         },
         "reclaimPolicy": {
+          "description": "PersistentVolumeReclaimPolicy describes a policy for end-of-life maintenance of persistent volumes.",
+          "enum": [
+            "Recycle",
+            "Retain",
+            "Delete"
+          ],
           "type": [
             "string",
             "null"
           ]
         },
         "storageClassName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "storageClassName"
+      ],
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "status": {
+      "additionalProperties": false,
+      "description": "ObjectBucketStatus defines the observed state of ObjectBucket",
+      "properties": {
+        "phase": {
+          "description": "ObjectBucketStatusPhase is set by the controller to save the state of the provisioning process.",
+          "enum": [
+            "Bound",
+            "Released",
+            "Failed"
+          ],
           "type": [
             "string",
             "null"
@@ -96,13 +188,6 @@
         "object",
         "null"
       ]
-    },
-    "status": {
-      "type": [
-        "object",
-        "null"
-      ],
-      "x-kubernetes-preserve-unknown-fields": true
     }
   },
   "type": "object"

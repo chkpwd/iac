@@ -3,40 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ciliumnode v2 — cilium.io</title>
+<title>CiliumNode v2 — cilium.io</title>
 <link rel="icon" type="image/svg+xml" href="/iac/favicon.svg">
 <style>
   :root {
     --bg: #09090b;
     --bg-surface: rgba(24, 24, 27, 0.6);
     --bg-hover: rgba(24, 24, 27, 0.8);
+    --surface-background: linear-gradient(var(--bg-surface), var(--bg-surface)), var(--bg);
+    --surface-hover-background: linear-gradient(var(--bg-hover), var(--bg-hover)), var(--bg);
+    --surface-accent-background: linear-gradient(var(--accent-dim), var(--accent-dim)), var(--bg);
     --fg: #fafafa;
-    --fg-muted: #a1a1aa;
+    --fg-muted: #b0b3bc;
     --accent: #6bc1fe;
     --accent-dim: rgba(107, 193, 254, 0.15);
     --border: rgba(255, 255, 255, 0.1);
     --border-active: #6bc1fe;
     --stat-fg: #fafafa;
-    --required-bg: rgba(251, 191, 36, 0.15);
-    --required-fg: #fbbf24;
-    --stripes-dark: repeating-linear-gradient(100deg, #000 0%, #000 7%, transparent 10%, transparent 12%, #000 16%);
-    --rainbow: repeating-linear-gradient(100deg, #fff 10%, #fff 16%, #fff 22%, #fff 30%);
+    --required-bg: rgba(251, 191, 36, 0.25);
+    --required-fg: #f59e0b;
   }
   .light {
     --bg: #f5f7fa;
     --bg-surface: #ffffff;
     --bg-hover: #edf0f4;
     --fg: #18181b;
-    --fg-muted: #6b7785;
+    --fg-muted: #374151;
     --accent: #2563b0;
     --accent-dim: rgba(37, 99, 176, 0.08);
     --border: #d8dde4;
     --border-active: #2563b0;
     --stat-fg: #18181b;
-    --required-bg: rgba(217, 119, 6, 0.1);
-    --required-fg: #b45309;
-    --stripes-dark: none;
-    --rainbow: none;
+    --required-bg: rgba(217, 119, 6, 0.15);
+    --required-fg: #92400e;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -72,84 +71,190 @@
     mask-image: linear-gradient(to bottom, black 0%, rgba(0,0,0,0.35) 45%, transparent 80%);
     -webkit-mask-image: linear-gradient(to bottom, black 0%, rgba(0,0,0,0.35) 45%, transparent 80%);
   }
-  .flare {
-    position: fixed; top: 0; right: 0;
-    width: 100vw; height: 450px; z-index: -1;
-    pointer-events: none;
-    background-image: var(--stripes-dark), var(--rainbow);
-    background-size: 300% 200%;
-    background-position: 50% 50%;
-    filter: opacity(50%) saturate(200%);
-    opacity: 0.25;
-    mask-image: radial-gradient(ellipse at 100% 0%, black 40%, transparent 70%);
-    -webkit-mask-image: radial-gradient(ellipse at 100% 0%, black 40%, transparent 70%);
+  .light body::before { display: none; }
+  .skip-nav {
+    position: absolute; left: -999px; top: auto; width: 1px; height: 1px;
+    overflow: hidden; z-index: 100;
   }
-  .flare::after {
-    content: '';
-    position: absolute; inset: 0;
-    background-image: var(--stripes-dark), var(--rainbow);
-    background-size: 200% 100%;
-    background-attachment: fixed;
-    mix-blend-mode: difference;
+  .skip-nav:focus, .skip-nav:active {
+    left: auto; width: auto; height: auto; padding: 0.5rem 1rem;
+    background: var(--accent); color: #09090b;
+    border-radius: 6px; font-weight: 600; text-decoration: none;
+    margin: 0.5rem; outline: 2px solid var(--accent);
   }
-  .light body::before, .light .flare { display: none; }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0;
+    margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0);
+    white-space: nowrap; border: 0;
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+    }
+  }
   .theme-toggle {
     background: none; border: 1px solid var(--border); border-radius: 6px;
-    color: var(--fg-muted); cursor: pointer; padding: 0.35rem 0.6rem; font-size: 0.85rem;
+    color: var(--fg-muted); cursor: pointer; padding: 0.35rem 0.6rem; font-size: 0.9rem;
     transition: border-color 0.2s, color 0.2s;
   }
   .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
   .copied-toast {
     position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
     background: var(--accent); color: #09090b; padding: 0.4rem 1rem;
-    border-radius: 6px; font-size: 0.8rem; font-weight: 600;
+    border-radius: 6px; font-size: 0.875rem; font-weight: 600;
     opacity: 0; transition: opacity 0.2s;
     pointer-events: none; z-index: 10;
   }
   .copied-toast.show { opacity: 1; }
+  .back-to-top {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    background: var(--bg-surface); color: var(--fg-muted);
+    border: 1px solid var(--border); border-radius: 50%;
+    width: 2.5rem; height: 2.5rem; font-size: 1.1rem;
+    cursor: pointer; display: none; align-items: center; justify-content: center;
+    transition: color 0.2s, border-color 0.2s;
+    z-index: 10;
+  }
+  .back-to-top:hover { color: var(--accent); border-color: var(--accent); }
+  .back-to-top.visible { display: flex; }
   footer {
     margin-top: 3rem; padding-top: 1.5rem;
     border-top: 1px solid var(--border);
-    text-align: center; font-size: 0.8rem; color: var(--fg-muted);
+    text-align: center; font-size: 0.875rem; color: var(--fg-muted);
   }
   footer a { color: var(--accent); text-decoration: none; }
   footer a:hover { text-decoration: underline; }
+
+  .search-box {
+    width: 100%; padding: 0.65rem 1rem; font-size: 0.95rem;
+    background: var(--surface-background); color: var(--fg);
+    border: 1px solid var(--border); border-radius: 6px;
+    outline: none; transition: border-color 0.2s;
+  }
+  .search-box::placeholder { color: var(--fg-muted); }
+  .search-box:focus { border-color: var(--accent); }
+  .search-input-wrap {
+    display: grid;
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-background);
+    font: inherit; font-size: 0.95rem; line-height: 1.2;
+    font-family: inherit; font-weight: inherit; letter-spacing: inherit;
+    text-transform: inherit; text-indent: inherit; font-kerning: inherit;
+    transition: border-color 0.2s;
+  }
+  .search-input-wrap:focus-within { border-color: var(--accent); }
+  .search-input-wrap .search-box {
+    grid-area: 1 / 1;
+    position: relative; z-index: 1;
+    background: transparent; border-color: transparent;
+    padding-right: 2.75rem;
+    margin: 0; appearance: none; -webkit-appearance: none;
+    font: inherit; line-height: inherit;
+    font-family: inherit; font-size: inherit; font-weight: inherit; letter-spacing: inherit;
+    text-transform: inherit; text-indent: inherit; font-kerning: inherit;
+    width: 100%;
+  }
+  .search-input-wrap .search-box:focus { border-color: transparent; }
+  .search-input-wrap .search-box::-webkit-search-decoration,
+  .search-input-wrap .search-box::-webkit-search-cancel-button,
+  .search-input-wrap .search-box::-webkit-search-results-button,
+  .search-input-wrap .search-box::-webkit-search-results-decoration { display: none; }
+  .search-clear {
+    position: absolute; right: 0.55rem; top: 50%; transform: translateY(-50%);
+    z-index: 2; width: 1.5rem; height: 1.5rem; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid transparent; border-radius: 999px;
+    background: transparent; color: var(--accent); cursor: pointer;
+    opacity: 0.85; font: inherit; font-size: 0; line-height: 1;
+    transition: background 0.15s, opacity 0.15s;
+  }
+  .search-clear::before,
+  .search-clear::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: 0.7rem; height: 2px; border-radius: 999px;
+    background: currentColor; transform-origin: center;
+  }
+  .search-clear::before { transform: translate(-50%, -50%) rotate(45deg); }
+  .search-clear::after { transform: translate(-50%, -50%) rotate(-45deg); }
+  .search-clear:hover,
+  .search-clear:focus-visible {
+    background: var(--accent-dim); opacity: 1;
+  }
+  .search-clear[hidden] { display: none; }
+  .search-status {
+    color: var(--fg-muted); font-size: 0.875rem;
+    min-height: 1.25rem; overflow-wrap: anywhere;
+  }
+  .search-status.has-results { color: var(--accent); }
+  .no-results {
+    text-align: center; color: var(--fg-muted); padding: 3rem 1rem;
+    font-size: 0.95rem; display: none;
+  }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
   .nav-row {
     display: flex; align-items: center; justify-content: space-between;
     margin-bottom: 1.5rem;
   }
-  .back-link { font-size: 0.85rem; display: flex; align-items: center; gap: 0.4rem; }
+  .schema-title {
+    font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em;
+    margin-bottom: 0.25rem;
+  }
+  .schema-title-group {
+    color: var(--fg-muted); font-size: 0.95rem; margin-bottom: 1.25rem;
+    font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
+  }
+  .back-link { font-size: 0.875rem; display: flex; align-items: center; gap: 0.4rem; }
   .back-link kbd {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 0.6rem; color: var(--fg-muted); background: var(--bg-surface);
+    font-size: 0.75rem; color: var(--fg-muted); background: var(--bg-surface);
     border: 1px solid var(--border); border-radius: 4px;
     padding: 0.1rem 0.35rem; line-height: 1;
   }
-  .meta-cards {
-    display: flex; gap: 0.75rem; margin-bottom: 1.25rem; flex-wrap: wrap;
-  }
-  .meta-card {
-    background: var(--bg-surface); border: 1px solid var(--border);
-    border-radius: 6px; padding: 0.5rem 1rem;
-  }
-  .meta-card .label { font-size: 0.7rem; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.05em; }
-  .meta-card .value { font-size: 1rem; font-weight: 600; }
   .yaml-block {
-    background: var(--bg-surface); border: 1px solid var(--border);
+    background: var(--surface-background); border: 1px solid var(--border);
     border-radius: 6px; padding: 0.75rem 1rem; margin-bottom: 1.5rem;
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
-    font-size: 0.8rem; white-space: pre; overflow-x: auto; color: var(--fg);
+    font-size: 0.875rem; white-space: pre; overflow-x: auto; color: var(--fg);
   }
   .toolbar {
     display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;
     align-items: center; justify-content: space-between;
   }
-  .toolbar-left { display: flex; gap: 0.75rem; }
+  .search-row {
+    width: 100%;
+    display: flex; flex-direction: column; gap: 0.35rem;
+    margin-bottom: 1rem;
+  }
+  .search-ghost {
+    grid-area: 1 / 1;
+    position: absolute; inset: 0;
+    padding: 0 2.75rem 0 1rem; line-height: inherit;
+    display: flex; align-items: center;
+    pointer-events: none; white-space: pre; overflow: hidden;
+    font: inherit; letter-spacing: inherit;
+    font-family: inherit; font-size: inherit; font-weight: inherit;
+    text-transform: inherit; text-indent: inherit; font-kerning: inherit;
+  }
+  .search-ghost-prefix,
+  .search-ghost-suffix {
+    font: inherit; line-height: inherit; letter-spacing: inherit;
+    font-family: inherit; font-size: inherit; font-weight: inherit;
+    text-transform: inherit; text-indent: inherit; font-kerning: inherit;
+  }
+  .search-ghost-prefix { visibility: hidden; }
+  .search-ghost-suffix { color: var(--fg-muted); opacity: 0.75; }
+  .toolbar-groups {
+    display: contents;
+  }
+  .toolbar-left { display: flex; gap: 0.75rem; flex-wrap: wrap; }
   .toolbar button, .toolbar a {
     background: none; border: none; color: var(--fg-muted); cursor: pointer;
-    font-size: 0.8rem; padding: 0.2rem 0; transition: color 0.15s;
+    font-size: 0.875rem; padding: 0.2rem 0; transition: color 0.15s;
   }
   .toolbar button:hover, .toolbar a:hover { color: var(--accent); text-decoration: underline; }
   .prop {
@@ -157,67 +262,111 @@
     margin-bottom: 0.35rem; transition: border-color 0.2s;
   }
   .prop[open] { border-color: var(--border-active); border-left-width: 2px; }
+  .prop.search-match,
+  .prop-leaf.search-match {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent-dim);
+  }
+  .prop.search-ancestor,
+  .prop-leaf.search-ancestor {
+    border-color: var(--border-active);
+  }
   .prop > summary {
     padding: 0.5rem 0.75rem; cursor: pointer;
-    font-size: 0.85rem; background: var(--bg-surface); border-radius: 6px;
-    list-style: none; display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.85rem; background: var(--surface-background); border-radius: 6px;
+    list-style: none; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
     transition: background 0.15s;
   }
+  .prop.search-match > summary,
+  .prop-leaf.search-match { background: var(--surface-accent-background); }
   .prop > summary::-webkit-details-marker { display: none; }
-  .prop > summary::before { content: "\25B8"; color: var(--fg-muted); font-size: 0.7rem; }
+  .prop > summary::before { content: "\25B8"; color: var(--fg); font-size: 0.8rem; }
   .prop[open] > summary::before { content: "\25BE"; color: var(--accent); }
-  .prop > summary:hover { background: var(--bg-hover); }
-  .prop-content { padding: 0.5rem 0.75rem 0.75rem; padding-left: 1.5rem; }
+  .prop > summary:hover { background: var(--surface-hover-background); }
+  .prop-content { padding: 0.5rem 0.75rem 0.75rem; padding-left: 1.5rem; min-width: 0; }
   .prop-leaf {
     padding: 0.5rem 0.75rem;
-    font-size: 0.85rem; display: flex; align-items: flex-start; gap: 0.5rem;
+    font-size: 0.85rem; display: flex; align-items: flex-start; gap: 0.5rem; flex-wrap: wrap;
     border: 1px solid var(--border); border-radius: 6px;
-    margin-bottom: 0.35rem; background: var(--bg-surface);
+    margin-bottom: 0.35rem; background: var(--surface-background);
   }
   .prop-leaf .prop-name { min-width: 0; }
   .prop-name {
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
-    color: var(--accent); font-weight: 600; white-space: nowrap;
+    color: var(--accent); font-weight: 600; min-width: 0;
+    overflow-wrap: anywhere; white-space: normal;
   }
   .type-badge {
     background: var(--accent-dim); color: var(--accent);
-    font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.4rem;
+    font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem;
     border-radius: 8px; white-space: nowrap;
   }
   .required-badge {
     background: var(--required-bg); color: var(--required-fg);
-    font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.4rem;
+    font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem;
     border-radius: 8px; white-space: nowrap;
   }
-  .prop-desc { color: var(--fg-muted); font-size: 0.82rem; margin-top: 0.25rem; }
+  .prop-desc { color: var(--fg-muted); font-size: 0.9rem; margin-top: 0.25rem; overflow-wrap: anywhere; }
   .prop-constraints {
-    color: var(--fg-muted); font-size: 0.75rem; margin-top: 0.2rem;
+    color: var(--fg-muted); font-size: 0.875rem; margin-top: 0.2rem;
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
   }
   .prop-children { margin-top: 0.5rem; }
-  .leaf-desc { color: var(--fg-muted); font-size: 0.82rem; flex: 1; min-width: 0; }
+  .leaf-desc { color: var(--fg-muted); font-size: 0.9rem; flex: 1 1 12rem; min-width: min(100%, 12rem); overflow-wrap: anywhere; }
   .leaf-constraints {
-    color: var(--fg-muted); font-size: 0.75rem; margin-top: 0.15rem;
+    color: var(--fg-muted); font-size: 0.875rem; margin-top: 0.15rem;
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
+  }
+  .schema-constraint { max-width: 100%; min-width: 0; }
+  .schema-constraint code {
+    white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+  }
+  .schema-constraint-label { font-weight: 700; color: var(--fg-muted); }
+  .schema-constraint-value { color: var(--fg-muted); }
+  .schema-constraint-long > summary {
+    cursor: pointer; display: flex; align-items: baseline; gap: 0.35rem;
+    min-width: 0;
+  }
+  .schema-constraint-long > summary code { min-width: 0; }
+  .schema-constraint-long[open] .schema-constraint-preview { display: none; }
+  .schema-constraint-full {
+    display: block; margin-top: 0.25rem; padding-left: 0.75rem;
+  }
+  @media (max-width: 640px) {
+    .leaf-desc,
+    .leaf-constraints {
+      flex: 0 0 100%;
+    }
+    .prop-content {
+      padding-left: 0.75rem;
+    }
   }
 </style>
 <script>if(localStorage.getItem('theme')==='light')document.documentElement.className='light';</script>
 </head>
 <body data-base-path="/iac">
-<div class="flare"></div>
-<div class="nav-row">
+<a class="skip-nav" href="#search">Skip to search</a>
+<main id="main">
+<nav class="nav-row" aria-label="Page navigation">
   <a href="/iac/" class="back-link">← Back to index <kbd>Esc</kbd></a>
-  <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode">☀/☾</button>
-</div>
-<div class="meta-cards">
-  <div class="meta-card"><div class="label">Kind</div><div class="value">Ciliumnode</div></div>
-  <div class="meta-card"><div class="label">Group</div><div class="value">cilium.io</div></div>
-  <div class="meta-card"><div class="label">Version</div><div class="value">v2</div></div>
-</div>
+  <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode" aria-label="Light mode" aria-pressed="false">☀/☾</button>
+</nav>
+<header>
+  <h1 class="schema-title">CiliumNode</h1>
+  <p class="schema-title-group">cilium.io / v2</p>
+</header>
 <div class="yaml-block">apiVersion: cilium.io/v2
-kind: Ciliumnode
+kind: CiliumNode
 metadata:
   name: example</div>
+<div class="search-row">
+  <div class="search-input-wrap">
+    <input type="search" class="search-box" placeholder="Search schema fields...  ( / to focus, Esc to clear )" id="search" autocomplete="off" spellcheck="false" aria-label="Search schema fields" aria-controls="properties" aria-describedby="search-status">
+    <div class="search-ghost" id="search-ghost" aria-hidden="true"><span class="search-ghost-prefix" id="search-ghost-prefix"></span><span class="search-ghost-suffix" id="search-ghost-suffix"></span></div>
+    <button type="button" class="search-clear" id="search-clear" aria-label="Clear search" title="Clear search" hidden></button>
+  </div>
+  <div class="search-status" id="search-status" data-empty-message="Tip: use .spec.addresses for path-only search" role="status" aria-live="polite" aria-atomic="true"></div>
+</div>
 <div class="toolbar">
   <div class="toolbar-left">
     <button id="expand-all">Expand all</button>
@@ -229,7 +378,10 @@ metadata:
   </div>
 </div>
 <div id="properties">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="apiVersion" data-path-key="|apiVersion|" data-parent-path="" data-name="apiVersion" data-text="APIVersion defines the versioned schema of this representation of an object.
+Servers should convert recognized schemas to the latest internal value, and
+may reject unrecognized values.
+More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources">
   <span class="prop-name">apiVersion</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">APIVersion defines the versioned schema of this representation of an object.
@@ -238,7 +390,11 @@ may reject unrecognized values.
 More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="kind" data-path-key="|kind|" data-parent-path="" data-name="kind" data-text="Kind is a string value representing the REST resource this object represents.
+Servers may infer this from the endpoint the client submits requests to.
+Cannot be updated.
+In CamelCase.
+More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds">
   <span class="prop-name">kind</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Kind is a string value representing the REST resource this object represents.
@@ -248,33 +404,33 @@ In CamelCase.
 More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="metadata" data-path-key="|metadata|" data-parent-path="" data-name="metadata" data-text="">
   <span class="prop-name">metadata</span>
   <span class="type-badge">object</span> <span class="required-badge">required</span>
   <div class="leaf-desc">
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec" data-path-key="|spec|" data-parent-path="" data-name="spec" data-text="Spec defines the desired specification/configuration of the node.">
 <summary>
   <span class="prop-name">spec</span>
   <span class="type-badge">object</span> <span class="required-badge">required</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Spec defines the desired specification/configuration of the node.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.addresses" data-path-key="|spec|addresses|" data-parent-path="spec" data-name="addresses" data-text="Addresses is the list of all node addresses.">
 <summary>
   <span class="prop-name">addresses</span>
   <span class="type-badge">[]object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Addresses is the list of all node addresses.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.addresses[].ip" data-path-key="|spec|addresses[]|ip|" data-parent-path="spec.addresses" data-name="ip" data-text="IP is an IP of a node">
   <span class="prop-name">ip</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">IP is an IP of a node
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.addresses[].type" data-path-key="|spec|addresses[]|type|" data-parent-path="spec.addresses" data-name="type" data-text="Type is the type of the node address">
   <span class="prop-name">type</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Type is the type of the node address
@@ -283,60 +439,65 @@ More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.alibaba-cloud" data-path-key="|spec|alibaba-cloud|" data-parent-path="spec" data-name="alibaba-cloud" data-text="AlibabaCloud is the AlibabaCloud IPAM specific configuration.">
 <summary>
   <span class="prop-name">alibaba-cloud</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">AlibabaCloud is the AlibabaCloud IPAM specific configuration.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.alibaba-cloud.availability-zone" data-path-key="|spec|alibaba-cloud|availability-zone|" data-parent-path="spec.alibaba-cloud" data-name="availability-zone" data-text="AvailabilityZone is the availability zone to use when allocating
+ENIs.">
   <span class="prop-name">availability-zone</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">AvailabilityZone is the availability zone to use when allocating
 ENIs.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.alibaba-cloud.cidr-block" data-path-key="|spec|alibaba-cloud|cidr-block|" data-parent-path="spec.alibaba-cloud" data-name="cidr-block" data-text="CIDRBlock is vpc ipv4 CIDR format: cidr">
   <span class="prop-name">cidr-block</span>
   <span class="type-badge">string</span>
-  <div class="leaf-desc">CIDRBlock is vpc ipv4 CIDR
+  <div class="leaf-desc">CIDRBlock is vpc ipv4 CIDR<div class="leaf-constraints">
+<div class="schema-constraint" title="format: cidr"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">cidr</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.alibaba-cloud.instance-type" data-path-key="|spec|alibaba-cloud|instance-type|" data-parent-path="spec.alibaba-cloud" data-name="instance-type" data-text="InstanceType is the ECS instance type, e.g. &#34;ecs.g6.2xlarge&#34;">
   <span class="prop-name">instance-type</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">InstanceType is the ECS instance type, e.g. &#34;ecs.g6.2xlarge&#34;
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.alibaba-cloud.security-group-tags" data-path-key="|spec|alibaba-cloud|security-group-tags|" data-parent-path="spec.alibaba-cloud" data-name="security-group-tags" data-text="SecurityGroupTags is the list of tags to use when evaluating which
+security groups to use for the ENI.">
   <span class="prop-name">security-group-tags</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">SecurityGroupTags is the list of tags to use when evaluating which
 security groups to use for the ENI.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.alibaba-cloud.security-groups" data-path-key="|spec|alibaba-cloud|security-groups|" data-parent-path="spec.alibaba-cloud" data-name="security-groups" data-text="SecurityGroups is the list of security groups to attach to any ENI
+that is created and attached to the instance.">
   <span class="prop-name">security-groups</span>
   <span class="type-badge">[]string</span>
   <div class="leaf-desc">SecurityGroups is the list of security groups to attach to any ENI
 that is created and attached to the instance.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.alibaba-cloud.vpc-id" data-path-key="|spec|alibaba-cloud|vpc-id|" data-parent-path="spec.alibaba-cloud" data-name="vpc-id" data-text="VPCID is the VPC ID to use when allocating ENIs.">
   <span class="prop-name">vpc-id</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">VPCID is the VPC ID to use when allocating ENIs.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.alibaba-cloud.vswitch-tags" data-path-key="|spec|alibaba-cloud|vswitch-tags|" data-parent-path="spec.alibaba-cloud" data-name="vswitch-tags" data-text="VSwitchTags is the list of tags to use when evaluating which
+vSwitch to use for the ENI.">
   <span class="prop-name">vswitch-tags</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">VSwitchTags is the list of tags to use when evaluating which
 vSwitch to use for the ENI.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.alibaba-cloud.vswitches" data-path-key="|spec|alibaba-cloud|vswitches|" data-parent-path="spec.alibaba-cloud" data-name="vswitches" data-text="VSwitches is the ID of vSwitch available for ENI">
   <span class="prop-name">vswitches</span>
   <span class="type-badge">[]string</span>
   <div class="leaf-desc">VSwitches is the ID of vSwitch available for ENI
@@ -345,14 +506,15 @@ vSwitch to use for the ENI.
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.azure" data-path-key="|spec|azure|" data-parent-path="spec" data-name="azure" data-text="Azure is the Azure IPAM specific configuration.">
 <summary>
   <span class="prop-name">azure</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Azure is the Azure IPAM specific configuration.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.azure.interface-name" data-path-key="|spec|azure|interface-name|" data-parent-path="spec.azure" data-name="interface-name" data-text="InterfaceName is the name of the interface the cilium-operator
+will use to allocate all the IPs on">
   <span class="prop-name">interface-name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">InterfaceName is the name of the interface the cilium-operator
@@ -362,20 +524,21 @@ will use to allocate all the IPs on
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.bootid" data-path-key="|spec|bootid|" data-parent-path="spec" data-name="bootid" data-text="BootID is a unique node identifier generated on boot">
   <span class="prop-name">bootid</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">BootID is a unique node identifier generated on boot
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.encryption" data-path-key="|spec|encryption|" data-parent-path="spec" data-name="encryption" data-text="Encryption is the encryption configuration of the node.">
 <summary>
   <span class="prop-name">encryption</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Encryption is the encryption configuration of the node.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.encryption.key" data-path-key="|spec|encryption|key|" data-parent-path="spec.encryption" data-name="key" data-text="Key is the index to the key to use for encryption or 0 if encryption is
+disabled.">
   <span class="prop-name">key</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">Key is the index to the key to use for encryption or 0 if encryption is
@@ -385,21 +548,24 @@ disabled.
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.eni" data-path-key="|spec|eni|" data-parent-path="spec" data-name="eni" data-text="ENI is the AWS ENI specific configuration.">
 <summary>
   <span class="prop-name">eni</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">ENI is the AWS ENI specific configuration.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.eni.availability-zone" data-path-key="|spec|eni|availability-zone|" data-parent-path="spec.eni" data-name="availability-zone" data-text="AvailabilityZone is the availability zone to use when allocating
+ENIs.">
   <span class="prop-name">availability-zone</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">AvailabilityZone is the availability zone to use when allocating
 ENIs.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.eni.delete-on-termination" data-path-key="|spec|eni|delete-on-termination|" data-parent-path="spec.eni" data-name="delete-on-termination" data-text="DeleteOnTermination defines that the ENI should be deleted when the
+associated instance is terminated. If the parameter is not set the
+default behavior is to delete the ENI on instance termination.">
   <span class="prop-name">delete-on-termination</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">DeleteOnTermination defines that the ENI should be deleted when the
@@ -407,14 +573,17 @@ associated instance is terminated. If the parameter is not set the
 default behavior is to delete the ENI on instance termination.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.eni.disable-prefix-delegation" data-path-key="|spec|eni|disable-prefix-delegation|" data-parent-path="spec.eni" data-name="disable-prefix-delegation" data-text="DisablePrefixDelegation determines whether ENI prefix delegation should be
+disabled on this node.">
   <span class="prop-name">disable-prefix-delegation</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">DisablePrefixDelegation determines whether ENI prefix delegation should be
 disabled on this node.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.eni.exclude-interface-tags" data-path-key="|spec|eni|exclude-interface-tags|" data-parent-path="spec.eni" data-name="exclude-interface-tags" data-text="ExcludeInterfaceTags is the list of tags to use when excluding ENIs for
+Cilium IP allocation. Any interface matching this set of tags will not
+be managed by Cilium.">
   <span class="prop-name">exclude-interface-tags</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">ExcludeInterfaceTags is the list of tags to use when excluding ENIs for
@@ -422,109 +591,74 @@ Cilium IP allocation. Any interface matching this set of tags will not
 be managed by Cilium.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.eni.first-interface-index" data-path-key="|spec|eni|first-interface-index|" data-parent-path="spec.eni" data-name="first-interface-index" data-text="FirstInterfaceIndex is the index of the first ENI to use for IP
+allocation, e.g. if the node has eth0, eth1, eth2 and
+FirstInterfaceIndex is set to 1, then only eth1 and eth2 will be
+used for IP allocation, eth0 will be ignored for PodIP allocation. minimum: 0">
   <span class="prop-name">first-interface-index</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">FirstInterfaceIndex is the index of the first ENI to use for IP
 allocation, e.g. if the node has eth0, eth1, eth2 and
 FirstInterfaceIndex is set to 1, then only eth1 and eth2 will be
-used for IP allocation, eth0 will be ignored for PodIP allocation.<div class="leaf-constraints">minimum: 0</div>
+used for IP allocation, eth0 will be ignored for PodIP allocation.<div class="leaf-constraints">
+<div class="schema-constraint" title="minimum: 0"><span class="schema-constraint-label">minimum:</span> <code class="schema-constraint-value">0</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
-  <span class="prop-name">instance-id</span>
-  <span class="type-badge">string</span>
-  <div class="leaf-desc">InstanceID is the AWS InstanceId of the node. The InstanceID is used
-to retrieve AWS metadata for the node.
-
-OBSOLETE: This field is obsolete, please use Spec.InstanceID
-  </div>
-</div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.eni.instance-type" data-path-key="|spec|eni|instance-type|" data-parent-path="spec.eni" data-name="instance-type" data-text="InstanceType is the AWS EC2 instance type, e.g. &#34;m5.large&#34;">
   <span class="prop-name">instance-type</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">InstanceType is the AWS EC2 instance type, e.g. &#34;m5.large&#34;
   </div>
 </div>
-<div class="prop-leaf">
-  <span class="prop-name">max-above-watermark</span>
-  <span class="type-badge">integer</span>
-  <div class="leaf-desc">MaxAboveWatermark is the maximum number of addresses to allocate
-beyond the addresses needed to reach the PreAllocate watermark.
-Going above the watermark can help reduce the number of API calls to
-allocate IPs, e.g. when a new ENI is allocated, as many secondary
-IPs as possible are allocated. Limiting the amount can help reduce
-waste of IPs.
-
-OBSOLETE: This field is obsolete, please use Spec.IPAM.MaxAboveWatermark<div class="leaf-constraints">minimum: 0</div>
-  </div>
-</div>
-<div class="prop-leaf">
-  <span class="prop-name">min-allocate</span>
-  <span class="type-badge">integer</span>
-  <div class="leaf-desc">MinAllocate is the minimum number of IPs that must be allocated when
-the node is first bootstrapped. It defines the minimum base socket
-of addresses that must be available. After reaching this watermark,
-the PreAllocate and MaxAboveWatermark logic takes over to continue
-allocating IPs.
-
-OBSOLETE: This field is obsolete, please use Spec.IPAM.MinAllocate<div class="leaf-constraints">minimum: 0</div>
-  </div>
-</div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.eni.node-subnet-id" data-path-key="|spec|eni|node-subnet-id|" data-parent-path="spec.eni" data-name="node-subnet-id" data-text="NodeSubnetID is the subnet of the primary ENI the instance was brought up
+with. It is used as a sensible default subnet to create ENIs in.">
   <span class="prop-name">node-subnet-id</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">NodeSubnetID is the subnet of the primary ENI the instance was brought up
 with. It is used as a sensible default subnet to create ENIs in.
   </div>
 </div>
-<div class="prop-leaf">
-  <span class="prop-name">pre-allocate</span>
-  <span class="type-badge">integer</span>
-  <div class="leaf-desc">PreAllocate defines the number of IP addresses that must be
-available for allocation in the IPAMspec. It defines the buffer of
-addresses available immediately without requiring cilium-operator to
-get involved.
-
-OBSOLETE: This field is obsolete, please use Spec.IPAM.PreAllocate<div class="leaf-constraints">minimum: 0</div>
-  </div>
-</div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.eni.security-group-tags" data-path-key="|spec|eni|security-group-tags|" data-parent-path="spec.eni" data-name="security-group-tags" data-text="SecurityGroupTags is the list of tags to use when evaliating what
+AWS security groups to use for the ENI.">
   <span class="prop-name">security-group-tags</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">SecurityGroupTags is the list of tags to use when evaliating what
 AWS security groups to use for the ENI.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.eni.security-groups" data-path-key="|spec|eni|security-groups|" data-parent-path="spec.eni" data-name="security-groups" data-text="SecurityGroups is the list of security groups to attach to any ENI
+that is created and attached to the instance.">
   <span class="prop-name">security-groups</span>
   <span class="type-badge">[]string</span>
   <div class="leaf-desc">SecurityGroups is the list of security groups to attach to any ENI
 that is created and attached to the instance.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.eni.subnet-ids" data-path-key="|spec|eni|subnet-ids|" data-parent-path="spec.eni" data-name="subnet-ids" data-text="SubnetIDs is the list of subnet ids to use when evaluating what AWS
+subnets to use for ENI and IP allocation.">
   <span class="prop-name">subnet-ids</span>
   <span class="type-badge">[]string</span>
   <div class="leaf-desc">SubnetIDs is the list of subnet ids to use when evaluating what AWS
 subnets to use for ENI and IP allocation.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.eni.subnet-tags" data-path-key="|spec|eni|subnet-tags|" data-parent-path="spec.eni" data-name="subnet-tags" data-text="SubnetTags is the list of tags to use when evaluating what AWS
+subnets to use for ENI and IP allocation.">
   <span class="prop-name">subnet-tags</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">SubnetTags is the list of tags to use when evaluating what AWS
 subnets to use for ENI and IP allocation.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.eni.use-primary-address" data-path-key="|spec|eni|use-primary-address|" data-parent-path="spec.eni" data-name="use-primary-address" data-text="UsePrimaryAddress determines whether an ENI&#39;s primary address
+should be available for allocations on the node">
   <span class="prop-name">use-primary-address</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">UsePrimaryAddress determines whether an ENI&#39;s primary address
 should be available for allocations on the node
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.eni.vpc-id" data-path-key="|spec|eni|vpc-id|" data-parent-path="spec.eni" data-name="vpc-id" data-text="VpcID is the VPC ID to use when allocating ENIs.">
   <span class="prop-name">vpc-id</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">VpcID is the VPC ID to use when allocating ENIs.
@@ -533,7 +667,8 @@ should be available for allocations on the node
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.health" data-path-key="|spec|health|" data-parent-path="spec" data-name="health" data-text="HealthAddressing is the addressing information for health connectivity
+checking.">
 <summary>
   <span class="prop-name">health</span>
   <span class="type-badge">object</span>
@@ -541,13 +676,13 @@ should be available for allocations on the node
 <div class="prop-content"><div class="prop-desc">HealthAddressing is the addressing information for health connectivity
 checking.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.health.ipv4" data-path-key="|spec|health|ipv4|" data-parent-path="spec.health" data-name="ipv4" data-text="IPv4 is the IPv4 address of the IPv4 health endpoint.">
   <span class="prop-name">ipv4</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">IPv4 is the IPv4 address of the IPv4 health endpoint.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.health.ipv6" data-path-key="|spec|health|ipv6|" data-parent-path="spec.health" data-name="ipv6" data-text="IPv6 is the IPv6 address of the IPv4 health endpoint.">
   <span class="prop-name">ipv6</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">IPv6 is the IPv6 address of the IPv4 health endpoint.
@@ -556,20 +691,20 @@ checking.</div>
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.ingress" data-path-key="|spec|ingress|" data-parent-path="spec" data-name="ingress" data-text="IngressAddressing is the addressing information for Ingress listener.">
 <summary>
   <span class="prop-name">ingress</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">IngressAddressing is the addressing information for Ingress listener.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.ingress.ipv4" data-path-key="|spec|ingress|ipv4|" data-parent-path="spec.ingress" data-name="ipv4" data-text="">
   <span class="prop-name">ipv4</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.ingress.ipv6" data-path-key="|spec|ingress|ipv6|" data-parent-path="spec.ingress" data-name="ipv6" data-text="">
   <span class="prop-name">ipv6</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">
@@ -578,7 +713,10 @@ checking.</div>
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.instance-id" data-path-key="|spec|instance-id|" data-parent-path="spec" data-name="instance-id" data-text="InstanceID is the identifier of the node. This is different from the
+node name which is typically the FQDN of the node. The InstanceID
+typically refers to the identifier used by the cloud provider or
+some other means of identification.">
   <span class="prop-name">instance-id</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">InstanceID is the identifier of the node. This is different from the
@@ -587,7 +725,9 @@ typically refers to the identifier used by the cloud provider or
 some other means of identification.
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.ipam" data-path-key="|spec|ipam|" data-parent-path="spec" data-name="ipam" data-text="IPAM is the address management specification. This section can be
+populated by a user or it can be automatically populated by an IPAM
+operator.">
 <summary>
   <span class="prop-name">ipam</span>
   <span class="type-badge">object</span>
@@ -596,7 +736,9 @@ some other means of identification.
 populated by a user or it can be automatically populated by an IPAM
 operator.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.ipam.ipv6-pool" data-path-key="|spec|ipam|ipv6-pool|" data-parent-path="spec.ipam" data-name="ipv6-pool" data-text="IPv6Pool is the list of IPv6 addresses available to the node for allocation.
+When an IPv6 address is used, it will remain on this list but will be added to
+Status.IPAM.IPv6Used">
   <span class="prop-name">ipv6-pool</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">IPv6Pool is the list of IPv6 addresses available to the node for allocation.
@@ -604,7 +746,12 @@ When an IPv6 address is used, it will remain on this list but will be added to
 Status.IPAM.IPv6Used
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.ipam.max-above-watermark" data-path-key="|spec|ipam|max-above-watermark|" data-parent-path="spec.ipam" data-name="max-above-watermark" data-text="MaxAboveWatermark is the maximum number of addresses to allocate
+beyond the addresses needed to reach the PreAllocate watermark.
+Going above the watermark can help reduce the number of API calls to
+allocate IPs, e.g. when a new ENI is allocated, as many secondary
+IPs as possible are allocated. Limiting the amount can help reduce
+waste of IPs. minimum: 0">
   <span class="prop-name">max-above-watermark</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">MaxAboveWatermark is the maximum number of addresses to allocate
@@ -612,36 +759,49 @@ beyond the addresses needed to reach the PreAllocate watermark.
 Going above the watermark can help reduce the number of API calls to
 allocate IPs, e.g. when a new ENI is allocated, as many secondary
 IPs as possible are allocated. Limiting the amount can help reduce
-waste of IPs.<div class="leaf-constraints">minimum: 0</div>
+waste of IPs.<div class="leaf-constraints">
+<div class="schema-constraint" title="minimum: 0"><span class="schema-constraint-label">minimum:</span> <code class="schema-constraint-value">0</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.ipam.max-allocate" data-path-key="|spec|ipam|max-allocate|" data-parent-path="spec.ipam" data-name="max-allocate" data-text="MaxAllocate is the maximum number of IPs that can be allocated to the
+node. When the current amount of allocated IPs will approach this value,
+the considered value for PreAllocate will decrease down to 0 in order to
+not attempt to allocate more addresses than defined. minimum: 0">
   <span class="prop-name">max-allocate</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">MaxAllocate is the maximum number of IPs that can be allocated to the
 node. When the current amount of allocated IPs will approach this value,
 the considered value for PreAllocate will decrease down to 0 in order to
-not attempt to allocate more addresses than defined.<div class="leaf-constraints">minimum: 0</div>
+not attempt to allocate more addresses than defined.<div class="leaf-constraints">
+<div class="schema-constraint" title="minimum: 0"><span class="schema-constraint-label">minimum:</span> <code class="schema-constraint-value">0</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.ipam.min-allocate" data-path-key="|spec|ipam|min-allocate|" data-parent-path="spec.ipam" data-name="min-allocate" data-text="MinAllocate is the minimum number of IPs that must be allocated when
+the node is first bootstrapped. It defines the minimum base socket
+of addresses that must be available. After reaching this watermark,
+the PreAllocate and MaxAboveWatermark logic takes over to continue
+allocating IPs. minimum: 0">
   <span class="prop-name">min-allocate</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">MinAllocate is the minimum number of IPs that must be allocated when
 the node is first bootstrapped. It defines the minimum base socket
 of addresses that must be available. After reaching this watermark,
 the PreAllocate and MaxAboveWatermark logic takes over to continue
-allocating IPs.<div class="leaf-constraints">minimum: 0</div>
+allocating IPs.<div class="leaf-constraints">
+<div class="schema-constraint" title="minimum: 0"><span class="schema-constraint-label">minimum:</span> <code class="schema-constraint-value">0</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.ipam.podCIDRs" data-path-key="|spec|ipam|podCIDRs|" data-parent-path="spec.ipam" data-name="podCIDRs" data-text="PodCIDRs is the list of CIDRs available to the node for allocation.
+When an IP is used, the IP will be added to Status.IPAM.Used">
   <span class="prop-name">podCIDRs</span>
   <span class="type-badge">[]string</span>
   <div class="leaf-desc">PodCIDRs is the list of CIDRs available to the node for allocation.
 When an IP is used, the IP will be added to Status.IPAM.Used
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.ipam.pool" data-path-key="|spec|ipam|pool|" data-parent-path="spec.ipam" data-name="pool" data-text="Pool is the list of IPv4 addresses available to the node for allocation.
+When an IPv4 address is used, it will remain on this list but will be added to
+Status.IPAM.Used">
   <span class="prop-name">pool</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">Pool is the list of IPv4 addresses available to the node for allocation.
@@ -649,14 +809,16 @@ When an IPv4 address is used, it will remain on this list but will be added to
 Status.IPAM.Used
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.ipam.pools" data-path-key="|spec|ipam|pools|" data-parent-path="spec.ipam" data-name="pools" data-text="Pools contains the list of assigned IPAM pools for this node.">
 <summary>
   <span class="prop-name">pools</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Pools contains the list of assigned IPAM pools for this node.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.ipam.pools.allocated" data-path-key="|spec|ipam|pools|allocated|" data-parent-path="spec.ipam.pools" data-name="allocated" data-text="Allocated contains the list of pooled CIDR assigned to this node. The
+operator will add new pod CIDRs to this field, whereas the agent will
+remove CIDRs it has released.">
 <summary>
   <span class="prop-name">allocated</span>
   <span class="type-badge">[]object</span>
@@ -665,22 +827,37 @@ Status.IPAM.Used
 operator will add new pod CIDRs to this field, whereas the agent will
 remove CIDRs it has released.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.ipam.pools.allocated[].allowFirstIP" data-path-key="|spec|ipam|pools|allocated[]|allowFirstIP|" data-parent-path="spec.ipam.pools.allocated" data-name="allowFirstIP" data-text="AllowFirstIP allows the first IP of each allocated CIDR to be used.">
+  <span class="prop-name">allowFirstIP</span>
+  <span class="type-badge">boolean</span>
+  <div class="leaf-desc">AllowFirstIP allows the first IP of each allocated CIDR to be used.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.ipam.pools.allocated[].allowLastIP" data-path-key="|spec|ipam|pools|allocated[]|allowLastIP|" data-parent-path="spec.ipam.pools.allocated" data-name="allowLastIP" data-text="AllowLastIP allows the last IP of each allocated CIDR to be used.">
+  <span class="prop-name">allowLastIP</span>
+  <span class="type-badge">boolean</span>
+  <div class="leaf-desc">AllowLastIP allows the last IP of each allocated CIDR to be used.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.ipam.pools.allocated[].cidrs" data-path-key="|spec|ipam|pools|allocated[]|cidrs|" data-parent-path="spec.ipam.pools.allocated" data-name="cidrs" data-text="CIDRs contains a list of pod CIDRs currently allocated from this pool">
   <span class="prop-name">cidrs</span>
   <span class="type-badge">[]string</span>
   <div class="leaf-desc">CIDRs contains a list of pod CIDRs currently allocated from this pool
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.ipam.pools.allocated[].pool" data-path-key="|spec|ipam|pools|allocated[]|pool|" data-parent-path="spec.ipam.pools.allocated" data-name="pool" data-text="Pool is the name of the IPAM pool backing this allocation minLength: 1">
   <span class="prop-name">pool</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">Pool is the name of the IPAM pool backing this allocation<div class="leaf-constraints">minLength: 1</div>
+  <div class="leaf-desc">Pool is the name of the IPAM pool backing this allocation<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div>
   </div>
 </div>
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.ipam.pools.requested" data-path-key="|spec|ipam|pools|requested|" data-parent-path="spec.ipam.pools" data-name="requested" data-text="Requested contains a list of IPAM pool requests, i.e. indicates how many
+addresses this node requests out of each pool listed here. This field
+is owned and written to by cilium-agent and read by the operator.">
 <summary>
   <span class="prop-name">requested</span>
   <span class="type-badge">[]object</span>
@@ -689,7 +866,10 @@ remove CIDRs it has released.</div>
 addresses this node requests out of each pool listed here. This field
 is owned and written to by cilium-agent and read by the operator.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.ipam.pools.requested[].needed" data-path-key="|spec|ipam|pools|requested[]|needed|" data-parent-path="spec.ipam.pools.requested" data-name="needed" data-text="Needed indicates how many IPs out of the above Pool this node requests
+from the operator. The operator runs a reconciliation loop to ensure each
+node always has enough PodCIDRs allocated in each pool to fulfill the
+requested number of IPs here.">
 <summary>
   <span class="prop-name">needed</span>
   <span class="type-badge">object</span>
@@ -699,14 +879,16 @@ from the operator. The operator runs a reconciliation loop to ensure each
 node always has enough PodCIDRs allocated in each pool to fulfill the
 requested number of IPs here.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.ipam.pools.requested[].needed.ipv4-addrs" data-path-key="|spec|ipam|pools|requested[]|needed|ipv4-addrs|" data-parent-path="spec.ipam.pools.requested[].needed" data-name="ipv4-addrs" data-text="IPv4Addrs contains the number of requested IPv4 addresses out of a given
+pool">
   <span class="prop-name">ipv4-addrs</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">IPv4Addrs contains the number of requested IPv4 addresses out of a given
 pool
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.ipam.pools.requested[].needed.ipv6-addrs" data-path-key="|spec|ipam|pools|requested[]|needed|ipv6-addrs|" data-parent-path="spec.ipam.pools.requested[].needed" data-name="ipv6-addrs" data-text="IPv6Addrs contains the number of requested IPv6 addresses out of a given
+pool">
   <span class="prop-name">ipv6-addrs</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">IPv6Addrs contains the number of requested IPv6 addresses out of a given
@@ -716,10 +898,11 @@ pool
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.ipam.pools.requested[].pool" data-path-key="|spec|ipam|pools|requested[]|pool|" data-parent-path="spec.ipam.pools.requested" data-name="pool" data-text="Pool is the name of the IPAM pool backing this request minLength: 1">
   <span class="prop-name">pool</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">Pool is the name of the IPAM pool backing this request<div class="leaf-constraints">minLength: 1</div>
+  <div class="leaf-desc">Pool is the name of the IPAM pool backing this request<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div>
   </div>
 </div>
   </div>
@@ -728,16 +911,22 @@ pool
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.ipam.pre-allocate" data-path-key="|spec|ipam|pre-allocate|" data-parent-path="spec.ipam" data-name="pre-allocate" data-text="PreAllocate defines the number of IP addresses that must be
+available for allocation in the IPAMSpec. It defines the buffer of
+addresses available immediately without requiring cilium-operator to
+get involved. minimum: 0">
   <span class="prop-name">pre-allocate</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">PreAllocate defines the number of IP addresses that must be
-available for allocation in the IPAMspec. It defines the buffer of
+available for allocation in the IPAMSpec. It defines the buffer of
 addresses available immediately without requiring cilium-operator to
-get involved.<div class="leaf-constraints">minimum: 0</div>
+get involved.<div class="leaf-constraints">
+<div class="schema-constraint" title="minimum: 0"><span class="schema-constraint-label">minimum:</span> <code class="schema-constraint-value">0</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.ipam.static-ip-tags" data-path-key="|spec|ipam|static-ip-tags|" data-parent-path="spec.ipam" data-name="static-ip-tags" data-text="StaticIPTags are used to determine the pool of IPs from which to
+attribute a static IP to the node. For example in AWS this is used to
+filter Elastic IP Addresses.">
   <span class="prop-name">static-ip-tags</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">StaticIPTags are used to determine the pool of IPs from which to
@@ -748,16 +937,11 @@ filter Elastic IP Addresses.
   </div>
 </div>
 </details>
-<div class="prop-leaf">
-  <span class="prop-name">nodeidentity</span>
-  <span class="type-badge">integer</span>
-  <div class="leaf-desc">NodeIdentity is the Cilium numeric identity allocated for the node, if any.<div class="leaf-constraints">format: int64</div>
-  </div>
-</div>
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status" data-path-key="|status|" data-parent-path="" data-name="status" data-text="Status defines the realized specification/configuration and status
+of the node.">
 <summary>
   <span class="prop-name">status</span>
   <span class="type-badge">object</span>
@@ -765,14 +949,14 @@ filter Elastic IP Addresses.
 <div class="prop-content"><div class="prop-desc">Status defines the realized specification/configuration and status
 of the node.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.alibaba-cloud" data-path-key="|status|alibaba-cloud|" data-parent-path="status" data-name="alibaba-cloud" data-text="AlibabaCloud is the AlibabaCloud specific status of the node.">
 <summary>
   <span class="prop-name">alibaba-cloud</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">AlibabaCloud is the AlibabaCloud specific status of the node.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.alibaba-cloud.enis" data-path-key="|status|alibaba-cloud|enis|" data-parent-path="status.alibaba-cloud" data-name="enis" data-text="ENIs is the list of ENIs on the node">
   <span class="prop-name">enis</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">ENIs is the list of ENIs on the node
@@ -781,113 +965,152 @@ of the node.</div>
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.azure" data-path-key="|status|azure|" data-parent-path="status" data-name="azure" data-text="Azure is the Azure specific status of the node.">
 <summary>
   <span class="prop-name">azure</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Azure is the Azure specific status of the node.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.azure.interfaces" data-path-key="|status|azure|interfaces|" data-parent-path="status.azure" data-name="interfaces" data-text="Interfaces is the list of interfaces on the node">
 <summary>
   <span class="prop-name">interfaces</span>
   <span class="type-badge">[]object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Interfaces is the list of interfaces on the node</div>
   <div class="prop-children">
-<div class="prop-leaf">
-  <span class="prop-name">GatewayIP</span>
-  <span class="type-badge">string</span>
-  <div class="leaf-desc">GatewayIP is the interface&#39;s subnet&#39;s default route
-
-OBSOLETE: This field is obsolete, please use Gateway field instead.
-  </div>
-</div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.azure.interfaces[].addresses" data-path-key="|status|azure|interfaces[]|addresses|" data-parent-path="status.azure.interfaces" data-name="addresses" data-text="Addresses is the list of secondary IPs associated with the interface.
+The primary IP is tracked separately in the IP field, but is also
+included here when the operator is configured to expose it for
+allocation.">
 <summary>
   <span class="prop-name">addresses</span>
   <span class="type-badge">[]object</span>
 </summary>
-<div class="prop-content"><div class="prop-desc">Addresses is the list of all IPs associated with the interface,
-including all secondary addresses</div>
+<div class="prop-content"><div class="prop-desc">Addresses is the list of secondary IPs associated with the interface.
+The primary IP is tracked separately in the IP field, but is also
+included here when the operator is configured to expose it for
+allocation.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.azure.interfaces[].addresses[].ip" data-path-key="|status|azure|interfaces[]|addresses[]|ip|" data-parent-path="status.azure.interfaces[].addresses" data-name="ip" data-text="IP is the ip address of the address">
   <span class="prop-name">ip</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">IP is the ip address of the address
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.azure.interfaces[].addresses[].state" data-path-key="|status|azure|interfaces[]|addresses[]|state|" data-parent-path="status.azure.interfaces[].addresses" data-name="state" data-text="State is the provisioning state of the address">
   <span class="prop-name">state</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">State is the provisioning state of the address
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.azure.interfaces[].addresses[].subnet" data-path-key="|status|azure|interfaces[]|addresses[]|subnet|" data-parent-path="status.azure.interfaces[].addresses" data-name="subnet" data-text="Subnet is the subnet the address belongs to.
+
+Deprecated: use AzureInterface.Subnet.ID. Populated as a mirror for one
+release so external consumers of CiliumNode.Status.Azure can migrate.">
   <span class="prop-name">subnet</span>
   <span class="type-badge">string</span>
-  <div class="leaf-desc">Subnet is the subnet the address belongs to
+  <div class="leaf-desc">Subnet is the subnet the address belongs to.
+
+Deprecated: use AzureInterface.Subnet.ID. Populated as a mirror for one
+release so external consumers of CiliumNode.Status.Azure can migrate.
   </div>
 </div>
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.azure.interfaces[].cidr" data-path-key="|status|azure|interfaces[]|cidr|" data-parent-path="status.azure.interfaces" data-name="cidr" data-text="CIDR is the range that the interface belongs to.
+
+Deprecated: use Subnet.CIDR. Retained for one release so agent/operator
+rolling upgrades work in either order. format: cidr">
   <span class="prop-name">cidr</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">CIDR is the range that the interface belongs to.
+
+Deprecated: use Subnet.CIDR. Retained for one release so agent/operator
+rolling upgrades work in either order.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: cidr"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">cidr</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.azure.interfaces[].gateway" data-path-key="|status|azure|interfaces[]|gateway|" data-parent-path="status.azure.interfaces" data-name="gateway" data-text="Gateway is the interface&#39;s subnet&#39;s default route">
   <span class="prop-name">gateway</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Gateway is the interface&#39;s subnet&#39;s default route
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.azure.interfaces[].id" data-path-key="|status|azure|interfaces[]|id|" data-parent-path="status.azure.interfaces" data-name="id" data-text="ID is the identifier">
   <span class="prop-name">id</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">ID is the identifier
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.azure.interfaces[].ip" data-path-key="|status|azure|interfaces[]|ip|" data-parent-path="status.azure.interfaces" data-name="ip" data-text="IP is the primary IP of the interface">
+  <span class="prop-name">ip</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">IP is the primary IP of the interface
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="status.azure.interfaces[].mac" data-path-key="|status|azure|interfaces[]|mac|" data-parent-path="status.azure.interfaces" data-name="mac" data-text="MAC is the mac address">
   <span class="prop-name">mac</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">MAC is the mac address
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.azure.interfaces[].name" data-path-key="|status|azure|interfaces[]|name|" data-parent-path="status.azure.interfaces" data-name="name" data-text="Name is the name of the interface">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Name is the name of the interface
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.azure.interfaces[].security-group" data-path-key="|status|azure|interfaces[]|security-group|" data-parent-path="status.azure.interfaces" data-name="security-group" data-text="SecurityGroup is the security group associated with the interface">
   <span class="prop-name">security-group</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">SecurityGroup is the security group associated with the interface
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.azure.interfaces[].state" data-path-key="|status|azure|interfaces[]|state|" data-parent-path="status.azure.interfaces" data-name="state" data-text="State is the provisioning state">
   <span class="prop-name">state</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">State is the provisioning state
   </div>
 </div>
+<details class="prop" data-prop-row data-path="status.azure.interfaces[].subnet" data-path-key="|status|azure|interfaces[]|subnet|" data-parent-path="status.azure.interfaces" data-name="subnet" data-text="Subnet is the subnet the interface is attached to.">
+<summary>
+  <span class="prop-name">subnet</span>
+  <span class="type-badge">object</span>
+</summary>
+<div class="prop-content"><div class="prop-desc">Subnet is the subnet the interface is attached to.</div>
+  <div class="prop-children">
+<div class="prop-leaf" data-prop-row data-path="status.azure.interfaces[].subnet.cidr" data-path-key="|status|azure|interfaces[]|subnet|cidr|" data-parent-path="status.azure.interfaces[].subnet" data-name="cidr" data-text="CIDR is the CIDR range associated with the subnet format: cidr">
+  <span class="prop-name">cidr</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">CIDR is the CIDR range associated with the subnet<div class="leaf-constraints">
+<div class="schema-constraint" title="format: cidr"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">cidr</code></div></div>
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="status.azure.interfaces[].subnet.id" data-path-key="|status|azure|interfaces[]|subnet|id|" data-parent-path="status.azure.interfaces[].subnet" data-name="id" data-text="ID is the resource ID of the subnet">
+  <span class="prop-name">id</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">ID is the resource ID of the subnet
+  </div>
+</div>
   </div>
 </div>
 </details>
   </div>
 </div>
 </details>
-<details class="prop">
+  </div>
+</div>
+</details>
+<details class="prop" data-prop-row data-path="status.eni" data-path-key="|status|eni|" data-parent-path="status" data-name="eni" data-text="ENI is the AWS ENI specific status of the node.">
 <summary>
   <span class="prop-name">eni</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">ENI is the AWS ENI specific status of the node.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.eni.enis" data-path-key="|status|eni|enis|" data-parent-path="status.eni" data-name="enis" data-text="ENIs is the list of ENIs on the node">
   <span class="prop-name">enis</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">ENIs is the list of ENIs on the node
@@ -896,34 +1119,35 @@ including all secondary addresses</div>
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.ipam" data-path-key="|status|ipam|" data-parent-path="status" data-name="ipam" data-text="IPAM is the IPAM status of the node.">
 <summary>
   <span class="prop-name">ipam</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">IPAM is the IPAM status of the node.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.ipam.assigned-static-ip" data-path-key="|status|ipam|assigned-static-ip|" data-parent-path="status.ipam" data-name="assigned-static-ip" data-text="AssignedStaticIP is the static IP assigned to the node (ex: public Elastic IP address in AWS)">
   <span class="prop-name">assigned-static-ip</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">AssignedStaticIP is the static IP assigned to the node (ex: public Elastic IP address in AWS)
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.ipam.ipv6-used" data-path-key="|status|ipam|ipv6-used|" data-parent-path="status.ipam" data-name="ipv6-used" data-text="IPv6Used lists all IPv6 addresses out of Spec.IPAM.IPv6Pool which have been
+allocated and are in use.">
   <span class="prop-name">ipv6-used</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">IPv6Used lists all IPv6 addresses out of Spec.IPAM.IPv6Pool which have been
 allocated and are in use.
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.ipam.operator-status" data-path-key="|status|ipam|operator-status|" data-parent-path="status.ipam" data-name="operator-status" data-text="Operator is the Operator status of the node">
 <summary>
   <span class="prop-name">operator-status</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Operator is the Operator status of the node</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.ipam.operator-status.error" data-path-key="|status|ipam|operator-status|error|" data-parent-path="status.ipam.operator-status" data-name="error" data-text="Error is the error message set by cilium-operator.">
   <span class="prop-name">error</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Error is the error message set by cilium-operator.
@@ -932,13 +1156,18 @@ allocated and are in use.
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.ipam.pod-cidrs" data-path-key="|status|ipam|pod-cidrs|" data-parent-path="status.ipam" data-name="pod-cidrs" data-text="PodCIDRs lists the status of each pod CIDR allocated to this node.">
   <span class="prop-name">pod-cidrs</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">PodCIDRs lists the status of each pod CIDR allocated to this node.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.ipam.release-ips" data-path-key="|status|ipam|release-ips|" data-parent-path="status.ipam" data-name="release-ips" data-text="ReleaseIPs tracks the state for every IPv4 address considered for release.
+The value can be one of the following strings:
+* marked-for-release : Set by operator as possible candidate for IP
+* ready-for-release  : Acknowledged as safe to release by agent
+* do-not-release     : IP already in use / not owned by the node. Set by agent
+* released           : IP successfully released. Set by operator">
   <span class="prop-name">release-ips</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">ReleaseIPs tracks the state for every IPv4 address considered for release.
@@ -949,7 +1178,12 @@ The value can be one of the following strings:
 * released           : IP successfully released. Set by operator
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.ipam.release-ipv6s" data-path-key="|status|ipam|release-ipv6s|" data-parent-path="status.ipam" data-name="release-ipv6s" data-text="ReleaseIPv6s tracks the state for every IPv6 address considered for release.
+The value can be one of the following strings:
+* marked-for-release : Set by operator as possible candidate for IP
+* ready-for-release  : Acknowledged as safe to release by agent
+* do-not-release     : IP already in use / not owned by the node. Set by agent
+* released           : IP successfully released. Set by operator">
   <span class="prop-name">release-ipv6s</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">ReleaseIPv6s tracks the state for every IPv6 address considered for release.
@@ -960,7 +1194,8 @@ The value can be one of the following strings:
 * released           : IP successfully released. Set by operator
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.ipam.used" data-path-key="|status|ipam|used|" data-parent-path="status.ipam" data-name="used" data-text="Used lists all IPv4 addresses out of Spec.IPAM.Pool which have been allocated
+and are in use.">
   <span class="prop-name">used</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">Used lists all IPv4 addresses out of Spec.IPAM.Pool which have been allocated
@@ -974,43 +1209,458 @@ and are in use.
 </div>
 </details>
 </div>
-<div class="copied-toast" id="toast">Copied!</div>
+<p class="no-results" id="no-results" data-no-results-message="No matches. Try .spec.addresses for an exact path">No matches. Try .spec.addresses for an exact path</p>
+</main>
+<div class="copied-toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <footer>
-  Generated by <a href="https://github.com/sholdee/crd-schema-publisher">crd-schema-publisher</a>
+  Generated by <a href="https://sholdee.github.io/crd-schema-publisher/">crd-schema-publisher</a>
 </footer>
+<button class="back-to-top" id="back-to-top" title="Back to top" aria-label="Back to top">&#8593;</button>
+<script src="/iac/schema-search.js"></script>
 <script>
+function hasHashSearchQuery(){
+  return (location.hash || '').indexOf('#q=') === 0;
+}
+function readHashSearchQuery(){
+  var hash = location.hash || '';
+  if (hasHashSearchQuery()) {
+    try {
+      return decodeURIComponent(hash.slice(3));
+    } catch (err) {
+      return '';
+    }
+  }
+  return '';
+}
+function writeHashSearchQuery(q){
+  history.replaceState(null, '', q ? '#q=' + encodeURIComponent(q) : location.pathname);
+}
+function scrollToTop(){
+  var behavior = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  window.scrollTo({top: 0, behavior: behavior});
+}
 (function(){
+  var btt = document.getElementById('back-to-top');
+  if (!btt) return;
+  window.addEventListener('scroll', function(){
+    btt.classList.toggle('visible', window.scrollY > 300);
+  }, {passive: true});
+  btt.addEventListener('click', function(){
+    scrollToTop();
+  });
+})();
+var copyToastTimer;
+function showCopyToast(message){
+  var toast = document.getElementById('toast');
+  if (!toast) return;
+  clearTimeout(copyToastTimer);
+  toast.textContent = message;
+  toast.classList.add('show');
+  copyToastTimer = setTimeout(function(){
+    toast.classList.remove('show');
+    toast.textContent = '';
+  }, 1500);
+}
+function copyURLWithToast(url){
+  if (typeof navigator === 'undefined' || !navigator.clipboard || !navigator.clipboard.writeText) {
+    showCopyToast('Copy unavailable');
+    return Promise.resolve(false);
+  }
+  return navigator.clipboard.writeText(url).then(function(){
+    showCopyToast('Copied!');
+    return true;
+  }).catch(function(){
+    showCopyToast('Copy failed');
+    return false;
+  });
+}
+(function(){
+  var input = document.getElementById('search');
+  var searchClear = document.getElementById('search-clear');
+  var searchGhost = document.getElementById('search-ghost');
+  var searchGhostPrefix = document.getElementById('search-ghost-prefix');
+  var searchGhostSuffix = document.getElementById('search-ghost-suffix');
+  var searchStatus = document.getElementById('search-status');
+  var noResults = document.getElementById('no-results');
   var props = document.querySelectorAll('.prop');
+  var rows = Array.prototype.slice.call(document.querySelectorAll('[data-prop-row]'));
+  var learnedPathSearchStorageKey = 'crd-schema-publisher:path-search-learned';
+  var completionCandidates = [];
+  var completionIndex = -1;
+  var rowByPath = {};
+  rows.forEach(function(row){
+    rowByPath[row.dataset.path] = row;
+  });
+
+  function visibleRows() {
+    return rows.filter(function(row){ return row.style.display !== 'none'; });
+  }
+
+  function setSearchStatus(message, hasResults) {
+    searchStatus.textContent = message;
+    searchStatus.classList.toggle('has-results', !!hasResults);
+  }
+
+  function updateSearchClear() {
+    searchClear.hidden = !input.value;
+  }
+
+  function hasLearnedPathSearch() {
+    try {
+      return localStorage.getItem(learnedPathSearchStorageKey) === '1';
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function markPathSearchLearned(rawQuery) {
+    var query = (rawQuery || '').trim();
+    if (query.indexOf('.') !== 0) {
+      return;
+    }
+    var queryState = splitPathSegments(query);
+    if (queryState.segments.length < 2) {
+      return;
+    }
+    try {
+      localStorage.setItem(learnedPathSearchStorageKey, '1');
+    } catch (err) {
+      
+    }
+  }
+
+  function currentSuggestions() {
+    return rows.map(function(row){ return row.dataset.path || ''; });
+  }
+
+  function selectedCompletion() {
+    if (completionIndex < 0 || completionIndex >= completionCandidates.length) {
+      return '';
+    }
+    return completionCandidates[completionIndex];
+  }
+
+  function bestCompletionForQuery(query) {
+    return bestCompletionForPaths(query, currentSuggestions());
+  }
+
+  function updateGhostSuggestion(rawQuery) {
+    var completion = selectedCompletion() || bestCompletionForQuery(rawQuery);
+    var suffix = ghostSuffixForCompletion(input.value, completion);
+    var prefix = ghostPrefixForCompletion(input.value, completion);
+    searchGhost.hidden = !suffix;
+    searchGhostPrefix.textContent = suffix ? prefix : '';
+    searchGhostSuffix.textContent = suffix;
+  }
+
+  function clearSearchState() {
+    rows.forEach(function(row){
+      row.style.display = '';
+      row.classList.remove('search-match', 'search-ancestor');
+      if (row.tagName === 'DETAILS') {
+        row.removeAttribute('open');
+      }
+    });
+    noResults.style.display = 'none';
+    setSearchStatus(hasLearnedPathSearch() ? '' : (searchStatus.dataset.emptyMessage || ''), false);
+    searchGhost.hidden = true;
+    searchGhostPrefix.textContent = '';
+    searchGhostSuffix.textContent = '';
+    completionCandidates = [];
+    completionIndex = -1;
+    updateSearchClear();
+  }
+
+  document.getElementById('copy-url').addEventListener('click', function(){
+    copyURLWithToast(location.origin + this.dataset.url);
+  });
+
+  var schemaSearch = window.SchemaSearch;
+  if (!schemaSearch) {
+    clearSearchState();
+    input.value = '';
+    input.disabled = true;
+    input.placeholder = 'Schema search unavailable';
+    setSearchStatus('Search unavailable', false);
+    if (window.console && console.warn) {
+      console.warn('schema-search.js failed to load; schema search disabled');
+    }
+    document.getElementById('expand-all').addEventListener('click', function(){
+      props.forEach(function(p){ p.setAttribute('open',''); });
+    });
+    document.getElementById('collapse-all').addEventListener('click', function(){
+      props.forEach(function(p){ p.removeAttribute('open'); });
+    });
+    document.addEventListener('keydown', function(e){
+      if (e.key !== 'Escape') {
+        return;
+      }
+      e.preventDefault();
+      var hadOpen = false;
+      visibleRows().forEach(function(row){
+        if (row.tagName === 'DETAILS' && row.hasAttribute('open')) {
+          hadOpen = true;
+          row.removeAttribute('open');
+        }
+      });
+      if (hadOpen) {
+        return;
+      }
+      if (document.activeElement && document.activeElement !== document.body) {
+        document.activeElement.blur();
+        return;
+      }
+      location.href = document.body.dataset.basePath + '/';
+    });
+    return;
+  }
+
+  var bestCompletionForPaths = schemaSearch.bestCompletionForPaths;
+  var completionCandidatesForPaths = schemaSearch.completionCandidatesForPaths;
+  var ghostPrefixForCompletion = schemaSearch.ghostPrefixForCompletion;
+  var ghostSuffixForCompletion = schemaSearch.ghostSuffixForCompletion;
+  var dotAdvanceForPathSearch = schemaSearch.dotAdvanceForPathSearch;
+  var isPathLikeQuery = schemaSearch.isPathLikeQuery;
+  var matchesPathQuery = schemaSearch.matchesPathQuery;
+  var splitPathSegments = schemaSearch.splitPathSegments;
+  var trimPathSearch = schemaSearch.trimPathSearch;
+
+  function addAncestorPaths(path, visiblePaths, openPaths) {
+    var current = path;
+    var directMatch = true;
+    while (current) {
+      visiblePaths[current] = true;
+      if (!directMatch) {
+        openPaths[current] = true;
+      }
+      var row = rowByPath[current];
+      if (!row || !row.dataset.parentPath) {
+        break;
+      }
+      current = row.dataset.parentPath;
+      directMatch = false;
+    }
+  }
+
+  function applySearch(rawQuery) {
+    updateSearchClear();
+    var trimmedQuery = rawQuery.trim();
+    var query = trimmedQuery.toLowerCase();
+    if (!query) {
+      clearSearchState();
+      writeHashSearchQuery('');
+      return;
+    }
+
+    var pathOnly = query.indexOf('.') === 0;
+    if (pathOnly) {
+      query = query.slice(1);
+    }
+    if (pathOnly && !query) {
+      clearSearchState();
+      writeHashSearchQuery('');
+      return;
+    }
+
+    markPathSearchLearned(rawQuery);
+
+    completionCandidates = completionCandidatesForPaths(rawQuery.trim(), currentSuggestions());
+    completionIndex = -1;
+
+    var directMatches = {};
+    var visiblePaths = {};
+    var openPaths = {};
+    rows.forEach(function(row){
+      var path = (row.dataset.path || '').toLowerCase();
+      var name = (row.dataset.name || '').toLowerCase();
+      var text = (row.dataset.text || '').toLowerCase();
+      var pathMatch = query.indexOf('.') !== -1
+        ? matchesPathQuery(path, trimmedQuery)
+        : path.indexOf(query) !== -1;
+      var matched = pathOnly
+        ? matchesPathQuery(path, trimmedQuery)
+        : pathMatch || name.indexOf(query) !== -1 || text.indexOf(query) !== -1;
+      if (!matched) {
+        return;
+      }
+      directMatches[row.dataset.path] = true;
+      addAncestorPaths(row.dataset.path, visiblePaths, openPaths);
+    });
+
+    var selectedRow = rows.find(function(row){ return !!directMatches[row.dataset.path]; });
+    if (selectedRow && selectedRow.tagName === 'DETAILS') {
+      openPaths[selectedRow.dataset.path] = true;
+    }
+
+    var matchCount = Object.keys(directMatches).length;
+    rows.forEach(function(row){
+      var path = row.dataset.path;
+      var visible = !!visiblePaths[path];
+      var open = !!openPaths[path];
+      row.style.display = visible ? '' : 'none';
+      row.classList.toggle('search-match', !!directMatches[path]);
+      row.classList.toggle('search-ancestor', visible && !directMatches[path]);
+      if (row.tagName === 'DETAILS') {
+        if (open) {
+          row.setAttribute('open', '');
+        } else {
+          row.removeAttribute('open');
+        }
+      }
+    });
+
+    noResults.style.display = matchCount ? 'none' : 'block';
+    noResults.textContent = noResults.dataset.noResultsMessage || 'No matches';
+    setSearchStatus(matchCount ? matchCount + ' matches' : 'No matches', matchCount > 0);
+    updateGhostSuggestion(rawQuery.trim());
+    writeHashSearchQuery(rawQuery.trim());
+  }
+
   document.getElementById('expand-all').addEventListener('click', function(){
+    if (input.value) {
+      visibleRows().forEach(function(row){
+        if (row.tagName === 'DETAILS') row.setAttribute('open', '');
+      });
+      return;
+    }
     props.forEach(function(p){ p.setAttribute('open',''); });
   });
   document.getElementById('collapse-all').addEventListener('click', function(){
+    if (input.value) {
+      applySearch(input.value);
+      return;
+    }
     props.forEach(function(p){ p.removeAttribute('open'); });
   });
-  var toast = document.getElementById('toast');
-  var toastTimer;
-  document.addEventListener('keydown', function(e){
-    if (e.key === 'Escape') {
+  input.addEventListener('input', function(){
+    applySearch(this.value);
+  });
+  searchClear.addEventListener('mousedown', function(e){
+    e.preventDefault();
+  });
+  searchClear.addEventListener('click', function(){
+    input.value = '';
+    applySearch('');
+    input.focus();
+  });
+  function caretAtInputEnd(){
+    return input.selectionStart === input.value.length && input.selectionEnd === input.value.length;
+  }
+  function cycleCompletionKey(e, delta){
+    if (document.activeElement !== input) {
+      return;
+    }
+    if (completionCandidates.length) {
       e.preventDefault();
-      if (document.activeElement && document.activeElement !== document.body) {
-        document.activeElement.blur();
+      if (completionIndex < 0) {
+        completionIndex = delta > 0 ? 0 : completionCandidates.length - 1;
+      } else {
+        completionIndex = (completionIndex + delta + completionCandidates.length) % completionCandidates.length;
       }
-      location.href = document.body.dataset.basePath + '/';
+      updateGhostSuggestion(input.value);
+    }
+  }
+  function acceptCompletionKey(e){
+    if (document.activeElement !== input || !caretAtInputEnd()) {
+      return;
+    }
+    var completion = selectedCompletion() || bestCompletionForQuery(input.value);
+    if (completion) {
+      e.preventDefault();
+      input.value = completion;
+      applySearch(completion);
+    }
+  }
+  function dotAdvanceKey(e){
+    if (document.activeElement !== input || e.ctrlKey || e.metaKey || e.altKey) {
+      return;
+    }
+    if (!isPathLikeQuery(input.value, currentSuggestions())) {
+      return;
+    }
+    if (caretAtInputEnd()) {
+      e.preventDefault();
+      var dotAdvance = dotAdvanceForPathSearch(input.value, currentSuggestions());
+      if (dotAdvance) {
+        input.value = dotAdvance;
+        applySearch(dotAdvance);
+      }
+    }
+  }
+  function focusSearchKey(e){
+    if (e.ctrlKey || e.metaKey || document.activeElement === input) {
+      return;
+    }
+    e.preventDefault();
+    input.focus();
+  }
+  function escapeKey(e){
+    e.preventDefault();
+    if (input.value) {
+      var trimmed = trimPathSearch(input.value);
+      if (trimmed !== input.value) {
+        input.value = trimmed;
+        applySearch(trimmed);
+      } else {
+        input.value = '';
+        applySearch('');
+        input.blur();
+      }
+      return;
+    }
+    var hadOpen = false;
+    visibleRows().forEach(function(row){
+      if (row.tagName === 'DETAILS' && row.hasAttribute('open')) {
+        hadOpen = true;
+        row.removeAttribute('open');
+      }
+    });
+    if (hadOpen) {
+      return;
+    }
+    if (document.activeElement && document.activeElement !== document.body) {
+      document.activeElement.blur();
+      return;
+    }
+    location.href = document.body.dataset.basePath + '/';
+  }
+  var searchKeyHandlers = {
+    ArrowDown: function(e){ cycleCompletionKey(e, 1); },
+    ArrowUp: function(e){ cycleCompletionKey(e, -1); },
+    Tab: acceptCompletionKey,
+    ArrowRight: acceptCompletionKey,
+    '.': dotAdvanceKey,
+    '/': focusSearchKey,
+    Escape: escapeKey,
+  };
+  document.addEventListener('keydown', function(e){
+    var handler = Object.prototype.hasOwnProperty.call(searchKeyHandlers, e.key) ? searchKeyHandlers[e.key] : null;
+    if (handler) {
+      handler(e);
     }
   });
-  document.getElementById('copy-url').addEventListener('click', function(){
-    var url = location.origin + this.dataset.url;
-    navigator.clipboard.writeText(url).then(function(){
-      clearTimeout(toastTimer);
-      toast.classList.add('show');
-      toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 1500);
-    });
-  });
+  (function(){
+    clearSearchState();
+    var query = readHashSearchQuery();
+    if (!query) return;
+    input.value = query;
+    applySearch(query);
+  })();
 })();
+function updateThemeToggle(){
+  var toggle = document.getElementById('theme-toggle');
+  if (!toggle) return;
+  var light = document.documentElement.classList.contains('light');
+  toggle.setAttribute('aria-pressed', light ? 'true' : 'false');
+  toggle.setAttribute('aria-label', 'Light mode');
+  toggle.setAttribute('title', 'Toggle light/dark mode');
+}
 function toggleTheme(){
   document.documentElement.classList.toggle('light');
   localStorage.setItem('theme', document.documentElement.classList.contains('light') ? 'light' : 'dark');
+  updateThemeToggle();
 }
+updateThemeToggle();
 </script>
 </body>
 </html>

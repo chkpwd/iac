@@ -20,7 +20,7 @@
     },
     "spec": {
       "additionalProperties": false,
-      "description": "ObjectStoreSpec represent the spec of a pool",
+      "description": "ObjectStoreSpec represents the spec of a CephObjectStore",
       "properties": {
         "allowUsersInNamespaces": {
           "description": "The list of allowed namespaces in addition to the object store namespace\nwhere ceph object store users may be created. Specify \"*\" to allow all\nnamespaces, otherwise list individual namespaces that are to be allowed.\nThis is useful for applications that need object store credentials\nto be created in their own namespace, where neither OBCs nor COSI\nis being used to create buckets. The default is empty.",
@@ -56,7 +56,7 @@
                   ]
                 },
                 "revocationInterval": {
-                  "description": "The number of seconds between token revocation checks.",
+                  "description": "NOT IMPLEMENTED: This setting has no effect.",
                   "nullable": true,
                   "type": [
                     "integer",
@@ -174,10 +174,68 @@
                   "minimum": 0,
                   "type": "integer"
                 },
+                "crushNumFailureDomains": {
+                  "description": "Number of failure domains to use for erasure coded chunk placement.\nWhen specified along with crushOSDsPerFailureDomain, a CRUSH MSR rule will be created\nthat distributes chunks across this many failure domains.",
+                  "format": "int32",
+                  "minimum": 1,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "crushOSDsPerFailureDomain": {
+                  "description": "Number of OSDs allowed per failure domain for erasure coded chunk placement.\nWhen specified along with crushNumFailureDomains, a CRUSH MSR rule will be created\nthat allows up to this many chunks on OSDs within each failure domain.",
+                  "format": "int32",
+                  "minimum": 1,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
                 "dataChunks": {
                   "description": "Number of data chunks per object in an erasure coded storage pool (required for erasure-coded pool type).\nThe number of chunks required to recover an object when any single OSD is lost is the same\nas dataChunks so be aware that the larger the number of data chunks, the higher the cost of recovery.",
                   "minimum": 0,
                   "type": "integer"
+                },
+                "stripeUnit": {
+                  "description": "Erasure code stripe size in bytes. Ceph default is 4096 bytes (4 KiB).\nValue must be a multiple of 4096 (4Ki).",
+                  "enum": [
+                    "4Ki",
+                    "16Ki",
+                    "64Ki",
+                    "256Ki",
+                    "1Mi"
+                  ],
+                  "oneOf": [
+                    {
+                      "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "x-kubernetes-int-or-string": true
+                },
+                "technique": {
+                  "description": "The erasure code technique. isa supports reed_sol_van and cauchy; jerasure supports the rest.\nIf absent, the technique of the cluster's default erasure code profile is used.\nCeph can't change the technique of an existing pool, so choose it when you create the pool.\nChanging it later leaves the pool as it is, and Rook reports an error until it's changed back.",
+                  "enum": [
+                    "reed_sol_van",
+                    "cauchy",
+                    "reed_sol_r6_op",
+                    "cauchy_orig",
+                    "cauchy_good",
+                    "liberation",
+                    "blaum_roth",
+                    "liber8tion"
+                  ],
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "required": [
@@ -187,6 +245,12 @@
               "type": [
                 "object",
                 "null"
+              ],
+              "x-kubernetes-validations": [
+                {
+                  "message": "crushNumFailureDomains and crushOSDsPerFailureDomain must be specified together",
+                  "rule": "has(self.crushNumFailureDomains) == has(self.crushOSDsPerFailureDomain)"
+                }
               ]
             },
             "failureDomain": {
@@ -247,7 +311,7 @@
                     "description": "SnapshotScheduleSpec represents the snapshot scheduling settings of a mirrored pool",
                     "properties": {
                       "interval": {
-                        "description": "Interval represent the periodicity of the snapshot.",
+                        "description": "Interval represents the periodicity of the snapshot.",
                         "type": [
                           "string",
                           "null"
@@ -402,7 +466,6 @@
               ]
             },
             "statusCheck": {
-              "additionalProperties": false,
               "description": "The mirroring statusCheck",
               "properties": {
                 "mirror": {
@@ -461,13 +524,13 @@
           "nullable": true,
           "properties": {
             "additionalVolumeMounts": {
-              "description": "AdditionalVolumeMounts allows additional volumes to be mounted to the RGW pod.\nThe root directory for each additional volume mount is `/var/rgw`.\nExample: for an additional mount at subPath `ldap`, mounted from a secret that has key\n`bindpass.secret`, the file would reside at `/var/rgw/ldap/bindpass.secret`.",
+              "description": "AdditionalVolumeMounts allows additional volumes to be mounted to the RGW pod.\nThe root directory for each additional volume mount is `/var/rgw`.\nExample: for an additional mount at subPath `ldap`, mounted from a secret that has key\n`bindpass.secret`, the file would reside at `/var/rgw/ldap/bindpass.secret`.\nAnyone who can edit this field can mount any host path, or any Secret in the namespace, into\nthe RGW pod.",
               "items": {
                 "additionalProperties": false,
                 "description": "AdditionalVolumeMount represents the source from where additional files in pod containers\nshould come from and what subdirectory they are made available in.",
                 "properties": {
                   "subPath": {
-                    "description": "SubPath defines the sub-path (subdirectory) of the directory root where the volumeSource will\nbe mounted. All files/keys in the volume source's volume will be mounted to the subdirectory.\nThis is not the same as the Kubernetes `subPath` volume mount option.\nEach subPath definition must be unique and must not contain ':'.",
+                    "description": "SubPath defines the sub-path (subdirectory) of the directory root where the volumeSource will\nbe mounted. All files/keys in the volume source's volume will be mounted to the subdirectory.\nThis is not the same as the Kubernetes `subPath` volume mount option.\nEach subPath definition must be unique and must not contain ':'. A subPath with a '..' path\nelement is rejected.",
                     "minLength": 1,
                     "pattern": "^[^:]+$",
                     "type": "string"
@@ -480,6 +543,13 @@
                         "properties": {
                           "defaultMode": {
                             "format": "int32",
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "defaultUser": {
+                            "format": "int64",
                             "type": [
                               "integer",
                               "null"
@@ -501,6 +571,13 @@
                                 },
                                 "path": {
                                   "type": "string"
+                                },
+                                "user": {
+                                  "format": "int64",
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
                                 }
                               },
                               "required": [
@@ -544,16 +621,26 @@
                               "null"
                             ]
                           },
+                          "mode": {
+                            "format": "int32",
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
                           "sizeLimit": {
-                            "anyOf": [
+                            "oneOf": [
+                              {
+                                "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                "type": "string"
+                              },
                               {
                                 "type": "integer"
                               },
                               {
-                                "type": "string"
+                                "type": "null"
                               }
                             ],
-                            "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                             "x-kubernetes-int-or-string": true
                           }
                         },
@@ -609,6 +696,13 @@
                         "properties": {
                           "defaultMode": {
                             "format": "int32",
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "defaultUser": {
+                            "format": "int64",
                             "type": [
                               "integer",
                               "null"
@@ -693,6 +787,13 @@
                                         "string",
                                         "null"
                                       ]
+                                    },
+                                    "user": {
+                                      "format": "int64",
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -722,6 +823,13 @@
                                           },
                                           "path": {
                                             "type": "string"
+                                          },
+                                          "user": {
+                                            "format": "int64",
+                                            "type": [
+                                              "integer",
+                                              "null"
+                                            ]
                                           }
                                         },
                                         "required": [
@@ -805,15 +913,18 @@
                                                 ]
                                               },
                                               "divisor": {
-                                                "anyOf": [
+                                                "oneOf": [
+                                                  {
+                                                    "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                                    "type": "string"
+                                                  },
                                                   {
                                                     "type": "integer"
                                                   },
                                                   {
-                                                    "type": "string"
+                                                    "type": "null"
                                                   }
                                                 ],
-                                                "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                                                 "x-kubernetes-int-or-string": true
                                               },
                                               "resource": {
@@ -828,6 +939,13 @@
                                               "null"
                                             ],
                                             "x-kubernetes-map-type": "atomic"
+                                          },
+                                          "user": {
+                                            "format": "int64",
+                                            "type": [
+                                              "integer",
+                                              "null"
+                                            ]
                                           }
                                         },
                                         "required": [
@@ -881,6 +999,13 @@
                                     "signerName": {
                                       "type": "string"
                                     },
+                                    "user": {
+                                      "format": "int64",
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
+                                    },
                                     "userAnnotations": {
                                       "additionalProperties": {
                                         "type": "string"
@@ -919,6 +1044,13 @@
                                           },
                                           "path": {
                                             "type": "string"
+                                          },
+                                          "user": {
+                                            "format": "int64",
+                                            "type": [
+                                              "integer",
+                                              "null"
+                                            ]
                                           }
                                         },
                                         "required": [
@@ -971,6 +1103,13 @@
                                     },
                                     "path": {
                                       "type": "string"
+                                    },
+                                    "user": {
+                                      "format": "int64",
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -1006,6 +1145,13 @@
                               "null"
                             ]
                           },
+                          "defaultUser": {
+                            "format": "int64",
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
                           "items": {
                             "items": {
                               "additionalProperties": false,
@@ -1022,6 +1168,13 @@
                                 },
                                 "path": {
                                   "type": "string"
+                                },
+                                "user": {
+                                  "format": "int64",
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
                                 }
                               },
                               "required": [
@@ -1208,15 +1361,15 @@
                     },
                     "limits": {
                       "additionalProperties": {
-                        "anyOf": [
+                        "oneOf": [
                           {
-                            "type": "integer"
+                            "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            "type": "string"
                           },
                           {
-                            "type": "string"
+                            "type": "integer"
                           }
                         ],
-                        "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                         "x-kubernetes-int-or-string": true
                       },
                       "description": "Limits describes the maximum amount of compute resources allowed.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -1227,15 +1380,15 @@
                     },
                     "requests": {
                       "additionalProperties": {
-                        "anyOf": [
+                        "oneOf": [
                           {
-                            "type": "integer"
+                            "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            "type": "string"
                           },
                           {
-                            "type": "string"
+                            "type": "integer"
                           }
                         ],
-                        "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                         "x-kubernetes-int-or-string": true
                       },
                       "description": "Requests describes the minimum amount of compute resources required.\nIf Requests is omitted for a container, it defaults to Limits if that is explicitly specified,\notherwise to an implementation-defined value. Requests cannot exceed Limits.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -1257,7 +1410,6 @@
               ]
             },
             "placement": {
-              "additionalProperties": false,
               "nullable": true,
               "properties": {
                 "nodeAffinity": {
@@ -2307,7 +2459,6 @@
               ]
             },
             "resources": {
-              "additionalProperties": false,
               "description": "The resource requirements for the rgw pods",
               "nullable": true,
               "properties": {
@@ -2345,15 +2496,15 @@
                 },
                 "limits": {
                   "additionalProperties": {
-                    "anyOf": [
+                    "oneOf": [
                       {
-                        "type": "integer"
+                        "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        "type": "string"
                       },
                       {
-                        "type": "string"
+                        "type": "integer"
                       }
                     ],
-                    "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                     "x-kubernetes-int-or-string": true
                   },
                   "description": "Limits describes the maximum amount of compute resources allowed.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -2364,15 +2515,15 @@
                 },
                 "requests": {
                   "additionalProperties": {
-                    "anyOf": [
+                    "oneOf": [
                       {
-                        "type": "integer"
+                        "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        "type": "string"
                       },
                       {
-                        "type": "string"
+                        "type": "integer"
                       }
                     ],
-                    "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                     "x-kubernetes-int-or-string": true
                   },
                   "description": "Requests describes the minimum amount of compute resources required.\nIf Requests is omitted for a container, it defaults to Limits if that is explicitly specified,\notherwise to an implementation-defined value. Requests cannot exceed Limits.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -2483,6 +2634,18 @@
                     "object",
                     "null"
                   ]
+                },
+                "trafficDistribution": {
+                  "description": "The trafficDistribution to set on each rgw service.",
+                  "enum": [
+                    "PreferClose",
+                    "PreferSameZone",
+                    "PreferSameNode"
+                  ],
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "type": [
@@ -2510,7 +2673,6 @@
           "nullable": true,
           "properties": {
             "readinessProbe": {
-              "additionalProperties": false,
               "description": "ProbeSpec is a wrapper around Probe so it can be enabled or disabled for a Ceph daemon",
               "properties": {
                 "disabled": {
@@ -2522,7 +2684,7 @@
                 },
                 "probe": {
                   "additionalProperties": false,
-                  "description": "Probe describes a health check to be performed against a container to determine whether it is\nalive or ready to receive traffic.",
+                  "description": "Probe overrides the timing and thresholds of the probe Rook configures for the daemon. Only\ninitialDelaySeconds, periodSeconds, timeoutSeconds, successThreshold, failureThreshold and\nterminationGracePeriodSeconds are used, subject to Kubernetes' rules for each probe type. The\ncheck itself is always the one Rook generates for the daemon, and any exec, httpGet, tcpSocket\nor grpc handler set here is ignored. If Rook has no check to run for this probe, these\nsettings are ignored.",
                   "properties": {
                     "exec": {
                       "additionalProperties": false,
@@ -2557,6 +2719,13 @@
                       "additionalProperties": false,
                       "description": "GRPC specifies a GRPC HealthCheckRequest.",
                       "properties": {
+                        "mode": {
+                          "description": "mode specifies the connection mode for the gRPC health probe.\nSet to \"TLS\" to use TLS without certificate verification.\nSet to \"Plaintext\" to use a plaintext (insecure) connection explicitly.\nIf not specified, the probe uses a plaintext (insecure) connection.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "port": {
                           "description": "Port number of the gRPC service. Number must be in the range 1 to 65535.",
                           "format": "int32",
@@ -2625,16 +2794,23 @@
                           ]
                         },
                         "port": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
+                          "description": "Name or number of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
+                          "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             }
                           ],
-                          "description": "Name or number of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
                           "x-kubernetes-int-or-string": true
+                        },
+                        "protocol": {
+                          "description": "Protocol selects the wire protocol for the probe connection.\nNil defaults to HTTP/1.1.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "scheme": {
                           "description": "Scheme to use for connecting to the host.\nDefaults to HTTP.",
@@ -2688,15 +2864,15 @@
                           ]
                         },
                         "port": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
+                          "description": "Number or name of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
+                          "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             }
                           ],
-                          "description": "Number or name of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
                           "x-kubernetes-int-or-string": true
                         }
                       },
@@ -2749,7 +2925,7 @@
                 },
                 "probe": {
                   "additionalProperties": false,
-                  "description": "Probe describes a health check to be performed against a container to determine whether it is\nalive or ready to receive traffic.",
+                  "description": "Probe overrides the timing and thresholds of the probe Rook configures for the daemon. Only\ninitialDelaySeconds, periodSeconds, timeoutSeconds, successThreshold, failureThreshold and\nterminationGracePeriodSeconds are used, subject to Kubernetes' rules for each probe type. The\ncheck itself is always the one Rook generates for the daemon, and any exec, httpGet, tcpSocket\nor grpc handler set here is ignored. If Rook has no check to run for this probe, these\nsettings are ignored.",
                   "properties": {
                     "exec": {
                       "additionalProperties": false,
@@ -2784,6 +2960,13 @@
                       "additionalProperties": false,
                       "description": "GRPC specifies a GRPC HealthCheckRequest.",
                       "properties": {
+                        "mode": {
+                          "description": "mode specifies the connection mode for the gRPC health probe.\nSet to \"TLS\" to use TLS without certificate verification.\nSet to \"Plaintext\" to use a plaintext (insecure) connection explicitly.\nIf not specified, the probe uses a plaintext (insecure) connection.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "port": {
                           "description": "Port number of the gRPC service. Number must be in the range 1 to 65535.",
                           "format": "int32",
@@ -2852,16 +3035,23 @@
                           ]
                         },
                         "port": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
+                          "description": "Name or number of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
+                          "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             }
                           ],
-                          "description": "Name or number of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
                           "x-kubernetes-int-or-string": true
+                        },
+                        "protocol": {
+                          "description": "Protocol selects the wire protocol for the probe connection.\nNil defaults to HTTP/1.1.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "scheme": {
                           "description": "Scheme to use for connecting to the host.\nDefaults to HTTP.",
@@ -2915,15 +3105,15 @@
                           ]
                         },
                         "port": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
+                          "description": "Number or name of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
+                          "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             }
                           ],
-                          "description": "Number or name of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
                           "x-kubernetes-int-or-string": true
                         }
                       },
@@ -3099,10 +3289,68 @@
                   "minimum": 0,
                   "type": "integer"
                 },
+                "crushNumFailureDomains": {
+                  "description": "Number of failure domains to use for erasure coded chunk placement.\nWhen specified along with crushOSDsPerFailureDomain, a CRUSH MSR rule will be created\nthat distributes chunks across this many failure domains.",
+                  "format": "int32",
+                  "minimum": 1,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "crushOSDsPerFailureDomain": {
+                  "description": "Number of OSDs allowed per failure domain for erasure coded chunk placement.\nWhen specified along with crushNumFailureDomains, a CRUSH MSR rule will be created\nthat allows up to this many chunks on OSDs within each failure domain.",
+                  "format": "int32",
+                  "minimum": 1,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
                 "dataChunks": {
                   "description": "Number of data chunks per object in an erasure coded storage pool (required for erasure-coded pool type).\nThe number of chunks required to recover an object when any single OSD is lost is the same\nas dataChunks so be aware that the larger the number of data chunks, the higher the cost of recovery.",
                   "minimum": 0,
                   "type": "integer"
+                },
+                "stripeUnit": {
+                  "description": "Erasure code stripe size in bytes. Ceph default is 4096 bytes (4 KiB).\nValue must be a multiple of 4096 (4Ki).",
+                  "enum": [
+                    "4Ki",
+                    "16Ki",
+                    "64Ki",
+                    "256Ki",
+                    "1Mi"
+                  ],
+                  "oneOf": [
+                    {
+                      "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "x-kubernetes-int-or-string": true
+                },
+                "technique": {
+                  "description": "The erasure code technique. isa supports reed_sol_van and cauchy; jerasure supports the rest.\nIf absent, the technique of the cluster's default erasure code profile is used.\nCeph can't change the technique of an existing pool, so choose it when you create the pool.\nChanging it later leaves the pool as it is, and Rook reports an error until it's changed back.",
+                  "enum": [
+                    "reed_sol_van",
+                    "cauchy",
+                    "reed_sol_r6_op",
+                    "cauchy_orig",
+                    "cauchy_good",
+                    "liberation",
+                    "blaum_roth",
+                    "liber8tion"
+                  ],
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "required": [
@@ -3112,6 +3360,12 @@
               "type": [
                 "object",
                 "null"
+              ],
+              "x-kubernetes-validations": [
+                {
+                  "message": "crushNumFailureDomains and crushOSDsPerFailureDomain must be specified together",
+                  "rule": "has(self.crushNumFailureDomains) == has(self.crushOSDsPerFailureDomain)"
+                }
               ]
             },
             "failureDomain": {
@@ -3172,7 +3426,7 @@
                     "description": "SnapshotScheduleSpec represents the snapshot scheduling settings of a mirrored pool",
                     "properties": {
                       "interval": {
-                        "description": "Interval represent the periodicity of the snapshot.",
+                        "description": "Interval represents the periodicity of the snapshot.",
                         "type": [
                           "string",
                           "null"
@@ -3327,7 +3581,6 @@
               ]
             },
             "statusCheck": {
-              "additionalProperties": false,
               "description": "The mirroring statusCheck",
               "properties": {
                 "mirror": {
@@ -3478,6 +3731,30 @@
           "description": "Security represents security settings",
           "nullable": true,
           "properties": {
+            "cipherSuites": {
+              "description": "CipherSuites specifies the cipher suites used during the TLS handshake for TLS v1.3.\nEach value must be a valid OpenSSL cipher suite name.\nSee https://docs.openssl.org/master/man1/openssl-ciphers/",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 1000,
+              "minItems": 0,
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "ciphers": {
+              "description": "Ciphers specifies the cipher suites used during the TLS handshake for TLS v1.2 and below.\nEach value must be a valid OpenSSL cipher suite name.\nSee https://docs.openssl.org/master/man1/openssl-ciphers/",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 1000,
+              "minItems": 0,
+              "type": [
+                "array",
+                "null"
+              ]
+            },
             "keyRotation": {
               "additionalProperties": false,
               "description": "KeyRotation defines options for Key Rotation.",
@@ -3561,6 +3838,82 @@
               },
               "type": [
                 "object",
+                "null"
+              ]
+            },
+            "sslOptions": {
+              "additionalProperties": false,
+              "description": "SslOptions sets the SSL context options for the Ceph RGW beast frontend.\nSee https://docs.ceph.com/en/latest/radosgw/frontends/#options",
+              "properties": {
+                "defaultWorkarounds": {
+                  "description": "defaultWorkarounds implements various bug workaround when true, or disables it when false. Default disabled.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "noCompression": {
+                  "description": "noCompression disables compression when true, or disables it when false. Default disabled.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "singleDiffieHellmanUse": {
+                  "description": "SingleDiffieHellmanUse always creates a new key when using tmp_dh parameters when true, or disables it when false. Default disabled.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "sslv2": {
+                  "description": "sslv2 enables SSL v2 when true, or disables it when false. Default disabled.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "sslv3": {
+                  "description": "sslv3 enables SSL v3 when true, or disables it when false. Default disabled.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "tlsv1_0": {
+                  "description": "tlsv1_0 enables TLS v1.0 when true, or disables it when false. Default disabled.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "tlsv1_1": {
+                  "description": "tlsv1_1 enables TLS v1.1 when true, or disables it when false. Default disabled.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "tlsv1_2": {
+                  "description": "tlsv1_2 enables TLS v1.2 when true, or disables it when false. Default enabled.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "tlsGroups": {
+              "description": "TlsGroups specifies one or more TLS Group strings separated by colons.\nMultiple suites are supported with ':' colon-separated.\nThe pseudo group name DEFAULT can be used to select the OpenSSL built-in default list of groups.\nOther valid group names will depend on OpenSSL version\nSee https://docs.openssl.org/master/man3/SSL_CTX_set1_curves/#description",
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
                 "null"
               ]
             }
@@ -3647,7 +4000,7 @@
                           "type": "string"
                         },
                         "name": {
-                          "description": "Name is the StorageClass name. Ceph allows arbitrary name for StorageClasses,\nhowever most clients/libs insist on AWS names so it is recommended to use\none of the valid x-amz-storage-class values for better compatibility:\nREDUCED_REDUNDANCY | STANDARD_IA | ONEZONE_IA | INTELLIGENT_TIERING | GLACIER | DEEP_ARCHIVE | OUTPOSTS | GLACIER_IR | SNOW | EXPRESS_ONEZONE\nSee AWS docs: https://aws.amazon.com/de/s3/storage-classes/",
+                          "description": "Name is the StorageClass name. Ceph allows arbitrary name for StorageClasses,\nhowever most clients/libs insist on AWS names so it is recommended to use\none of the valid x-amz-storage-class values for better compatibility:\nREDUCED_REDUNDANCY | STANDARD_IA | ONEZONE_IA | INTELLIGENT_TIERING | GLACIER | DEEP_ARCHIVE | OUTPOSTS | GLACIER_IR | SNOW | EXPRESS_ONEZONE | FSX_OPENZFS | FSX_ONTAP | AWS_BACKUP_WARM | AWS_BACKUP_LOW_COST_WARM\nSee AWS docs: https://aws.amazon.com/de/s3/storage-classes/",
                           "minLength": 1,
                           "pattern": "^[a-zA-Z0-9._/-]+$",
                           "type": "string"
@@ -3659,7 +4012,7 @@
                       ],
                       "type": "object"
                     },
-                    "maxItems": 10,
+                    "maxItems": 32,
                     "type": [
                       "array",
                       "null"
@@ -3679,7 +4032,7 @@
               ]
             },
             "preserveRadosNamespaceDataOnDelete": {
-              "description": "Whether the RADOS namespaces should be preserved on deletion of the object store",
+              "description": "NOT IMPLEMENTED: This setting has no effect. See https://github.com/rook/rook/issues/13921.",
               "type": [
                 "boolean",
                 "null"
@@ -3719,7 +4072,6 @@
       ]
     },
     "status": {
-      "additionalProperties": false,
       "description": "ObjectStoreStatus represents the status of a Ceph Object Store resource",
       "properties": {
         "cephx": {
@@ -3741,6 +4093,15 @@
                   "format": "int32",
                   "type": [
                     "integer",
+                    "null"
+                  ]
+                },
+                "keyType": {
+                  "description": "KeyType identifies the CephX key type for the current generation's keys, if known.\nIf unknown, the value will be empty.",
+                  "maxLength": 7,
+                  "minLength": 3,
+                  "type": [
+                    "string",
                     "null"
                   ]
                 }
@@ -3795,7 +4156,7 @@
                 ]
               },
               "type": {
-                "description": "ConditionType represent a resource's status",
+                "description": "ConditionType represents a resource's status",
                 "type": [
                   "string",
                   "null"
@@ -3849,6 +4210,8 @@
           ]
         },
         "message": {
+          "maxLength": 500,
+          "minLength": 1,
           "type": [
             "string",
             "null"
@@ -3863,7 +4226,7 @@
           ]
         },
         "phase": {
-          "description": "ConditionType represent a resource's status",
+          "description": "ConditionType represents a resource's status",
           "type": [
             "string",
             "null"

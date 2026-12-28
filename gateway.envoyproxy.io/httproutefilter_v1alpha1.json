@@ -25,6 +25,16 @@
       "additionalProperties": false,
       "description": "Spec defines the desired state of HTTPRouteFilter.",
       "properties": {
+        "backendPriority": {
+          "description": "BackendPriority sets the Envoy locality priority of the endpoints belonging to the\nbackendRef this filter is attached to, enabling priority-based failover between the\nbackendRefs of a single route rule. 0 is the highest priority.\n\nEnvoy sends traffic to the lowest priority value that has enough healthy endpoints,\nand only spills over to the next value as that health degrades. It is highly\nrecommended to configure active or passive health checks so that failover can be\ndetected when the higher priority backends become unhealthy.\n\nThis overrides the priority derived from the referenced Backend's fallback field.\nFor additional details, see\nhttps://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/priority\n\nThis filter is only valid when referenced from a backendRef's filters. Referencing it\nfrom a route rule's filters is rejected: a rule-level filter applies uniformly to every\nbackendRef of the rule, and a uniform priority carries no failover meaning.",
+          "format": "int32",
+          "maximum": 128,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "credentialInjection": {
           "additionalProperties": false,
           "description": "HTTPCredentialInjectionFilter defines the configuration to inject credentials into the request.\nThis is useful when the backend service requires credentials in the request, and the original\nrequest does not contain them. The filter can inject credentials into the request before forwarding\nit to the backend service.",
@@ -111,7 +121,7 @@
         },
         "directResponse": {
           "additionalProperties": false,
-          "description": "HTTPDirectResponseFilter defines the configuration to return a fixed response.",
+          "description": "DirectResponse returns a fixed response for matching requests.\n\nWhen this filter is referenced from a GRPCRoute, only a non-2xx status code\nis supported. gRPC signals success with a grpc-status trailer and a response\nmessage, which a direct response cannot produce, so a 2xx status code (which\nmaps to the gRPC OK status) yields an invalid response for gRPC clients. Use a\nnon-2xx status code to deny or block gRPC requests (e.g. 403 maps to\nPERMISSION_DENIED, 404 to UNIMPLEMENTED, 429/503 to UNAVAILABLE).",
           "properties": {
             "body": {
               "additionalProperties": false,
@@ -308,13 +318,129 @@
               ]
             },
             "statusCode": {
-              "description": "Status Code of the HTTP response\nIf unset, defaults to 200.",
+              "description": "Status Code of the HTTP response\nIf unset, defaults to 200.\nNote: when this filter is referenced from a GRPCRoute, a 2xx status code\n(including the default 200) is rejected; a non-2xx status code must be set.",
               "type": [
                 "integer",
                 "null"
               ]
             }
           },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "grpcJSONTranscoder": {
+          "additionalProperties": false,
+          "description": "GRPCJSONTranscoder converts a JSON/HTTP request to a gRPC request, and the gRPC\nresponse back to JSON.\n\nIt can only be used in the rule filters of an HTTPRoute. It is not supported in a\nGRPCRoute or in the filters of a backendRef.",
+          "properties": {
+            "convertGRPCStatus": {
+              "description": "ConvertGRPCStatus converts the gRPC status of an error response to the HTTP\nstatus code and a JSON body.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "ignoreUnknownQueryParameters": {
+              "description": "IgnoreUnknownQueryParameters ignores the query parameters that can't be mapped to\na field of the gRPC request.\n\nIf false, a request with such a parameter is not transcoded and is sent to the\nbackend as is.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "printOptions": {
+              "additionalProperties": false,
+              "description": "PrintOptions defines how the gRPC response is printed as JSON.",
+              "properties": {
+                "addWhitespace": {
+                  "description": "AddWhitespace adds spaces, line breaks and indentation to the JSON output.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "alwaysPrintPrimitiveFields": {
+                  "description": "AlwaysPrintPrimitiveFields prints the primitive fields even when they have\ndefault values.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "preserveProtoFieldNames": {
+                  "description": "PreserveProtoFieldNames uses the field names in the proto file instead of\nlowerCamelCase names.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "protoDescriptor": {
+              "additionalProperties": false,
+              "description": "ProtoDescriptor defines where to find the protobuf descriptor set of the gRPC services.",
+              "properties": {
+                "valueRef": {
+                  "additionalProperties": false,
+                  "description": "ValueRef references a ConfigMap in the same namespace that holds the descriptor set.\n\nThe descriptor set is read from the `proto-descriptor` key, either in `binaryData`\nor in `data`, where it can be base64-encoded. If the ConfigMap has no `data` and only\none `binaryData` entry, that entry is used.\n\nThe descriptor set must include all the imported files. It can be generated with\n`protoc --include_imports --descriptor_set_out=...`.",
+                  "properties": {
+                    "group": {
+                      "description": "Group is the group of the referent. For example, \"gateway.networking.k8s.io\".\nWhen unspecified or empty string, core API group is inferred.",
+                      "maxLength": 253,
+                      "pattern": "^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$",
+                      "type": "string"
+                    },
+                    "kind": {
+                      "description": "Kind is kind of the referent. For example \"HTTPRoute\" or \"Service\".",
+                      "maxLength": 63,
+                      "minLength": 1,
+                      "pattern": "^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$",
+                      "type": "string"
+                    },
+                    "name": {
+                      "description": "Name is the name of the referent.",
+                      "maxLength": 253,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "group",
+                    "kind",
+                    "name"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "valueRef"
+              ],
+              "type": "object",
+              "x-kubernetes-validations": [
+                {
+                  "message": "valueRef must refer to a core ConfigMap",
+                  "rule": "size(self.valueRef.group) == 0 \u0026\u0026 self.valueRef.kind == 'ConfigMap'"
+                }
+              ]
+            },
+            "services": {
+              "description": "Services defines the gRPC services to transcode.\n\nIf not specified, all the services defined in the descriptor are transcoded,\nexcept the ones that come from imported files.",
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ],
+              "x-kubernetes-list-type": "set"
+            }
+          },
+          "required": [
+            "protoDescriptor"
+          ],
           "type": [
             "object",
             "null"
@@ -380,6 +506,57 @@
             "null"
           ]
         },
+        "requestMirror": {
+          "additionalProperties": false,
+          "description": "RequestMirror defines configuration for request mirroring modifiers.\nThis configuration works together with the Gateway API RequestMirror filter\non the attached HTTPRoute rule.",
+          "properties": {
+            "hostname": {
+              "additionalProperties": false,
+              "description": "Hostname defines the configuration to rewrite the Host header for mirrored requests.",
+              "properties": {
+                "literal": {
+                  "description": "Literal specifies a fixed hostname to rewrite the Host header to.\nRequired when Type is \"Literal\". Must be empty when Type is \"Backend\".\nNote: gwapiv1.PreciseHostname already carries MinLength=1, MaxLength=253,\nand RFC 1123 pattern validation, which automatically flow into the generated CRD.",
+                  "maxLength": 253,
+                  "minLength": 1,
+                  "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "type": {
+                  "description": "Type defines the type of hostname rewrite.",
+                  "enum": [
+                    "Backend",
+                    "Literal"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "type": [
+                "object",
+                "null"
+              ],
+              "x-kubernetes-validations": [
+                {
+                  "message": "literal must be nil if the type is not Literal",
+                  "rule": "!(has(self.literal) \u0026\u0026 self.type != 'Literal')"
+                },
+                {
+                  "message": "literal must be specified for Literal type",
+                  "rule": "!(!has(self.literal) \u0026\u0026 self.type == 'Literal')"
+                }
+              ]
+            }
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
         "urlRewrite": {
           "additionalProperties": false,
           "description": "HTTPURLRewriteFilter define rewrites of HTTP URL components such as path and host",
@@ -402,11 +579,37 @@
                     "null"
                   ]
                 },
+                "pathRegex": {
+                  "additionalProperties": false,
+                  "description": "PathRegex defines a regex match and substitution applied to the request path to compute\nthe rewritten Host header.\nFor example, with:\npathRegex:\n  pattern: \"^/tenant/([a-z0-9-]+)/.*\"\n  substitution: \"\\\\1.example.internal\"\na request to \"http://foo.bar.com/tenant/tenant1/api/v1\" has its upstream Host header rewritten\nto \"tenant1.example.internal\" (the request path \"/tenant/tenant1/api/v1\" is preserved).",
+                  "properties": {
+                    "pattern": {
+                      "description": "Pattern matches a regular expression against the value of the HTTP Path. The regex string must\nadhere to the syntax documented in https://github.com/google/re2/wiki/Syntax.",
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "substitution": {
+                      "description": "Substitution is an expression that replaces the matched portion. The expression may include numbered\ncapture groups that adhere to syntax documented in https://github.com/google/re2/wiki/Syntax.\n\nThe resulting value is used as the upstream Host header and should be constrained to a valid\nDNS hostname by using explicit regex capture groups in Pattern.\n\nThe NUL, CR, and LF characters are not allowed: they are invalid in an HTTP header value and are\nrejected by the Envoy proto (well_known_regex HTTP_HEADER_VALUE), which would otherwise cause the\ngenerated configuration to be rejected by the data plane.",
+                      "minLength": 1,
+                      "pattern": "^[^\\r\\n\\x00]*$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "pattern",
+                    "substitution"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
                 "type": {
                   "description": "HTTPPathModifierType defines the type of Hostname rewrite.",
                   "enum": [
                     "Header",
-                    "Backend"
+                    "Backend",
+                    "PathRegex"
                   ],
                   "type": "string"
                 }
@@ -426,6 +629,14 @@
                 {
                   "message": "header must be specified for Header type",
                   "rule": "!(!has(self.header) \u0026\u0026 self.type == 'Header')"
+                },
+                {
+                  "message": "pathRegex must be nil if the type is not PathRegex",
+                  "rule": "!(has(self.pathRegex) \u0026\u0026 self.type != 'PathRegex')"
+                },
+                {
+                  "message": "pathRegex must be specified for PathRegex type",
+                  "rule": "!(!has(self.pathRegex) \u0026\u0026 self.type == 'PathRegex')"
                 }
               ]
             },

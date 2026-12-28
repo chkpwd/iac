@@ -3,40 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ciliumendpoint v2 — cilium.io</title>
+<title>CiliumEndpoint v2 — cilium.io</title>
 <link rel="icon" type="image/svg+xml" href="/iac/favicon.svg">
 <style>
   :root {
     --bg: #09090b;
     --bg-surface: rgba(24, 24, 27, 0.6);
     --bg-hover: rgba(24, 24, 27, 0.8);
+    --surface-background: linear-gradient(var(--bg-surface), var(--bg-surface)), var(--bg);
+    --surface-hover-background: linear-gradient(var(--bg-hover), var(--bg-hover)), var(--bg);
+    --surface-accent-background: linear-gradient(var(--accent-dim), var(--accent-dim)), var(--bg);
     --fg: #fafafa;
-    --fg-muted: #a1a1aa;
+    --fg-muted: #b0b3bc;
     --accent: #6bc1fe;
     --accent-dim: rgba(107, 193, 254, 0.15);
     --border: rgba(255, 255, 255, 0.1);
     --border-active: #6bc1fe;
     --stat-fg: #fafafa;
-    --required-bg: rgba(251, 191, 36, 0.15);
-    --required-fg: #fbbf24;
-    --stripes-dark: repeating-linear-gradient(100deg, #000 0%, #000 7%, transparent 10%, transparent 12%, #000 16%);
-    --rainbow: repeating-linear-gradient(100deg, #fff 10%, #fff 16%, #fff 22%, #fff 30%);
+    --required-bg: rgba(251, 191, 36, 0.25);
+    --required-fg: #f59e0b;
   }
   .light {
     --bg: #f5f7fa;
     --bg-surface: #ffffff;
     --bg-hover: #edf0f4;
     --fg: #18181b;
-    --fg-muted: #6b7785;
+    --fg-muted: #374151;
     --accent: #2563b0;
     --accent-dim: rgba(37, 99, 176, 0.08);
     --border: #d8dde4;
     --border-active: #2563b0;
     --stat-fg: #18181b;
-    --required-bg: rgba(217, 119, 6, 0.1);
-    --required-fg: #b45309;
-    --stripes-dark: none;
-    --rainbow: none;
+    --required-bg: rgba(217, 119, 6, 0.15);
+    --required-fg: #92400e;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -72,84 +71,190 @@
     mask-image: linear-gradient(to bottom, black 0%, rgba(0,0,0,0.35) 45%, transparent 80%);
     -webkit-mask-image: linear-gradient(to bottom, black 0%, rgba(0,0,0,0.35) 45%, transparent 80%);
   }
-  .flare {
-    position: fixed; top: 0; right: 0;
-    width: 100vw; height: 450px; z-index: -1;
-    pointer-events: none;
-    background-image: var(--stripes-dark), var(--rainbow);
-    background-size: 300% 200%;
-    background-position: 50% 50%;
-    filter: opacity(50%) saturate(200%);
-    opacity: 0.25;
-    mask-image: radial-gradient(ellipse at 100% 0%, black 40%, transparent 70%);
-    -webkit-mask-image: radial-gradient(ellipse at 100% 0%, black 40%, transparent 70%);
+  .light body::before { display: none; }
+  .skip-nav {
+    position: absolute; left: -999px; top: auto; width: 1px; height: 1px;
+    overflow: hidden; z-index: 100;
   }
-  .flare::after {
-    content: '';
-    position: absolute; inset: 0;
-    background-image: var(--stripes-dark), var(--rainbow);
-    background-size: 200% 100%;
-    background-attachment: fixed;
-    mix-blend-mode: difference;
+  .skip-nav:focus, .skip-nav:active {
+    left: auto; width: auto; height: auto; padding: 0.5rem 1rem;
+    background: var(--accent); color: #09090b;
+    border-radius: 6px; font-weight: 600; text-decoration: none;
+    margin: 0.5rem; outline: 2px solid var(--accent);
   }
-  .light body::before, .light .flare { display: none; }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0;
+    margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0);
+    white-space: nowrap; border: 0;
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+    }
+  }
   .theme-toggle {
     background: none; border: 1px solid var(--border); border-radius: 6px;
-    color: var(--fg-muted); cursor: pointer; padding: 0.35rem 0.6rem; font-size: 0.85rem;
+    color: var(--fg-muted); cursor: pointer; padding: 0.35rem 0.6rem; font-size: 0.9rem;
     transition: border-color 0.2s, color 0.2s;
   }
   .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
   .copied-toast {
     position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
     background: var(--accent); color: #09090b; padding: 0.4rem 1rem;
-    border-radius: 6px; font-size: 0.8rem; font-weight: 600;
+    border-radius: 6px; font-size: 0.875rem; font-weight: 600;
     opacity: 0; transition: opacity 0.2s;
     pointer-events: none; z-index: 10;
   }
   .copied-toast.show { opacity: 1; }
+  .back-to-top {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    background: var(--bg-surface); color: var(--fg-muted);
+    border: 1px solid var(--border); border-radius: 50%;
+    width: 2.5rem; height: 2.5rem; font-size: 1.1rem;
+    cursor: pointer; display: none; align-items: center; justify-content: center;
+    transition: color 0.2s, border-color 0.2s;
+    z-index: 10;
+  }
+  .back-to-top:hover { color: var(--accent); border-color: var(--accent); }
+  .back-to-top.visible { display: flex; }
   footer {
     margin-top: 3rem; padding-top: 1.5rem;
     border-top: 1px solid var(--border);
-    text-align: center; font-size: 0.8rem; color: var(--fg-muted);
+    text-align: center; font-size: 0.875rem; color: var(--fg-muted);
   }
   footer a { color: var(--accent); text-decoration: none; }
   footer a:hover { text-decoration: underline; }
+
+  .search-box {
+    width: 100%; padding: 0.65rem 1rem; font-size: 0.95rem;
+    background: var(--surface-background); color: var(--fg);
+    border: 1px solid var(--border); border-radius: 6px;
+    outline: none; transition: border-color 0.2s;
+  }
+  .search-box::placeholder { color: var(--fg-muted); }
+  .search-box:focus { border-color: var(--accent); }
+  .search-input-wrap {
+    display: grid;
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-background);
+    font: inherit; font-size: 0.95rem; line-height: 1.2;
+    font-family: inherit; font-weight: inherit; letter-spacing: inherit;
+    text-transform: inherit; text-indent: inherit; font-kerning: inherit;
+    transition: border-color 0.2s;
+  }
+  .search-input-wrap:focus-within { border-color: var(--accent); }
+  .search-input-wrap .search-box {
+    grid-area: 1 / 1;
+    position: relative; z-index: 1;
+    background: transparent; border-color: transparent;
+    padding-right: 2.75rem;
+    margin: 0; appearance: none; -webkit-appearance: none;
+    font: inherit; line-height: inherit;
+    font-family: inherit; font-size: inherit; font-weight: inherit; letter-spacing: inherit;
+    text-transform: inherit; text-indent: inherit; font-kerning: inherit;
+    width: 100%;
+  }
+  .search-input-wrap .search-box:focus { border-color: transparent; }
+  .search-input-wrap .search-box::-webkit-search-decoration,
+  .search-input-wrap .search-box::-webkit-search-cancel-button,
+  .search-input-wrap .search-box::-webkit-search-results-button,
+  .search-input-wrap .search-box::-webkit-search-results-decoration { display: none; }
+  .search-clear {
+    position: absolute; right: 0.55rem; top: 50%; transform: translateY(-50%);
+    z-index: 2; width: 1.5rem; height: 1.5rem; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid transparent; border-radius: 999px;
+    background: transparent; color: var(--accent); cursor: pointer;
+    opacity: 0.85; font: inherit; font-size: 0; line-height: 1;
+    transition: background 0.15s, opacity 0.15s;
+  }
+  .search-clear::before,
+  .search-clear::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: 0.7rem; height: 2px; border-radius: 999px;
+    background: currentColor; transform-origin: center;
+  }
+  .search-clear::before { transform: translate(-50%, -50%) rotate(45deg); }
+  .search-clear::after { transform: translate(-50%, -50%) rotate(-45deg); }
+  .search-clear:hover,
+  .search-clear:focus-visible {
+    background: var(--accent-dim); opacity: 1;
+  }
+  .search-clear[hidden] { display: none; }
+  .search-status {
+    color: var(--fg-muted); font-size: 0.875rem;
+    min-height: 1.25rem; overflow-wrap: anywhere;
+  }
+  .search-status.has-results { color: var(--accent); }
+  .no-results {
+    text-align: center; color: var(--fg-muted); padding: 3rem 1rem;
+    font-size: 0.95rem; display: none;
+  }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
   .nav-row {
     display: flex; align-items: center; justify-content: space-between;
     margin-bottom: 1.5rem;
   }
-  .back-link { font-size: 0.85rem; display: flex; align-items: center; gap: 0.4rem; }
+  .schema-title {
+    font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em;
+    margin-bottom: 0.25rem;
+  }
+  .schema-title-group {
+    color: var(--fg-muted); font-size: 0.95rem; margin-bottom: 1.25rem;
+    font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
+  }
+  .back-link { font-size: 0.875rem; display: flex; align-items: center; gap: 0.4rem; }
   .back-link kbd {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 0.6rem; color: var(--fg-muted); background: var(--bg-surface);
+    font-size: 0.75rem; color: var(--fg-muted); background: var(--bg-surface);
     border: 1px solid var(--border); border-radius: 4px;
     padding: 0.1rem 0.35rem; line-height: 1;
   }
-  .meta-cards {
-    display: flex; gap: 0.75rem; margin-bottom: 1.25rem; flex-wrap: wrap;
-  }
-  .meta-card {
-    background: var(--bg-surface); border: 1px solid var(--border);
-    border-radius: 6px; padding: 0.5rem 1rem;
-  }
-  .meta-card .label { font-size: 0.7rem; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.05em; }
-  .meta-card .value { font-size: 1rem; font-weight: 600; }
   .yaml-block {
-    background: var(--bg-surface); border: 1px solid var(--border);
+    background: var(--surface-background); border: 1px solid var(--border);
     border-radius: 6px; padding: 0.75rem 1rem; margin-bottom: 1.5rem;
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
-    font-size: 0.8rem; white-space: pre; overflow-x: auto; color: var(--fg);
+    font-size: 0.875rem; white-space: pre; overflow-x: auto; color: var(--fg);
   }
   .toolbar {
     display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;
     align-items: center; justify-content: space-between;
   }
-  .toolbar-left { display: flex; gap: 0.75rem; }
+  .search-row {
+    width: 100%;
+    display: flex; flex-direction: column; gap: 0.35rem;
+    margin-bottom: 1rem;
+  }
+  .search-ghost {
+    grid-area: 1 / 1;
+    position: absolute; inset: 0;
+    padding: 0 2.75rem 0 1rem; line-height: inherit;
+    display: flex; align-items: center;
+    pointer-events: none; white-space: pre; overflow: hidden;
+    font: inherit; letter-spacing: inherit;
+    font-family: inherit; font-size: inherit; font-weight: inherit;
+    text-transform: inherit; text-indent: inherit; font-kerning: inherit;
+  }
+  .search-ghost-prefix,
+  .search-ghost-suffix {
+    font: inherit; line-height: inherit; letter-spacing: inherit;
+    font-family: inherit; font-size: inherit; font-weight: inherit;
+    text-transform: inherit; text-indent: inherit; font-kerning: inherit;
+  }
+  .search-ghost-prefix { visibility: hidden; }
+  .search-ghost-suffix { color: var(--fg-muted); opacity: 0.75; }
+  .toolbar-groups {
+    display: contents;
+  }
+  .toolbar-left { display: flex; gap: 0.75rem; flex-wrap: wrap; }
   .toolbar button, .toolbar a {
     background: none; border: none; color: var(--fg-muted); cursor: pointer;
-    font-size: 0.8rem; padding: 0.2rem 0; transition: color 0.15s;
+    font-size: 0.875rem; padding: 0.2rem 0; transition: color 0.15s;
   }
   .toolbar button:hover, .toolbar a:hover { color: var(--accent); text-decoration: underline; }
   .prop {
@@ -157,67 +262,111 @@
     margin-bottom: 0.35rem; transition: border-color 0.2s;
   }
   .prop[open] { border-color: var(--border-active); border-left-width: 2px; }
+  .prop.search-match,
+  .prop-leaf.search-match {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent-dim);
+  }
+  .prop.search-ancestor,
+  .prop-leaf.search-ancestor {
+    border-color: var(--border-active);
+  }
   .prop > summary {
     padding: 0.5rem 0.75rem; cursor: pointer;
-    font-size: 0.85rem; background: var(--bg-surface); border-radius: 6px;
-    list-style: none; display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.85rem; background: var(--surface-background); border-radius: 6px;
+    list-style: none; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
     transition: background 0.15s;
   }
+  .prop.search-match > summary,
+  .prop-leaf.search-match { background: var(--surface-accent-background); }
   .prop > summary::-webkit-details-marker { display: none; }
-  .prop > summary::before { content: "\25B8"; color: var(--fg-muted); font-size: 0.7rem; }
+  .prop > summary::before { content: "\25B8"; color: var(--fg); font-size: 0.8rem; }
   .prop[open] > summary::before { content: "\25BE"; color: var(--accent); }
-  .prop > summary:hover { background: var(--bg-hover); }
-  .prop-content { padding: 0.5rem 0.75rem 0.75rem; padding-left: 1.5rem; }
+  .prop > summary:hover { background: var(--surface-hover-background); }
+  .prop-content { padding: 0.5rem 0.75rem 0.75rem; padding-left: 1.5rem; min-width: 0; }
   .prop-leaf {
     padding: 0.5rem 0.75rem;
-    font-size: 0.85rem; display: flex; align-items: flex-start; gap: 0.5rem;
+    font-size: 0.85rem; display: flex; align-items: flex-start; gap: 0.5rem; flex-wrap: wrap;
     border: 1px solid var(--border); border-radius: 6px;
-    margin-bottom: 0.35rem; background: var(--bg-surface);
+    margin-bottom: 0.35rem; background: var(--surface-background);
   }
   .prop-leaf .prop-name { min-width: 0; }
   .prop-name {
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
-    color: var(--accent); font-weight: 600; white-space: nowrap;
+    color: var(--accent); font-weight: 600; min-width: 0;
+    overflow-wrap: anywhere; white-space: normal;
   }
   .type-badge {
     background: var(--accent-dim); color: var(--accent);
-    font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.4rem;
+    font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem;
     border-radius: 8px; white-space: nowrap;
   }
   .required-badge {
     background: var(--required-bg); color: var(--required-fg);
-    font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.4rem;
+    font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem;
     border-radius: 8px; white-space: nowrap;
   }
-  .prop-desc { color: var(--fg-muted); font-size: 0.82rem; margin-top: 0.25rem; }
+  .prop-desc { color: var(--fg-muted); font-size: 0.9rem; margin-top: 0.25rem; overflow-wrap: anywhere; }
   .prop-constraints {
-    color: var(--fg-muted); font-size: 0.75rem; margin-top: 0.2rem;
+    color: var(--fg-muted); font-size: 0.875rem; margin-top: 0.2rem;
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
   }
   .prop-children { margin-top: 0.5rem; }
-  .leaf-desc { color: var(--fg-muted); font-size: 0.82rem; flex: 1; min-width: 0; }
+  .leaf-desc { color: var(--fg-muted); font-size: 0.9rem; flex: 1 1 12rem; min-width: min(100%, 12rem); overflow-wrap: anywhere; }
   .leaf-constraints {
-    color: var(--fg-muted); font-size: 0.75rem; margin-top: 0.15rem;
+    color: var(--fg-muted); font-size: 0.875rem; margin-top: 0.15rem;
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
+  }
+  .schema-constraint { max-width: 100%; min-width: 0; }
+  .schema-constraint code {
+    white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+  }
+  .schema-constraint-label { font-weight: 700; color: var(--fg-muted); }
+  .schema-constraint-value { color: var(--fg-muted); }
+  .schema-constraint-long > summary {
+    cursor: pointer; display: flex; align-items: baseline; gap: 0.35rem;
+    min-width: 0;
+  }
+  .schema-constraint-long > summary code { min-width: 0; }
+  .schema-constraint-long[open] .schema-constraint-preview { display: none; }
+  .schema-constraint-full {
+    display: block; margin-top: 0.25rem; padding-left: 0.75rem;
+  }
+  @media (max-width: 640px) {
+    .leaf-desc,
+    .leaf-constraints {
+      flex: 0 0 100%;
+    }
+    .prop-content {
+      padding-left: 0.75rem;
+    }
   }
 </style>
 <script>if(localStorage.getItem('theme')==='light')document.documentElement.className='light';</script>
 </head>
 <body data-base-path="/iac">
-<div class="flare"></div>
-<div class="nav-row">
+<a class="skip-nav" href="#search">Skip to search</a>
+<main id="main">
+<nav class="nav-row" aria-label="Page navigation">
   <a href="/iac/" class="back-link">← Back to index <kbd>Esc</kbd></a>
-  <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode">☀/☾</button>
-</div>
-<div class="meta-cards">
-  <div class="meta-card"><div class="label">Kind</div><div class="value">Ciliumendpoint</div></div>
-  <div class="meta-card"><div class="label">Group</div><div class="value">cilium.io</div></div>
-  <div class="meta-card"><div class="label">Version</div><div class="value">v2</div></div>
-</div>
+  <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode" aria-label="Light mode" aria-pressed="false">☀/☾</button>
+</nav>
+<header>
+  <h1 class="schema-title">CiliumEndpoint</h1>
+  <p class="schema-title-group">cilium.io / v2</p>
+</header>
 <div class="yaml-block">apiVersion: cilium.io/v2
-kind: Ciliumendpoint
+kind: CiliumEndpoint
 metadata:
   name: example</div>
+<div class="search-row">
+  <div class="search-input-wrap">
+    <input type="search" class="search-box" placeholder="Search schema fields...  ( / to focus, Esc to clear )" id="search" autocomplete="off" spellcheck="false" aria-label="Search schema fields" aria-controls="properties" aria-describedby="search-status">
+    <div class="search-ghost" id="search-ghost" aria-hidden="true"><span class="search-ghost-prefix" id="search-ghost-prefix"></span><span class="search-ghost-suffix" id="search-ghost-suffix"></span></div>
+    <button type="button" class="search-clear" id="search-clear" aria-label="Clear search" title="Clear search" hidden></button>
+  </div>
+  <div class="search-status" id="search-status" data-empty-message="Tip: use .apiVersion for path-only search" role="status" aria-live="polite" aria-atomic="true"></div>
+</div>
 <div class="toolbar">
   <div class="toolbar-left">
     <button id="expand-all">Expand all</button>
@@ -229,7 +378,10 @@ metadata:
   </div>
 </div>
 <div id="properties">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="apiVersion" data-path-key="|apiVersion|" data-parent-path="" data-name="apiVersion" data-text="APIVersion defines the versioned schema of this representation of an object.
+Servers should convert recognized schemas to the latest internal value, and
+may reject unrecognized values.
+More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources">
   <span class="prop-name">apiVersion</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">APIVersion defines the versioned schema of this representation of an object.
@@ -238,7 +390,11 @@ may reject unrecognized values.
 More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="kind" data-path-key="|kind|" data-parent-path="" data-name="kind" data-text="Kind is a string value representing the REST resource this object represents.
+Servers may infer this from the endpoint the client submits requests to.
+Cannot be updated.
+In CamelCase.
+More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds">
   <span class="prop-name">kind</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Kind is a string value representing the REST resource this object represents.
@@ -248,109 +404,116 @@ In CamelCase.
 More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="metadata" data-path-key="|metadata|" data-parent-path="" data-name="metadata" data-text="">
   <span class="prop-name">metadata</span>
   <span class="type-badge">object</span> <span class="required-badge">required</span>
   <div class="leaf-desc">
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status" data-path-key="|status|" data-parent-path="" data-name="status" data-text="EndpointStatus is the status of a Cilium endpoint.">
 <summary>
   <span class="prop-name">status</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">EndpointStatus is the status of a Cilium endpoint.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.controllers" data-path-key="|status|controllers|" data-parent-path="status" data-name="controllers" data-text="Controllers is the list of failing controllers for this endpoint.">
 <summary>
   <span class="prop-name">controllers</span>
   <span class="type-badge">[]object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Controllers is the list of failing controllers for this endpoint.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.controllers[].configuration" data-path-key="|status|controllers[]|configuration|" data-parent-path="status.controllers" data-name="configuration" data-text="Configuration is the controller configuration">
 <summary>
   <span class="prop-name">configuration</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Configuration is the controller configuration</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.controllers[].configuration.error-retry" data-path-key="|status|controllers[]|configuration|error-retry|" data-parent-path="status.controllers[].configuration" data-name="error-retry" data-text="Retry on error">
   <span class="prop-name">error-retry</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">Retry on error
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.controllers[].configuration.error-retry-base" data-path-key="|status|controllers[]|configuration|error-retry-base|" data-parent-path="status.controllers[].configuration" data-name="error-retry-base" data-text="Base error retry back-off time
+Format: duration format: int64">
   <span class="prop-name">error-retry-base</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">Base error retry back-off time
-Format: duration<div class="leaf-constraints">format: int64</div>
+Format: duration<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.controllers[].configuration.interval" data-path-key="|status|controllers[]|configuration|interval|" data-parent-path="status.controllers[].configuration" data-name="interval" data-text="Regular synchronization interval
+Format: duration format: int64">
   <span class="prop-name">interval</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">Regular synchronization interval
-Format: duration<div class="leaf-constraints">format: int64</div>
+Format: duration<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.controllers[].name" data-path-key="|status|controllers[]|name|" data-parent-path="status.controllers" data-name="name" data-text="Name is the name of the controller">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Name is the name of the controller
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.controllers[].status" data-path-key="|status|controllers[]|status|" data-parent-path="status.controllers" data-name="status" data-text="Status is the status of the controller">
 <summary>
   <span class="prop-name">status</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Status is the status of the controller</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.controllers[].status.consecutive-failure-count" data-path-key="|status|controllers[]|status|consecutive-failure-count|" data-parent-path="status.controllers[].status" data-name="consecutive-failure-count" data-text="format: int64">
   <span class="prop-name">consecutive-failure-count</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int64</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.controllers[].status.failure-count" data-path-key="|status|controllers[]|status|failure-count|" data-parent-path="status.controllers[].status" data-name="failure-count" data-text="format: int64">
   <span class="prop-name">failure-count</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int64</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.controllers[].status.last-failure-msg" data-path-key="|status|controllers[]|status|last-failure-msg|" data-parent-path="status.controllers[].status" data-name="last-failure-msg" data-text="">
   <span class="prop-name">last-failure-msg</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.controllers[].status.last-failure-timestamp" data-path-key="|status|controllers[]|status|last-failure-timestamp|" data-parent-path="status.controllers[].status" data-name="last-failure-timestamp" data-text="">
   <span class="prop-name">last-failure-timestamp</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.controllers[].status.last-success-timestamp" data-path-key="|status|controllers[]|status|last-success-timestamp|" data-parent-path="status.controllers[].status" data-name="last-success-timestamp" data-text="">
   <span class="prop-name">last-success-timestamp</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.controllers[].status.success-count" data-path-key="|status|controllers[]|status|success-count|" data-parent-path="status.controllers[].status" data-name="success-count" data-text="format: int64">
   <span class="prop-name">success-count</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int64</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.controllers[].uuid" data-path-key="|status|controllers[]|uuid|" data-parent-path="status.controllers" data-name="uuid" data-text="UUID is the UUID of the controller">
   <span class="prop-name">uuid</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">UUID is the UUID of the controller
@@ -359,14 +522,15 @@ Format: duration<div class="leaf-constraints">format: int64</div>
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.encryption" data-path-key="|status|encryption|" data-parent-path="status" data-name="encryption" data-text="Encryption is the encryption configuration of the node">
 <summary>
   <span class="prop-name">encryption</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Encryption is the encryption configuration of the node</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.encryption.key" data-path-key="|status|encryption|key|" data-parent-path="status.encryption" data-name="key" data-text="Key is the index to the key to use for encryption or 0 if encryption is
+disabled.">
   <span class="prop-name">key</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">Key is the index to the key to use for encryption or 0 if encryption is
@@ -376,7 +540,8 @@ disabled.
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.external-identifiers" data-path-key="|status|external-identifiers|" data-parent-path="status" data-name="external-identifiers" data-text="ExternalIdentifiers is a set of identifiers to identify the endpoint
+apart from the pod name. This includes container runtime IDs.">
 <summary>
   <span class="prop-name">external-identifiers</span>
   <span class="type-badge">object</span>
@@ -384,49 +549,49 @@ disabled.
 <div class="prop-content"><div class="prop-desc">ExternalIdentifiers is a set of identifiers to identify the endpoint
 apart from the pod name. This includes container runtime IDs.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.external-identifiers.cni-attachment-id" data-path-key="|status|external-identifiers|cni-attachment-id|" data-parent-path="status.external-identifiers" data-name="cni-attachment-id" data-text="ID assigned to this attachment by container runtime">
   <span class="prop-name">cni-attachment-id</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">ID assigned to this attachment by container runtime
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.external-identifiers.container-id" data-path-key="|status|external-identifiers|container-id|" data-parent-path="status.external-identifiers" data-name="container-id" data-text="ID assigned by container runtime (deprecated, may not be unique)">
   <span class="prop-name">container-id</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">ID assigned by container runtime (deprecated, may not be unique)
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.external-identifiers.container-name" data-path-key="|status|external-identifiers|container-name|" data-parent-path="status.external-identifiers" data-name="container-name" data-text="Name assigned to container (deprecated, may not be unique)">
   <span class="prop-name">container-name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Name assigned to container (deprecated, may not be unique)
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.external-identifiers.docker-endpoint-id" data-path-key="|status|external-identifiers|docker-endpoint-id|" data-parent-path="status.external-identifiers" data-name="docker-endpoint-id" data-text="Docker endpoint ID">
   <span class="prop-name">docker-endpoint-id</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Docker endpoint ID
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.external-identifiers.docker-network-id" data-path-key="|status|external-identifiers|docker-network-id|" data-parent-path="status.external-identifiers" data-name="docker-network-id" data-text="Docker network ID">
   <span class="prop-name">docker-network-id</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Docker network ID
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.external-identifiers.k8s-namespace" data-path-key="|status|external-identifiers|k8s-namespace|" data-parent-path="status.external-identifiers" data-name="k8s-namespace" data-text="K8s namespace for this endpoint (deprecated, may not be unique)">
   <span class="prop-name">k8s-namespace</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">K8s namespace for this endpoint (deprecated, may not be unique)
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.external-identifiers.k8s-pod-name" data-path-key="|status|external-identifiers|k8s-pod-name|" data-parent-path="status.external-identifiers" data-name="k8s-pod-name" data-text="K8s pod name for this endpoint (deprecated, may not be unique)">
   <span class="prop-name">k8s-pod-name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">K8s pod name for this endpoint (deprecated, may not be unique)
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.external-identifiers.pod-name" data-path-key="|status|external-identifiers|pod-name|" data-parent-path="status.external-identifiers" data-name="pod-name" data-text="K8s pod for this endpoint (deprecated, may not be unique)">
   <span class="prop-name">pod-name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">K8s pod for this endpoint (deprecated, may not be unique)
@@ -435,32 +600,32 @@ apart from the pod name. This includes container runtime IDs.</div>
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.health" data-path-key="|status|health|" data-parent-path="status" data-name="health" data-text="Health is the overall endpoint &amp; subcomponent health.">
 <summary>
   <span class="prop-name">health</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Health is the overall endpoint &amp; subcomponent health.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.health.bpf" data-path-key="|status|health|bpf|" data-parent-path="status.health" data-name="bpf" data-text="bpf">
   <span class="prop-name">bpf</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">bpf
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.health.connected" data-path-key="|status|health|connected|" data-parent-path="status.health" data-name="connected" data-text="Is this endpoint reachable">
   <span class="prop-name">connected</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">Is this endpoint reachable
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.health.overallHealth" data-path-key="|status|health|overallHealth|" data-parent-path="status.health" data-name="overallHealth" data-text="overall health">
   <span class="prop-name">overallHealth</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">overall health
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.health.policy" data-path-key="|status|health|policy|" data-parent-path="status.health" data-name="policy" data-text="policy">
   <span class="prop-name">policy</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">policy
@@ -469,26 +634,28 @@ apart from the pod name. This includes container runtime IDs.</div>
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.id" data-path-key="|status|id|" data-parent-path="status" data-name="id" data-text="ID is the cilium-agent-local ID of the endpoint. format: int64">
   <span class="prop-name">id</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc">ID is the cilium-agent-local ID of the endpoint.<div class="leaf-constraints">format: int64</div>
+  <div class="leaf-desc">ID is the cilium-agent-local ID of the endpoint.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.identity" data-path-key="|status|identity|" data-parent-path="status" data-name="identity" data-text="Identity is the security identity associated with the endpoint">
 <summary>
   <span class="prop-name">identity</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Identity is the security identity associated with the endpoint</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.identity.id" data-path-key="|status|identity|id|" data-parent-path="status.identity" data-name="id" data-text="ID is the numeric identity of the endpoint format: int64">
   <span class="prop-name">id</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc">ID is the numeric identity of the endpoint<div class="leaf-constraints">format: int64</div>
+  <div class="leaf-desc">ID is the numeric identity of the endpoint<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.identity.labels" data-path-key="|status|identity|labels|" data-parent-path="status.identity" data-name="labels" data-text="Labels is the list of labels associated with the identity">
   <span class="prop-name">labels</span>
   <span class="type-badge">[]string</span>
   <div class="leaf-desc">Labels is the list of labels associated with the identity
@@ -497,33 +664,34 @@ apart from the pod name. This includes container runtime IDs.</div>
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.log" data-path-key="|status|log|" data-parent-path="status" data-name="log" data-text="Log is the list of the last few warning and error log entries">
 <summary>
   <span class="prop-name">log</span>
   <span class="type-badge">[]object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Log is the list of the last few warning and error log entries</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.log[].code" data-path-key="|status|log[]|code|" data-parent-path="status.log" data-name="code" data-text="Code indicate type of status change
+Enum: [&#34;ok&#34;,&#34;failed&#34;]">
   <span class="prop-name">code</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Code indicate type of status change
 Enum: [&#34;ok&#34;,&#34;failed&#34;]
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.log[].message" data-path-key="|status|log[]|message|" data-parent-path="status.log" data-name="message" data-text="Status message">
   <span class="prop-name">message</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Status message
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.log[].state" data-path-key="|status|log[]|state|" data-parent-path="status.log" data-name="state" data-text="state">
   <span class="prop-name">state</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">state
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.log[].timestamp" data-path-key="|status|log[]|timestamp|" data-parent-path="status.log" data-name="timestamp" data-text="Timestamp when status change occurred">
   <span class="prop-name">timestamp</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Timestamp when status change occurred
@@ -532,7 +700,10 @@ Enum: [&#34;ok&#34;,&#34;failed&#34;]
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.named-ports" data-path-key="|status|named-ports|" data-parent-path="status" data-name="named-ports" data-text="NamedPorts List of named Layer 4 port and protocol pairs which will be used in Network
+Policy specs.
+
+swagger:model NamedPorts">
 <summary>
   <span class="prop-name">named-ports</span>
   <span class="type-badge">[]object</span>
@@ -542,19 +713,20 @@ Policy specs.
 
 swagger:model NamedPorts</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.named-ports[].name" data-path-key="|status|named-ports[]|name|" data-parent-path="status.named-ports" data-name="name" data-text="Optional layer 4 port name">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Optional layer 4 port name
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.named-ports[].port" data-path-key="|status|named-ports[]|port|" data-parent-path="status.named-ports" data-name="port" data-text="Layer 4 port number">
   <span class="prop-name">port</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">Layer 4 port number
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.named-ports[].protocol" data-path-key="|status|named-ports[]|protocol|" data-parent-path="status.named-ports" data-name="protocol" data-text="Layer 4 protocol
+Enum: [&#34;TCP&#34;,&#34;UDP&#34;,&#34;SCTP&#34;,&#34;ICMP&#34;,&#34;ICMPV6&#34;,&#34;ANY&#34;]">
   <span class="prop-name">protocol</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Layer 4 protocol
@@ -564,27 +736,27 @@ Enum: [&#34;TCP&#34;,&#34;UDP&#34;,&#34;SCTP&#34;,&#34;ICMP&#34;,&#34;ICMPV6&#34
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.networking" data-path-key="|status|networking|" data-parent-path="status" data-name="networking" data-text="Networking is the networking properties of the endpoint.">
 <summary>
   <span class="prop-name">networking</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Networking is the networking properties of the endpoint.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.networking.addressing" data-path-key="|status|networking|addressing|" data-parent-path="status.networking" data-name="addressing" data-text="IP4/6 addresses assigned to this Endpoint">
 <summary>
   <span class="prop-name">addressing</span>
   <span class="type-badge">[]object</span> <span class="required-badge">required</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">IP4/6 addresses assigned to this Endpoint</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.networking.addressing[].ipv4" data-path-key="|status|networking|addressing[]|ipv4|" data-parent-path="status.networking.addressing" data-name="ipv4" data-text="">
   <span class="prop-name">ipv4</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.networking.addressing[].ipv6" data-path-key="|status|networking|addressing[]|ipv6|" data-parent-path="status.networking.addressing" data-name="ipv6" data-text="">
   <span class="prop-name">ipv6</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">
@@ -593,7 +765,8 @@ Enum: [&#34;TCP&#34;,&#34;UDP&#34;,&#34;SCTP&#34;,&#34;ICMP&#34;,&#34;ICMPV6&#34
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.networking.node" data-path-key="|status|networking|node|" data-parent-path="status.networking" data-name="node" data-text="NodeIP is the IP of the node the endpoint is running on. The IP must
+be reachable between nodes.">
   <span class="prop-name">node</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">NodeIP is the IP of the node the endpoint is running on. The IP must
@@ -603,7 +776,8 @@ be reachable between nodes.
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.policy" data-path-key="|status|policy|" data-parent-path="status" data-name="policy" data-text="EndpointPolicy represents the endpoint&#39;s policy by listing all allowed
+ingress and egress identities in combination with L4 port and protocol.">
 <summary>
   <span class="prop-name">policy</span>
   <span class="type-badge">object</span>
@@ -611,39 +785,40 @@ be reachable between nodes.
 <div class="prop-content"><div class="prop-desc">EndpointPolicy represents the endpoint&#39;s policy by listing all allowed
 ingress and egress identities in combination with L4 port and protocol.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.policy.egress" data-path-key="|status|policy|egress|" data-parent-path="status.policy" data-name="egress" data-text="EndpointPolicyDirection is the list of allowed identities per direction.">
 <summary>
   <span class="prop-name">egress</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">EndpointPolicyDirection is the list of allowed identities per direction.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.policy.egress.adding" data-path-key="|status|policy|egress|adding|" data-parent-path="status.policy.egress" data-name="adding" data-text="Deprecated">
 <summary>
   <span class="prop-name">adding</span>
   <span class="type-badge">[]object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Deprecated</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.egress.adding[].dest-port" data-path-key="|status|policy|egress|adding[]|dest-port|" data-parent-path="status.policy.egress.adding" data-name="dest-port" data-text="">
   <span class="prop-name">dest-port</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.egress.adding[].identity" data-path-key="|status|policy|egress|adding[]|identity|" data-parent-path="status.policy.egress.adding" data-name="identity" data-text="format: int64">
   <span class="prop-name">identity</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int64</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.egress.adding[].identity-labels" data-path-key="|status|policy|egress|adding[]|identity-labels|" data-parent-path="status.policy.egress.adding" data-name="identity-labels" data-text="">
   <span class="prop-name">identity-labels</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.egress.adding[].protocol" data-path-key="|status|policy|egress|adding[]|protocol|" data-parent-path="status.policy.egress.adding" data-name="protocol" data-text="">
   <span class="prop-name">protocol</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">
@@ -652,7 +827,8 @@ ingress and egress identities in combination with L4 port and protocol.</div>
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.policy.egress.allowed" data-path-key="|status|policy|egress|allowed|" data-parent-path="status.policy.egress" data-name="allowed" data-text="AllowedIdentityList is a list of IdentityTuples that species peers that are
+allowed.">
 <summary>
   <span class="prop-name">allowed</span>
   <span class="type-badge">[]object</span>
@@ -660,25 +836,26 @@ ingress and egress identities in combination with L4 port and protocol.</div>
 <div class="prop-content"><div class="prop-desc">AllowedIdentityList is a list of IdentityTuples that species peers that are
 allowed.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.egress.allowed[].dest-port" data-path-key="|status|policy|egress|allowed[]|dest-port|" data-parent-path="status.policy.egress.allowed" data-name="dest-port" data-text="">
   <span class="prop-name">dest-port</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.egress.allowed[].identity" data-path-key="|status|policy|egress|allowed[]|identity|" data-parent-path="status.policy.egress.allowed" data-name="identity" data-text="format: int64">
   <span class="prop-name">identity</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int64</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.egress.allowed[].identity-labels" data-path-key="|status|policy|egress|allowed[]|identity-labels|" data-parent-path="status.policy.egress.allowed" data-name="identity-labels" data-text="">
   <span class="prop-name">identity-labels</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.egress.allowed[].protocol" data-path-key="|status|policy|egress|allowed[]|protocol|" data-parent-path="status.policy.egress.allowed" data-name="protocol" data-text="">
   <span class="prop-name">protocol</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">
@@ -687,7 +864,8 @@ allowed.</div>
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.policy.egress.denied" data-path-key="|status|policy|egress|denied|" data-parent-path="status.policy.egress" data-name="denied" data-text="DenyIdentityList is a list of IdentityTuples that species peers that are
+denied.">
 <summary>
   <span class="prop-name">denied</span>
   <span class="type-badge">[]object</span>
@@ -695,25 +873,26 @@ allowed.</div>
 <div class="prop-content"><div class="prop-desc">DenyIdentityList is a list of IdentityTuples that species peers that are
 denied.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.egress.denied[].dest-port" data-path-key="|status|policy|egress|denied[]|dest-port|" data-parent-path="status.policy.egress.denied" data-name="dest-port" data-text="">
   <span class="prop-name">dest-port</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.egress.denied[].identity" data-path-key="|status|policy|egress|denied[]|identity|" data-parent-path="status.policy.egress.denied" data-name="identity" data-text="format: int64">
   <span class="prop-name">identity</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int64</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.egress.denied[].identity-labels" data-path-key="|status|policy|egress|denied[]|identity-labels|" data-parent-path="status.policy.egress.denied" data-name="identity-labels" data-text="">
   <span class="prop-name">identity-labels</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.egress.denied[].protocol" data-path-key="|status|policy|egress|denied[]|protocol|" data-parent-path="status.policy.egress.denied" data-name="protocol" data-text="">
   <span class="prop-name">protocol</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">
@@ -722,38 +901,39 @@ denied.</div>
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.egress.enforcing" data-path-key="|status|policy|egress|enforcing|" data-parent-path="status.policy.egress" data-name="enforcing" data-text="">
   <span class="prop-name">enforcing</span>
   <span class="type-badge">boolean</span> <span class="required-badge">required</span>
   <div class="leaf-desc">
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.policy.egress.removing" data-path-key="|status|policy|egress|removing|" data-parent-path="status.policy.egress" data-name="removing" data-text="Deprecated">
 <summary>
   <span class="prop-name">removing</span>
   <span class="type-badge">[]object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Deprecated</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.egress.removing[].dest-port" data-path-key="|status|policy|egress|removing[]|dest-port|" data-parent-path="status.policy.egress.removing" data-name="dest-port" data-text="">
   <span class="prop-name">dest-port</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.egress.removing[].identity" data-path-key="|status|policy|egress|removing[]|identity|" data-parent-path="status.policy.egress.removing" data-name="identity" data-text="format: int64">
   <span class="prop-name">identity</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int64</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.egress.removing[].identity-labels" data-path-key="|status|policy|egress|removing[]|identity-labels|" data-parent-path="status.policy.egress.removing" data-name="identity-labels" data-text="">
   <span class="prop-name">identity-labels</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.egress.removing[].protocol" data-path-key="|status|policy|egress|removing[]|protocol|" data-parent-path="status.policy.egress.removing" data-name="protocol" data-text="">
   <span class="prop-name">protocol</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">
@@ -762,7 +942,7 @@ denied.</div>
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.egress.state" data-path-key="|status|policy|egress|state|" data-parent-path="status.policy.egress" data-name="state" data-text="EndpointPolicyState defines the state of the Policy mode: &#34;enforcing&#34;, &#34;non-enforcing&#34;, &#34;disabled&#34;">
   <span class="prop-name">state</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">EndpointPolicyState defines the state of the Policy mode: &#34;enforcing&#34;, &#34;non-enforcing&#34;, &#34;disabled&#34;
@@ -771,39 +951,40 @@ denied.</div>
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.policy.ingress" data-path-key="|status|policy|ingress|" data-parent-path="status.policy" data-name="ingress" data-text="EndpointPolicyDirection is the list of allowed identities per direction.">
 <summary>
   <span class="prop-name">ingress</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">EndpointPolicyDirection is the list of allowed identities per direction.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.policy.ingress.adding" data-path-key="|status|policy|ingress|adding|" data-parent-path="status.policy.ingress" data-name="adding" data-text="Deprecated">
 <summary>
   <span class="prop-name">adding</span>
   <span class="type-badge">[]object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Deprecated</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.ingress.adding[].dest-port" data-path-key="|status|policy|ingress|adding[]|dest-port|" data-parent-path="status.policy.ingress.adding" data-name="dest-port" data-text="">
   <span class="prop-name">dest-port</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.ingress.adding[].identity" data-path-key="|status|policy|ingress|adding[]|identity|" data-parent-path="status.policy.ingress.adding" data-name="identity" data-text="format: int64">
   <span class="prop-name">identity</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int64</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.ingress.adding[].identity-labels" data-path-key="|status|policy|ingress|adding[]|identity-labels|" data-parent-path="status.policy.ingress.adding" data-name="identity-labels" data-text="">
   <span class="prop-name">identity-labels</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.ingress.adding[].protocol" data-path-key="|status|policy|ingress|adding[]|protocol|" data-parent-path="status.policy.ingress.adding" data-name="protocol" data-text="">
   <span class="prop-name">protocol</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">
@@ -812,7 +993,8 @@ denied.</div>
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.policy.ingress.allowed" data-path-key="|status|policy|ingress|allowed|" data-parent-path="status.policy.ingress" data-name="allowed" data-text="AllowedIdentityList is a list of IdentityTuples that species peers that are
+allowed.">
 <summary>
   <span class="prop-name">allowed</span>
   <span class="type-badge">[]object</span>
@@ -820,25 +1002,26 @@ denied.</div>
 <div class="prop-content"><div class="prop-desc">AllowedIdentityList is a list of IdentityTuples that species peers that are
 allowed.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.ingress.allowed[].dest-port" data-path-key="|status|policy|ingress|allowed[]|dest-port|" data-parent-path="status.policy.ingress.allowed" data-name="dest-port" data-text="">
   <span class="prop-name">dest-port</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.ingress.allowed[].identity" data-path-key="|status|policy|ingress|allowed[]|identity|" data-parent-path="status.policy.ingress.allowed" data-name="identity" data-text="format: int64">
   <span class="prop-name">identity</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int64</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.ingress.allowed[].identity-labels" data-path-key="|status|policy|ingress|allowed[]|identity-labels|" data-parent-path="status.policy.ingress.allowed" data-name="identity-labels" data-text="">
   <span class="prop-name">identity-labels</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.ingress.allowed[].protocol" data-path-key="|status|policy|ingress|allowed[]|protocol|" data-parent-path="status.policy.ingress.allowed" data-name="protocol" data-text="">
   <span class="prop-name">protocol</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">
@@ -847,7 +1030,8 @@ allowed.</div>
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.policy.ingress.denied" data-path-key="|status|policy|ingress|denied|" data-parent-path="status.policy.ingress" data-name="denied" data-text="DenyIdentityList is a list of IdentityTuples that species peers that are
+denied.">
 <summary>
   <span class="prop-name">denied</span>
   <span class="type-badge">[]object</span>
@@ -855,25 +1039,26 @@ allowed.</div>
 <div class="prop-content"><div class="prop-desc">DenyIdentityList is a list of IdentityTuples that species peers that are
 denied.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.ingress.denied[].dest-port" data-path-key="|status|policy|ingress|denied[]|dest-port|" data-parent-path="status.policy.ingress.denied" data-name="dest-port" data-text="">
   <span class="prop-name">dest-port</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.ingress.denied[].identity" data-path-key="|status|policy|ingress|denied[]|identity|" data-parent-path="status.policy.ingress.denied" data-name="identity" data-text="format: int64">
   <span class="prop-name">identity</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int64</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.ingress.denied[].identity-labels" data-path-key="|status|policy|ingress|denied[]|identity-labels|" data-parent-path="status.policy.ingress.denied" data-name="identity-labels" data-text="">
   <span class="prop-name">identity-labels</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.ingress.denied[].protocol" data-path-key="|status|policy|ingress|denied[]|protocol|" data-parent-path="status.policy.ingress.denied" data-name="protocol" data-text="">
   <span class="prop-name">protocol</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">
@@ -882,38 +1067,39 @@ denied.</div>
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.ingress.enforcing" data-path-key="|status|policy|ingress|enforcing|" data-parent-path="status.policy.ingress" data-name="enforcing" data-text="">
   <span class="prop-name">enforcing</span>
   <span class="type-badge">boolean</span> <span class="required-badge">required</span>
   <div class="leaf-desc">
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.policy.ingress.removing" data-path-key="|status|policy|ingress|removing|" data-parent-path="status.policy.ingress" data-name="removing" data-text="Deprecated">
 <summary>
   <span class="prop-name">removing</span>
   <span class="type-badge">[]object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Deprecated</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.ingress.removing[].dest-port" data-path-key="|status|policy|ingress|removing[]|dest-port|" data-parent-path="status.policy.ingress.removing" data-name="dest-port" data-text="">
   <span class="prop-name">dest-port</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.ingress.removing[].identity" data-path-key="|status|policy|ingress|removing[]|identity|" data-parent-path="status.policy.ingress.removing" data-name="identity" data-text="format: int64">
   <span class="prop-name">identity</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int64</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.ingress.removing[].identity-labels" data-path-key="|status|policy|ingress|removing[]|identity-labels|" data-parent-path="status.policy.ingress.removing" data-name="identity-labels" data-text="">
   <span class="prop-name">identity-labels</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.ingress.removing[].protocol" data-path-key="|status|policy|ingress|removing[]|protocol|" data-parent-path="status.policy.ingress.removing" data-name="protocol" data-text="">
   <span class="prop-name">protocol</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">
@@ -922,7 +1108,7 @@ denied.</div>
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.policy.ingress.state" data-path-key="|status|policy|ingress|state|" data-parent-path="status.policy.ingress" data-name="state" data-text="EndpointPolicyState defines the state of the Policy mode: &#34;enforcing&#34;, &#34;non-enforcing&#34;, &#34;disabled&#34;">
   <span class="prop-name">state</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">EndpointPolicyState defines the state of the Policy mode: &#34;enforcing&#34;, &#34;non-enforcing&#34;, &#34;disabled&#34;
@@ -934,59 +1120,475 @@ denied.</div>
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.service-account" data-path-key="|status|service-account|" data-parent-path="status" data-name="service-account" data-text="ServiceAccount is the service account associated with the endpoint">
   <span class="prop-name">service-account</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">ServiceAccount is the service account associated with the endpoint
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.state" data-path-key="|status|state|" data-parent-path="status" data-name="state" data-text="State is the state of the endpoint. enum: creating, waiting-for-identity, not-ready, waiting-to-regenerate, regenerating, restoring, ready, disconnecting, disconnected, invalid">
   <span class="prop-name">state</span>
   <span class="type-badge">string</span>
-  <div class="leaf-desc">State is the state of the endpoint.<div class="leaf-constraints">enum: creating, waiting-for-identity, not-ready, waiting-to-regenerate, regenerating, restoring, ready, disconnecting, disconnected, invalid</div>
+  <div class="leaf-desc">State is the state of the endpoint.<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: creating, waiting-for-identity, not-ready, waiting-to-regenerate, regenerating, restoring, ready, disconnecting, disconnected, invalid"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">creating, waiting-for-identity, not-ready, waiting-to-regenerate, regenerating, restoring, ready, disconnecting, disconnected, invalid</code></div></div>
   </div>
 </div>
   </div>
 </div>
 </details>
 </div>
-<div class="copied-toast" id="toast">Copied!</div>
+<p class="no-results" id="no-results" data-no-results-message="No matches. Try .apiVersion for an exact path">No matches. Try .apiVersion for an exact path</p>
+</main>
+<div class="copied-toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <footer>
-  Generated by <a href="https://github.com/sholdee/crd-schema-publisher">crd-schema-publisher</a>
+  Generated by <a href="https://sholdee.github.io/crd-schema-publisher/">crd-schema-publisher</a>
 </footer>
+<button class="back-to-top" id="back-to-top" title="Back to top" aria-label="Back to top">&#8593;</button>
+<script src="/iac/schema-search.js"></script>
 <script>
+function hasHashSearchQuery(){
+  return (location.hash || '').indexOf('#q=') === 0;
+}
+function readHashSearchQuery(){
+  var hash = location.hash || '';
+  if (hasHashSearchQuery()) {
+    try {
+      return decodeURIComponent(hash.slice(3));
+    } catch (err) {
+      return '';
+    }
+  }
+  return '';
+}
+function writeHashSearchQuery(q){
+  history.replaceState(null, '', q ? '#q=' + encodeURIComponent(q) : location.pathname);
+}
+function scrollToTop(){
+  var behavior = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  window.scrollTo({top: 0, behavior: behavior});
+}
 (function(){
+  var btt = document.getElementById('back-to-top');
+  if (!btt) return;
+  window.addEventListener('scroll', function(){
+    btt.classList.toggle('visible', window.scrollY > 300);
+  }, {passive: true});
+  btt.addEventListener('click', function(){
+    scrollToTop();
+  });
+})();
+var copyToastTimer;
+function showCopyToast(message){
+  var toast = document.getElementById('toast');
+  if (!toast) return;
+  clearTimeout(copyToastTimer);
+  toast.textContent = message;
+  toast.classList.add('show');
+  copyToastTimer = setTimeout(function(){
+    toast.classList.remove('show');
+    toast.textContent = '';
+  }, 1500);
+}
+function copyURLWithToast(url){
+  if (typeof navigator === 'undefined' || !navigator.clipboard || !navigator.clipboard.writeText) {
+    showCopyToast('Copy unavailable');
+    return Promise.resolve(false);
+  }
+  return navigator.clipboard.writeText(url).then(function(){
+    showCopyToast('Copied!');
+    return true;
+  }).catch(function(){
+    showCopyToast('Copy failed');
+    return false;
+  });
+}
+(function(){
+  var input = document.getElementById('search');
+  var searchClear = document.getElementById('search-clear');
+  var searchGhost = document.getElementById('search-ghost');
+  var searchGhostPrefix = document.getElementById('search-ghost-prefix');
+  var searchGhostSuffix = document.getElementById('search-ghost-suffix');
+  var searchStatus = document.getElementById('search-status');
+  var noResults = document.getElementById('no-results');
   var props = document.querySelectorAll('.prop');
+  var rows = Array.prototype.slice.call(document.querySelectorAll('[data-prop-row]'));
+  var learnedPathSearchStorageKey = 'crd-schema-publisher:path-search-learned';
+  var completionCandidates = [];
+  var completionIndex = -1;
+  var rowByPath = {};
+  rows.forEach(function(row){
+    rowByPath[row.dataset.path] = row;
+  });
+
+  function visibleRows() {
+    return rows.filter(function(row){ return row.style.display !== 'none'; });
+  }
+
+  function setSearchStatus(message, hasResults) {
+    searchStatus.textContent = message;
+    searchStatus.classList.toggle('has-results', !!hasResults);
+  }
+
+  function updateSearchClear() {
+    searchClear.hidden = !input.value;
+  }
+
+  function hasLearnedPathSearch() {
+    try {
+      return localStorage.getItem(learnedPathSearchStorageKey) === '1';
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function markPathSearchLearned(rawQuery) {
+    var query = (rawQuery || '').trim();
+    if (query.indexOf('.') !== 0) {
+      return;
+    }
+    var queryState = splitPathSegments(query);
+    if (queryState.segments.length < 2) {
+      return;
+    }
+    try {
+      localStorage.setItem(learnedPathSearchStorageKey, '1');
+    } catch (err) {
+      
+    }
+  }
+
+  function currentSuggestions() {
+    return rows.map(function(row){ return row.dataset.path || ''; });
+  }
+
+  function selectedCompletion() {
+    if (completionIndex < 0 || completionIndex >= completionCandidates.length) {
+      return '';
+    }
+    return completionCandidates[completionIndex];
+  }
+
+  function bestCompletionForQuery(query) {
+    return bestCompletionForPaths(query, currentSuggestions());
+  }
+
+  function updateGhostSuggestion(rawQuery) {
+    var completion = selectedCompletion() || bestCompletionForQuery(rawQuery);
+    var suffix = ghostSuffixForCompletion(input.value, completion);
+    var prefix = ghostPrefixForCompletion(input.value, completion);
+    searchGhost.hidden = !suffix;
+    searchGhostPrefix.textContent = suffix ? prefix : '';
+    searchGhostSuffix.textContent = suffix;
+  }
+
+  function clearSearchState() {
+    rows.forEach(function(row){
+      row.style.display = '';
+      row.classList.remove('search-match', 'search-ancestor');
+      if (row.tagName === 'DETAILS') {
+        row.removeAttribute('open');
+      }
+    });
+    noResults.style.display = 'none';
+    setSearchStatus(hasLearnedPathSearch() ? '' : (searchStatus.dataset.emptyMessage || ''), false);
+    searchGhost.hidden = true;
+    searchGhostPrefix.textContent = '';
+    searchGhostSuffix.textContent = '';
+    completionCandidates = [];
+    completionIndex = -1;
+    updateSearchClear();
+  }
+
+  document.getElementById('copy-url').addEventListener('click', function(){
+    copyURLWithToast(location.origin + this.dataset.url);
+  });
+
+  var schemaSearch = window.SchemaSearch;
+  if (!schemaSearch) {
+    clearSearchState();
+    input.value = '';
+    input.disabled = true;
+    input.placeholder = 'Schema search unavailable';
+    setSearchStatus('Search unavailable', false);
+    if (window.console && console.warn) {
+      console.warn('schema-search.js failed to load; schema search disabled');
+    }
+    document.getElementById('expand-all').addEventListener('click', function(){
+      props.forEach(function(p){ p.setAttribute('open',''); });
+    });
+    document.getElementById('collapse-all').addEventListener('click', function(){
+      props.forEach(function(p){ p.removeAttribute('open'); });
+    });
+    document.addEventListener('keydown', function(e){
+      if (e.key !== 'Escape') {
+        return;
+      }
+      e.preventDefault();
+      var hadOpen = false;
+      visibleRows().forEach(function(row){
+        if (row.tagName === 'DETAILS' && row.hasAttribute('open')) {
+          hadOpen = true;
+          row.removeAttribute('open');
+        }
+      });
+      if (hadOpen) {
+        return;
+      }
+      if (document.activeElement && document.activeElement !== document.body) {
+        document.activeElement.blur();
+        return;
+      }
+      location.href = document.body.dataset.basePath + '/';
+    });
+    return;
+  }
+
+  var bestCompletionForPaths = schemaSearch.bestCompletionForPaths;
+  var completionCandidatesForPaths = schemaSearch.completionCandidatesForPaths;
+  var ghostPrefixForCompletion = schemaSearch.ghostPrefixForCompletion;
+  var ghostSuffixForCompletion = schemaSearch.ghostSuffixForCompletion;
+  var dotAdvanceForPathSearch = schemaSearch.dotAdvanceForPathSearch;
+  var isPathLikeQuery = schemaSearch.isPathLikeQuery;
+  var matchesPathQuery = schemaSearch.matchesPathQuery;
+  var splitPathSegments = schemaSearch.splitPathSegments;
+  var trimPathSearch = schemaSearch.trimPathSearch;
+
+  function addAncestorPaths(path, visiblePaths, openPaths) {
+    var current = path;
+    var directMatch = true;
+    while (current) {
+      visiblePaths[current] = true;
+      if (!directMatch) {
+        openPaths[current] = true;
+      }
+      var row = rowByPath[current];
+      if (!row || !row.dataset.parentPath) {
+        break;
+      }
+      current = row.dataset.parentPath;
+      directMatch = false;
+    }
+  }
+
+  function applySearch(rawQuery) {
+    updateSearchClear();
+    var trimmedQuery = rawQuery.trim();
+    var query = trimmedQuery.toLowerCase();
+    if (!query) {
+      clearSearchState();
+      writeHashSearchQuery('');
+      return;
+    }
+
+    var pathOnly = query.indexOf('.') === 0;
+    if (pathOnly) {
+      query = query.slice(1);
+    }
+    if (pathOnly && !query) {
+      clearSearchState();
+      writeHashSearchQuery('');
+      return;
+    }
+
+    markPathSearchLearned(rawQuery);
+
+    completionCandidates = completionCandidatesForPaths(rawQuery.trim(), currentSuggestions());
+    completionIndex = -1;
+
+    var directMatches = {};
+    var visiblePaths = {};
+    var openPaths = {};
+    rows.forEach(function(row){
+      var path = (row.dataset.path || '').toLowerCase();
+      var name = (row.dataset.name || '').toLowerCase();
+      var text = (row.dataset.text || '').toLowerCase();
+      var pathMatch = query.indexOf('.') !== -1
+        ? matchesPathQuery(path, trimmedQuery)
+        : path.indexOf(query) !== -1;
+      var matched = pathOnly
+        ? matchesPathQuery(path, trimmedQuery)
+        : pathMatch || name.indexOf(query) !== -1 || text.indexOf(query) !== -1;
+      if (!matched) {
+        return;
+      }
+      directMatches[row.dataset.path] = true;
+      addAncestorPaths(row.dataset.path, visiblePaths, openPaths);
+    });
+
+    var selectedRow = rows.find(function(row){ return !!directMatches[row.dataset.path]; });
+    if (selectedRow && selectedRow.tagName === 'DETAILS') {
+      openPaths[selectedRow.dataset.path] = true;
+    }
+
+    var matchCount = Object.keys(directMatches).length;
+    rows.forEach(function(row){
+      var path = row.dataset.path;
+      var visible = !!visiblePaths[path];
+      var open = !!openPaths[path];
+      row.style.display = visible ? '' : 'none';
+      row.classList.toggle('search-match', !!directMatches[path]);
+      row.classList.toggle('search-ancestor', visible && !directMatches[path]);
+      if (row.tagName === 'DETAILS') {
+        if (open) {
+          row.setAttribute('open', '');
+        } else {
+          row.removeAttribute('open');
+        }
+      }
+    });
+
+    noResults.style.display = matchCount ? 'none' : 'block';
+    noResults.textContent = noResults.dataset.noResultsMessage || 'No matches';
+    setSearchStatus(matchCount ? matchCount + ' matches' : 'No matches', matchCount > 0);
+    updateGhostSuggestion(rawQuery.trim());
+    writeHashSearchQuery(rawQuery.trim());
+  }
+
   document.getElementById('expand-all').addEventListener('click', function(){
+    if (input.value) {
+      visibleRows().forEach(function(row){
+        if (row.tagName === 'DETAILS') row.setAttribute('open', '');
+      });
+      return;
+    }
     props.forEach(function(p){ p.setAttribute('open',''); });
   });
   document.getElementById('collapse-all').addEventListener('click', function(){
+    if (input.value) {
+      applySearch(input.value);
+      return;
+    }
     props.forEach(function(p){ p.removeAttribute('open'); });
   });
-  var toast = document.getElementById('toast');
-  var toastTimer;
-  document.addEventListener('keydown', function(e){
-    if (e.key === 'Escape') {
+  input.addEventListener('input', function(){
+    applySearch(this.value);
+  });
+  searchClear.addEventListener('mousedown', function(e){
+    e.preventDefault();
+  });
+  searchClear.addEventListener('click', function(){
+    input.value = '';
+    applySearch('');
+    input.focus();
+  });
+  function caretAtInputEnd(){
+    return input.selectionStart === input.value.length && input.selectionEnd === input.value.length;
+  }
+  function cycleCompletionKey(e, delta){
+    if (document.activeElement !== input) {
+      return;
+    }
+    if (completionCandidates.length) {
       e.preventDefault();
-      if (document.activeElement && document.activeElement !== document.body) {
-        document.activeElement.blur();
+      if (completionIndex < 0) {
+        completionIndex = delta > 0 ? 0 : completionCandidates.length - 1;
+      } else {
+        completionIndex = (completionIndex + delta + completionCandidates.length) % completionCandidates.length;
       }
-      location.href = document.body.dataset.basePath + '/';
+      updateGhostSuggestion(input.value);
+    }
+  }
+  function acceptCompletionKey(e){
+    if (document.activeElement !== input || !caretAtInputEnd()) {
+      return;
+    }
+    var completion = selectedCompletion() || bestCompletionForQuery(input.value);
+    if (completion) {
+      e.preventDefault();
+      input.value = completion;
+      applySearch(completion);
+    }
+  }
+  function dotAdvanceKey(e){
+    if (document.activeElement !== input || e.ctrlKey || e.metaKey || e.altKey) {
+      return;
+    }
+    if (!isPathLikeQuery(input.value, currentSuggestions())) {
+      return;
+    }
+    if (caretAtInputEnd()) {
+      e.preventDefault();
+      var dotAdvance = dotAdvanceForPathSearch(input.value, currentSuggestions());
+      if (dotAdvance) {
+        input.value = dotAdvance;
+        applySearch(dotAdvance);
+      }
+    }
+  }
+  function focusSearchKey(e){
+    if (e.ctrlKey || e.metaKey || document.activeElement === input) {
+      return;
+    }
+    e.preventDefault();
+    input.focus();
+  }
+  function escapeKey(e){
+    e.preventDefault();
+    if (input.value) {
+      var trimmed = trimPathSearch(input.value);
+      if (trimmed !== input.value) {
+        input.value = trimmed;
+        applySearch(trimmed);
+      } else {
+        input.value = '';
+        applySearch('');
+        input.blur();
+      }
+      return;
+    }
+    var hadOpen = false;
+    visibleRows().forEach(function(row){
+      if (row.tagName === 'DETAILS' && row.hasAttribute('open')) {
+        hadOpen = true;
+        row.removeAttribute('open');
+      }
+    });
+    if (hadOpen) {
+      return;
+    }
+    if (document.activeElement && document.activeElement !== document.body) {
+      document.activeElement.blur();
+      return;
+    }
+    location.href = document.body.dataset.basePath + '/';
+  }
+  var searchKeyHandlers = {
+    ArrowDown: function(e){ cycleCompletionKey(e, 1); },
+    ArrowUp: function(e){ cycleCompletionKey(e, -1); },
+    Tab: acceptCompletionKey,
+    ArrowRight: acceptCompletionKey,
+    '.': dotAdvanceKey,
+    '/': focusSearchKey,
+    Escape: escapeKey,
+  };
+  document.addEventListener('keydown', function(e){
+    var handler = Object.prototype.hasOwnProperty.call(searchKeyHandlers, e.key) ? searchKeyHandlers[e.key] : null;
+    if (handler) {
+      handler(e);
     }
   });
-  document.getElementById('copy-url').addEventListener('click', function(){
-    var url = location.origin + this.dataset.url;
-    navigator.clipboard.writeText(url).then(function(){
-      clearTimeout(toastTimer);
-      toast.classList.add('show');
-      toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 1500);
-    });
-  });
+  (function(){
+    clearSearchState();
+    var query = readHashSearchQuery();
+    if (!query) return;
+    input.value = query;
+    applySearch(query);
+  })();
 })();
+function updateThemeToggle(){
+  var toggle = document.getElementById('theme-toggle');
+  if (!toggle) return;
+  var light = document.documentElement.classList.contains('light');
+  toggle.setAttribute('aria-pressed', light ? 'true' : 'false');
+  toggle.setAttribute('aria-label', 'Light mode');
+  toggle.setAttribute('title', 'Toggle light/dark mode');
+}
 function toggleTheme(){
   document.documentElement.classList.toggle('light');
   localStorage.setItem('theme', document.documentElement.classList.contains('light') ? 'light' : 'dark');
+  updateThemeToggle();
 }
+updateThemeToggle();
 </script>
 </body>
 </html>

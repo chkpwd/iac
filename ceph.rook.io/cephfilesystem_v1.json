@@ -101,10 +101,68 @@
                     "minimum": 0,
                     "type": "integer"
                   },
+                  "crushNumFailureDomains": {
+                    "description": "Number of failure domains to use for erasure coded chunk placement.\nWhen specified along with crushOSDsPerFailureDomain, a CRUSH MSR rule will be created\nthat distributes chunks across this many failure domains.",
+                    "format": "int32",
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "crushOSDsPerFailureDomain": {
+                    "description": "Number of OSDs allowed per failure domain for erasure coded chunk placement.\nWhen specified along with crushNumFailureDomains, a CRUSH MSR rule will be created\nthat allows up to this many chunks on OSDs within each failure domain.",
+                    "format": "int32",
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
                   "dataChunks": {
                     "description": "Number of data chunks per object in an erasure coded storage pool (required for erasure-coded pool type).\nThe number of chunks required to recover an object when any single OSD is lost is the same\nas dataChunks so be aware that the larger the number of data chunks, the higher the cost of recovery.",
                     "minimum": 0,
                     "type": "integer"
+                  },
+                  "stripeUnit": {
+                    "description": "Erasure code stripe size in bytes. Ceph default is 4096 bytes (4 KiB).\nValue must be a multiple of 4096 (4Ki).",
+                    "enum": [
+                      "4Ki",
+                      "16Ki",
+                      "64Ki",
+                      "256Ki",
+                      "1Mi"
+                    ],
+                    "oneOf": [
+                      {
+                        "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "x-kubernetes-int-or-string": true
+                  },
+                  "technique": {
+                    "description": "The erasure code technique. isa supports reed_sol_van and cauchy; jerasure supports the rest.\nIf absent, the technique of the cluster's default erasure code profile is used.\nCeph can't change the technique of an existing pool, so choose it when you create the pool.\nChanging it later leaves the pool as it is, and Rook reports an error until it's changed back.",
+                    "enum": [
+                      "reed_sol_van",
+                      "cauchy",
+                      "reed_sol_r6_op",
+                      "cauchy_orig",
+                      "cauchy_good",
+                      "liberation",
+                      "blaum_roth",
+                      "liber8tion"
+                    ],
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
@@ -114,6 +172,12 @@
                 "type": [
                   "object",
                   "null"
+                ],
+                "x-kubernetes-validations": [
+                  {
+                    "message": "crushNumFailureDomains and crushOSDsPerFailureDomain must be specified together",
+                    "rule": "has(self.crushNumFailureDomains) == has(self.crushOSDsPerFailureDomain)"
+                  }
                 ]
               },
               "failureDomain": {
@@ -174,7 +238,7 @@
                       "description": "SnapshotScheduleSpec represents the snapshot scheduling settings of a mirrored pool",
                       "properties": {
                         "interval": {
-                          "description": "Interval represent the periodicity of the snapshot.",
+                          "description": "Interval represents the periodicity of the snapshot.",
                           "type": [
                             "string",
                             "null"
@@ -336,7 +400,6 @@
                 ]
               },
               "statusCheck": {
-                "additionalProperties": false,
                 "description": "The mirroring statusCheck",
                 "properties": {
                   "mirror": {
@@ -460,10 +523,68 @@
                   "minimum": 0,
                   "type": "integer"
                 },
+                "crushNumFailureDomains": {
+                  "description": "Number of failure domains to use for erasure coded chunk placement.\nWhen specified along with crushOSDsPerFailureDomain, a CRUSH MSR rule will be created\nthat distributes chunks across this many failure domains.",
+                  "format": "int32",
+                  "minimum": 1,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "crushOSDsPerFailureDomain": {
+                  "description": "Number of OSDs allowed per failure domain for erasure coded chunk placement.\nWhen specified along with crushNumFailureDomains, a CRUSH MSR rule will be created\nthat allows up to this many chunks on OSDs within each failure domain.",
+                  "format": "int32",
+                  "minimum": 1,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
                 "dataChunks": {
                   "description": "Number of data chunks per object in an erasure coded storage pool (required for erasure-coded pool type).\nThe number of chunks required to recover an object when any single OSD is lost is the same\nas dataChunks so be aware that the larger the number of data chunks, the higher the cost of recovery.",
                   "minimum": 0,
                   "type": "integer"
+                },
+                "stripeUnit": {
+                  "description": "Erasure code stripe size in bytes. Ceph default is 4096 bytes (4 KiB).\nValue must be a multiple of 4096 (4Ki).",
+                  "enum": [
+                    "4Ki",
+                    "16Ki",
+                    "64Ki",
+                    "256Ki",
+                    "1Mi"
+                  ],
+                  "oneOf": [
+                    {
+                      "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "x-kubernetes-int-or-string": true
+                },
+                "technique": {
+                  "description": "The erasure code technique. isa supports reed_sol_van and cauchy; jerasure supports the rest.\nIf absent, the technique of the cluster's default erasure code profile is used.\nCeph can't change the technique of an existing pool, so choose it when you create the pool.\nChanging it later leaves the pool as it is, and Rook reports an error until it's changed back.",
+                  "enum": [
+                    "reed_sol_van",
+                    "cauchy",
+                    "reed_sol_r6_op",
+                    "cauchy_orig",
+                    "cauchy_good",
+                    "liberation",
+                    "blaum_roth",
+                    "liber8tion"
+                  ],
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "required": [
@@ -473,6 +594,12 @@
               "type": [
                 "object",
                 "null"
+              ],
+              "x-kubernetes-validations": [
+                {
+                  "message": "crushNumFailureDomains and crushOSDsPerFailureDomain must be specified together",
+                  "rule": "has(self.crushNumFailureDomains) == has(self.crushOSDsPerFailureDomain)"
+                }
               ]
             },
             "failureDomain": {
@@ -533,7 +660,7 @@
                     "description": "SnapshotScheduleSpec represents the snapshot scheduling settings of a mirrored pool",
                     "properties": {
                       "interval": {
-                        "description": "Interval represent the periodicity of the snapshot.",
+                        "description": "Interval represents the periodicity of the snapshot.",
                         "type": [
                           "string",
                           "null"
@@ -695,7 +822,6 @@
               ]
             },
             "statusCheck": {
-              "additionalProperties": false,
               "description": "The mirroring statusCheck",
               "properties": {
                 "mirror": {
@@ -811,7 +937,7 @@
                 },
                 "probe": {
                   "additionalProperties": false,
-                  "description": "Probe describes a health check to be performed against a container to determine whether it is\nalive or ready to receive traffic.",
+                  "description": "Probe overrides the timing and thresholds of the probe Rook configures for the daemon. Only\ninitialDelaySeconds, periodSeconds, timeoutSeconds, successThreshold, failureThreshold and\nterminationGracePeriodSeconds are used, subject to Kubernetes' rules for each probe type. The\ncheck itself is always the one Rook generates for the daemon, and any exec, httpGet, tcpSocket\nor grpc handler set here is ignored. If Rook has no check to run for this probe, these\nsettings are ignored.",
                   "properties": {
                     "exec": {
                       "additionalProperties": false,
@@ -846,6 +972,13 @@
                       "additionalProperties": false,
                       "description": "GRPC specifies a GRPC HealthCheckRequest.",
                       "properties": {
+                        "mode": {
+                          "description": "mode specifies the connection mode for the gRPC health probe.\nSet to \"TLS\" to use TLS without certificate verification.\nSet to \"Plaintext\" to use a plaintext (insecure) connection explicitly.\nIf not specified, the probe uses a plaintext (insecure) connection.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "port": {
                           "description": "Port number of the gRPC service. Number must be in the range 1 to 65535.",
                           "format": "int32",
@@ -914,16 +1047,23 @@
                           ]
                         },
                         "port": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
+                          "description": "Name or number of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
+                          "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             }
                           ],
-                          "description": "Name or number of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
                           "x-kubernetes-int-or-string": true
+                        },
+                        "protocol": {
+                          "description": "Protocol selects the wire protocol for the probe connection.\nNil defaults to HTTP/1.1.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "scheme": {
                           "description": "Scheme to use for connecting to the host.\nDefaults to HTTP.",
@@ -977,15 +1117,15 @@
                           ]
                         },
                         "port": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
+                          "description": "Number or name of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
+                          "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             }
                           ],
-                          "description": "Number or name of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
                           "x-kubernetes-int-or-string": true
                         }
                       },
@@ -1025,7 +1165,6 @@
               ]
             },
             "placement": {
-              "additionalProperties": false,
               "nullable": true,
               "properties": {
                 "nodeAffinity": {
@@ -2045,7 +2184,6 @@
               ]
             },
             "resources": {
-              "additionalProperties": false,
               "description": "The resource requirements for the mds pods",
               "nullable": true,
               "properties": {
@@ -2083,15 +2221,15 @@
                 },
                 "limits": {
                   "additionalProperties": {
-                    "anyOf": [
+                    "oneOf": [
                       {
-                        "type": "integer"
+                        "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        "type": "string"
                       },
                       {
-                        "type": "string"
+                        "type": "integer"
                       }
                     ],
-                    "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                     "x-kubernetes-int-or-string": true
                   },
                   "description": "Limits describes the maximum amount of compute resources allowed.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -2102,15 +2240,15 @@
                 },
                 "requests": {
                   "additionalProperties": {
-                    "anyOf": [
+                    "oneOf": [
                       {
-                        "type": "integer"
+                        "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        "type": "string"
                       },
                       {
-                        "type": "string"
+                        "type": "integer"
                       }
                     ],
-                    "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                     "x-kubernetes-int-or-string": true
                   },
                   "description": "Requests describes the minimum amount of compute resources required.\nIf Requests is omitted for a container, it defaults to Limits if that is explicitly specified,\notherwise to an implementation-defined value. Requests cannot exceed Limits.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -2128,7 +2266,7 @@
             },
             "startupProbe": {
               "additionalProperties": false,
-              "description": "ProbeSpec is a wrapper around Probe so it can be enabled or disabled for a Ceph daemon",
+              "description": "StartupProbe configures a startup probe for the MDS daemons, which have none by default. If\nStartupProbe.Probe is set, Rook adds a startup probe that runs the MDS liveness check with the\ntiming and thresholds given there.",
               "properties": {
                 "disabled": {
                   "description": "Disabled determines whether probe is disable or not",
@@ -2139,7 +2277,7 @@
                 },
                 "probe": {
                   "additionalProperties": false,
-                  "description": "Probe describes a health check to be performed against a container to determine whether it is\nalive or ready to receive traffic.",
+                  "description": "Probe overrides the timing and thresholds of the probe Rook configures for the daemon. Only\ninitialDelaySeconds, periodSeconds, timeoutSeconds, successThreshold, failureThreshold and\nterminationGracePeriodSeconds are used, subject to Kubernetes' rules for each probe type. The\ncheck itself is always the one Rook generates for the daemon, and any exec, httpGet, tcpSocket\nor grpc handler set here is ignored. If Rook has no check to run for this probe, these\nsettings are ignored.",
                   "properties": {
                     "exec": {
                       "additionalProperties": false,
@@ -2174,6 +2312,13 @@
                       "additionalProperties": false,
                       "description": "GRPC specifies a GRPC HealthCheckRequest.",
                       "properties": {
+                        "mode": {
+                          "description": "mode specifies the connection mode for the gRPC health probe.\nSet to \"TLS\" to use TLS without certificate verification.\nSet to \"Plaintext\" to use a plaintext (insecure) connection explicitly.\nIf not specified, the probe uses a plaintext (insecure) connection.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "port": {
                           "description": "Port number of the gRPC service. Number must be in the range 1 to 65535.",
                           "format": "int32",
@@ -2242,16 +2387,23 @@
                           ]
                         },
                         "port": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
+                          "description": "Name or number of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
+                          "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             }
                           ],
-                          "description": "Name or number of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
                           "x-kubernetes-int-or-string": true
+                        },
+                        "protocol": {
+                          "description": "Protocol selects the wire protocol for the probe connection.\nNil defaults to HTTP/1.1.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "scheme": {
                           "description": "Scheme to use for connecting to the host.\nDefaults to HTTP.",
@@ -2305,15 +2457,15 @@
                           ]
                         },
                         "port": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
+                          "description": "Number or name of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
+                          "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             }
                           ],
-                          "description": "Number or name of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
                           "x-kubernetes-int-or-string": true
                         }
                       },
@@ -2426,7 +2578,7 @@
                 "description": "SnapshotScheduleSpec represents the snapshot scheduling settings of a mirrored pool",
                 "properties": {
                   "interval": {
-                    "description": "Interval represent the periodicity of the snapshot.",
+                    "description": "Interval represents the periodicity of the snapshot.",
                     "type": [
                       "string",
                       "null"
@@ -2482,7 +2634,6 @@
           ]
         },
         "statusCheck": {
-          "additionalProperties": false,
           "description": "The mirroring statusCheck",
           "properties": {
             "mirror": {
@@ -2531,7 +2682,6 @@
       "type": "object"
     },
     "status": {
-      "additionalProperties": false,
       "description": "CephFilesystemStatus represents the status of a Ceph Filesystem",
       "properties": {
         "cephx": {
@@ -2553,6 +2703,15 @@
                   "format": "int32",
                   "type": [
                     "integer",
+                    "null"
+                  ]
+                },
+                "keyType": {
+                  "description": "KeyType identifies the CephX key type for the current generation's keys, if known.\nIf unknown, the value will be empty.",
+                  "maxLength": 7,
+                  "minLength": 3,
+                  "type": [
+                    "string",
                     "null"
                   ]
                 }
@@ -2607,7 +2766,7 @@
                 ]
               },
               "type": {
-                "description": "ConditionType represent a resource's status",
+                "description": "ConditionType represents a resource's status",
                 "type": [
                   "string",
                   "null"
@@ -2632,6 +2791,14 @@
             "null"
           ]
         },
+        "message": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "mirroringStatus": {
           "additionalProperties": false,
           "description": "MirroringStatus is the filesystem mirroring status",
@@ -2640,7 +2807,7 @@
               "description": "PoolMirroringStatus is the mirroring status of a filesystem",
               "items": {
                 "additionalProperties": false,
-                "description": "FilesystemMirrorInfoSpec is the filesystem mirror status of a given filesystem",
+                "description": "FilesystemMirroringInfo is the filesystem mirror status of a given filesystem",
                 "properties": {
                   "daemon_id": {
                     "description": "DaemonID is the cephfs-mirror name",
@@ -2684,7 +2851,7 @@
                             "properties": {
                               "remote": {
                                 "additionalProperties": false,
-                                "description": "Remote are the remote cluster information",
+                                "description": "Remote is the remote cluster information",
                                 "properties": {
                                   "client_name": {
                                     "description": "ClientName is cephx name",
@@ -2715,7 +2882,7 @@
                               },
                               "stats": {
                                 "additionalProperties": false,
-                                "description": "Stats are the stat a peer mirror",
+                                "description": "Stats is the mirror stat for a given peer",
                                 "properties": {
                                   "failure_count": {
                                     "description": "FailureCount is the number of mirroring failure",
@@ -2777,14 +2944,14 @@
               ]
             },
             "lastChanged": {
-              "description": "LastChanged is the last time time the status last changed",
+              "description": "LastChanged is the last time the status last changed",
               "type": [
                 "string",
                 "null"
               ]
             },
             "lastChecked": {
-              "description": "LastChecked is the last time time the status was checked",
+              "description": "LastChecked is the last time the status was checked",
               "type": [
                 "string",
                 "null"
@@ -2805,7 +2972,7 @@
           ]
         },
         "phase": {
-          "description": "ConditionType represent a resource's status",
+          "description": "ConditionType represents a resource's status",
           "type": [
             "string",
             "null"
@@ -2823,14 +2990,14 @@
               ]
             },
             "lastChanged": {
-              "description": "LastChanged is the last time time the status last changed",
+              "description": "LastChanged is the last time the status last changed",
               "type": [
                 "string",
                 "null"
               ]
             },
             "lastChecked": {
-              "description": "LastChecked is the last time time the status was checked",
+              "description": "LastChecked is the last time the status was checked",
               "type": [
                 "string",
                 "null"

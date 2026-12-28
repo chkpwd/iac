@@ -53,14 +53,25 @@
           ]
         },
         "image": {
-          "description": "Image is the container image to use for the NVMe-oF gateway daemon.\nFor example, quay.io/ceph/nvmeof:1.5",
+          "description": "Image is the container image to use for the NVMe-oF gateway daemon.\nFor example, quay.io/ceph/nvmeof:1.5\nIf not specified, the image is fetched from the Ceph mon config store\n(mgr/cephadm/container_image_nvmeof).",
+          "maxLength": 1024,
           "minLength": 1,
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "instances": {
           "description": "The number of active gateway instances",
           "minimum": 1,
           "type": "integer"
+        },
+        "interruptMode": {
+          "description": "InterruptMode controls whether SPDK runs in interrupt mode (true) or poll mode (false).\nIn interrupt mode, SPDK reactors only consume CPU when processing I/O, dramatically\nreducing idle CPU usage. In poll mode, reactors spin at 100% CPU per core for lowest\nlatency under heavy I/O workloads.\nIf not set, defaults to true (interrupt mode).",
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "labels": {
           "additionalProperties": {
@@ -74,7 +85,7 @@
         },
         "livenessProbe": {
           "additionalProperties": false,
-          "description": "A liveness-probe to verify that gateway has valid run-time state.\nIf LivenessProbe.Disabled is false and LivenessProbe.Probe is nil uses default probe.",
+          "description": "A liveness-probe to verify that gateway has valid run-time state.\nIf LivenessProbe is set and LivenessProbe.Disabled is false, the default probe is used, with\nthe timing and thresholds of LivenessProbe.Probe applied to it.",
           "properties": {
             "disabled": {
               "description": "Disabled determines whether probe is disable or not",
@@ -85,7 +96,7 @@
             },
             "probe": {
               "additionalProperties": false,
-              "description": "Probe describes a health check to be performed against a container to determine whether it is\nalive or ready to receive traffic.",
+              "description": "Probe overrides the timing and thresholds of the probe Rook configures for the daemon. Only\ninitialDelaySeconds, periodSeconds, timeoutSeconds, successThreshold, failureThreshold and\nterminationGracePeriodSeconds are used, subject to Kubernetes' rules for each probe type. The\ncheck itself is always the one Rook generates for the daemon, and any exec, httpGet, tcpSocket\nor grpc handler set here is ignored. If Rook has no check to run for this probe, these\nsettings are ignored.",
               "properties": {
                 "exec": {
                   "additionalProperties": false,
@@ -120,6 +131,13 @@
                   "additionalProperties": false,
                   "description": "GRPC specifies a GRPC HealthCheckRequest.",
                   "properties": {
+                    "mode": {
+                      "description": "mode specifies the connection mode for the gRPC health probe.\nSet to \"TLS\" to use TLS without certificate verification.\nSet to \"Plaintext\" to use a plaintext (insecure) connection explicitly.\nIf not specified, the probe uses a plaintext (insecure) connection.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "port": {
                       "description": "Port number of the gRPC service. Number must be in the range 1 to 65535.",
                       "format": "int32",
@@ -188,16 +206,23 @@
                       ]
                     },
                     "port": {
-                      "anyOf": [
-                        {
-                          "type": "integer"
-                        },
+                      "description": "Name or number of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
+                      "oneOf": [
                         {
                           "type": "string"
+                        },
+                        {
+                          "type": "integer"
                         }
                       ],
-                      "description": "Name or number of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
                       "x-kubernetes-int-or-string": true
+                    },
+                    "protocol": {
+                      "description": "Protocol selects the wire protocol for the probe connection.\nNil defaults to HTTP/1.1.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "scheme": {
                       "description": "Scheme to use for connecting to the host.\nDefaults to HTTP.",
@@ -251,15 +276,15 @@
                       ]
                     },
                     "port": {
-                      "anyOf": [
-                        {
-                          "type": "integer"
-                        },
+                      "description": "Number or name of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
+                      "oneOf": [
                         {
                           "type": "string"
+                        },
+                        {
+                          "type": "integer"
                         }
                       ],
-                      "description": "Number or name of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
                       "x-kubernetes-int-or-string": true
                     }
                   },
@@ -1322,11 +1347,6 @@
             "null"
           ]
         },
-        "pool": {
-          "description": "Pool is the RADOS pool where NVMe-oF configuration is stored",
-          "minLength": 1,
-          "type": "string"
-        },
         "ports": {
           "additionalProperties": false,
           "description": "Ports configuration for the NVMe-oF gateway",
@@ -1422,15 +1442,15 @@
             },
             "limits": {
               "additionalProperties": {
-                "anyOf": [
+                "oneOf": [
                   {
-                    "type": "integer"
+                    "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                    "type": "string"
                   },
                   {
-                    "type": "string"
+                    "type": "integer"
                   }
                 ],
-                "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                 "x-kubernetes-int-or-string": true
               },
               "description": "Limits describes the maximum amount of compute resources allowed.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -1441,15 +1461,15 @@
             },
             "requests": {
               "additionalProperties": {
-                "anyOf": [
+                "oneOf": [
                   {
-                    "type": "integer"
+                    "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                    "type": "string"
                   },
                   {
-                    "type": "string"
+                    "type": "integer"
                   }
                 ],
-                "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                 "x-kubernetes-int-or-string": true
               },
               "description": "Requests describes the minimum amount of compute resources required.\nIf Requests is omitted for a container, it defaults to Limits if that is explicitly specified,\notherwise to an implementation-defined value. Requests cannot exceed Limits.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -1467,9 +1487,7 @@
       },
       "required": [
         "group",
-        "image",
-        "instances",
-        "pool"
+        "instances"
       ],
       "type": "object"
     },
@@ -1496,6 +1514,15 @@
                   "format": "int32",
                   "type": [
                     "integer",
+                    "null"
+                  ]
+                },
+                "keyType": {
+                  "description": "KeyType identifies the CephX key type for the current generation's keys, if known.\nIf unknown, the value will be empty.",
+                  "maxLength": 7,
+                  "minLength": 3,
+                  "type": [
+                    "string",
                     "null"
                   ]
                 }
@@ -1550,7 +1577,7 @@
                 ]
               },
               "type": {
-                "description": "ConditionType represent a resource's status",
+                "description": "ConditionType represents a resource's status",
                 "type": [
                   "string",
                   "null"
@@ -1561,6 +1588,14 @@
           },
           "type": [
             "array",
+            "null"
+          ]
+        },
+        "message": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": [
+            "string",
             "null"
           ]
         },

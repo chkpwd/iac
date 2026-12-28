@@ -123,8 +123,15 @@
                   "null"
                 ]
               },
+              "skipAfterPreHooks": {
+                "description": "SkipAfterPreHooks excludes this check from every health check run after\nthe pre-hooks have completed, before the first batch and between batches.\nSet it on checks the pre-hooks themselves invalidate for the upgrade\nwindow (for example a Ceph HEALTH_OK check while a pre-hook holds\n`noout`). The initial check before the pre-hooks always runs. Only\nTalosUpgrade has hooks, so this has no effect on a KubernetesUpgrade.",
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
               "timeout": {
-                "description": "Timeout for this health check",
+                "description": "Timeout has no effect and is kept for compatibility. Health checks are\nre-evaluated until they pass; a failing check never fails the upgrade.",
                 "minLength": 2,
                 "pattern": "^([0-9]+[smh])+$",
                 "type": [
@@ -289,6 +296,13 @@
             "null"
           ]
         },
+        "completionCycles": {
+          "description": "CompletionCycles counts Completed→Pending re-entries: a completed run\nre-opened because a node still lags the target version. Bounds restart\nloops; reset by spec changes and the reset annotation.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "conditions": {
           "description": "Conditions report the upgrade's \"Progressing\" and \"Ready\" status.",
           "items": {
@@ -369,6 +383,14 @@
             "null"
           ]
         },
+        "healthChecksFailingSince": {
+          "description": "HealthChecksFailingSince is when spec.healthChecks started failing in\ntheir current streak; cleared once they pass. It spaces out the\nre-evaluations while they keep failing and times how long they took\nto pass.",
+          "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "history": {
           "description": "History records past version transitions on this CR, newest first",
           "items": {
@@ -436,7 +458,7 @@
             ],
             "type": "object"
           },
-          "maxItems": 10,
+          "maxItems": 3,
           "type": [
             "array",
             "null"

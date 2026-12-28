@@ -198,15 +198,15 @@
                           "pattern": "^[1-9]+[0-9]*([EPTGMK]i|[EPTGMk])?$"
                         }
                       ],
-                      "anyOf": [
-                        {
-                          "type": "integer"
-                        },
+                      "description": "Value specifies the bandwidth limit.",
+                      "oneOf": [
                         {
                           "type": "string"
+                        },
+                        {
+                          "type": "integer"
                         }
                       ],
-                      "description": "Value specifies the bandwidth limit.",
                       "x-kubernetes-int-or-string": true
                     }
                   },
@@ -251,15 +251,15 @@
                           "pattern": "^[1-9]+[0-9]*([EPTGMK]i|[EPTGMk])?$"
                         }
                       ],
-                      "anyOf": [
-                        {
-                          "type": "integer"
-                        },
+                      "description": "Value specifies the bandwidth limit.",
+                      "oneOf": [
                         {
                           "type": "string"
+                        },
+                        {
+                          "type": "integer"
                         }
                       ],
-                      "description": "Value specifies the bandwidth limit.",
                       "x-kubernetes-int-or-string": true
                     }
                   },
@@ -445,20 +445,140 @@
           ]
         },
         "compression": {
-          "description": "The compression config for the http streams.\n\nDeprecated: Use Compressor instead.",
+          "description": "The compression config for the http streams.\n\nDeprecated: Use Compressor instead. This field will be removed in v1.11.",
           "items": {
             "additionalProperties": false,
             "description": "Compression defines the config of enabling compression.\nThis can help reduce the bandwidth at the expense of higher CPU.",
             "properties": {
               "brotli": {
+                "additionalProperties": false,
                 "description": "The configuration for Brotli compressor.",
+                "properties": {
+                  "chunkSize": {
+                    "description": "ChunkSize is the size in bytes of the compressor's next output buffer, from\n4096 to 65536. If not set, defaults to 4096.",
+                    "format": "int32",
+                    "maximum": 65536,
+                    "minimum": 4096,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "disableLiteralContextModeling": {
+                    "description": "DisableLiteralContextModeling disables the \"literal context modeling\" format\nfeature. This flag is a \"decoding-speed vs compression ratio\" trade-off.\nIf not set, defaults to false.",
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "encoderMode": {
+                    "description": "EncoderMode tunes the encoder for a specific input.\nIf not set, defaults to Default.",
+                    "enum": [
+                      "Default",
+                      "Generic",
+                      "Text",
+                      "Font"
+                    ],
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "inputBlockBits": {
+                    "description": "InputBlockBits represents the base two logarithm of the compressor's input block\nsize, from 16 to 24. Larger input block results in better compression at the\nexpense of memory usage. If not set, defaults to 24.",
+                    "format": "int32",
+                    "maximum": 24,
+                    "minimum": 16,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "quality": {
+                    "description": "Quality controls the main compression speed-density lever, from 0 to 11.\nThe higher the quality, the slower the compression. If not set, defaults to 3.",
+                    "format": "int32",
+                    "maximum": 11,
+                    "minimum": 0,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "windowBits": {
+                    "description": "WindowBits represents the base two logarithm of the compressor's window size,\nfrom 10 to 24. Larger window results in better compression at the expense of\nmemory usage. If not set, defaults to 18.",
+                    "format": "int32",
+                    "maximum": 24,
+                    "minimum": 10,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                },
                 "type": [
                   "object",
                   "null"
                 ]
               },
               "gzip": {
+                "additionalProperties": false,
                 "description": "The configuration for GZIP compressor.",
+                "properties": {
+                  "chunkSize": {
+                    "description": "ChunkSize is the size in bytes of zlib's next output buffer, from 4096 to 65536.\nIf not set, defaults to 4096.",
+                    "format": "int32",
+                    "maximum": 65536,
+                    "minimum": 4096,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "compressionLevel": {
+                    "description": "CompressionLevel sets the zlib compression level, from 1 (fastest compression,\nlowest compression ratio) to 9 (slowest compression, best compression ratio).\nIf not set, Envoy uses the zlib default level, which is equivalent to level 6.",
+                    "format": "int32",
+                    "maximum": 9,
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "compressionStrategy": {
+                    "description": "CompressionStrategy selects the zlib compression strategy, which is directly\nrelated to the characteristics of the content. Most of the time \"Default\" is\nthe best choice. If not set, defaults to Default.",
+                    "enum": [
+                      "Default",
+                      "Filtered",
+                      "HuffmanOnly",
+                      "RLE",
+                      "Fixed"
+                    ],
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "memoryLevel": {
+                    "description": "MemoryLevel controls the amount of internal memory used by zlib, from 1 to 9.\nHigher values use more memory, but are faster and produce better compression\nresults. If not set, defaults to 5.",
+                    "format": "int32",
+                    "maximum": 9,
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "windowBits": {
+                    "description": "WindowBits represents the base two logarithm of the compressor's window size,\nfrom 9 to 15. Larger window results in better compression at the expense of\nmemory usage. If not set, defaults to 12, which will produce a 4096 bytes window.",
+                    "format": "int32",
+                    "maximum": 15,
+                    "minimum": 9,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                },
                 "type": [
                   "object",
                   "null"
@@ -473,15 +593,18 @@
                     "pattern": "^[1-9]+[0-9]*([EPTGMK]i|[EPTGMk])?$"
                   }
                 ],
-                "anyOf": [
+                "description": "MinContentLength defines the minimum response size in bytes to apply compression.\nResponses smaller than this threshold will not be compressed.\nMust be at least 30 bytes as enforced by Envoy Proxy.\nNote that when the suffix is not provided, the value is interpreted as bytes.\nDefault: 30 bytes",
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
                   {
                     "type": "integer"
                   },
                   {
-                    "type": "string"
+                    "type": "null"
                   }
                 ],
-                "description": "MinContentLength defines the minimum response size in bytes to apply compression.\nResponses smaller than this threshold will not be compressed.\nMust be at least 30 bytes as enforced by Envoy Proxy.\nNote that when the suffix is not provided, the value is interpreted as bytes.\nDefault: 30 bytes",
                 "x-kubernetes-int-or-string": true
               },
               "type": {
@@ -494,7 +617,56 @@
                 "type": "string"
               },
               "zstd": {
+                "additionalProperties": false,
                 "description": "The configuration for Zstd compressor.",
+                "properties": {
+                  "chunkSize": {
+                    "description": "ChunkSize is the size in bytes of the compressor's next output buffer, from\n4096 to 65536. If not set, defaults to 4096.",
+                    "format": "int32",
+                    "maximum": 65536,
+                    "minimum": 4096,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "compressionLevel": {
+                    "description": "CompressionLevel sets the compression parameters according to the pre-defined\nzstd compression level table, from 1 to 22. Note that the exact compression\nparameters are dynamically determined, depending on both compression level and\nsource content size (when known). If not set, defaults to 3.",
+                    "format": "int32",
+                    "maximum": 22,
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "enableChecksum": {
+                    "description": "EnableChecksum specifies whether a 32-bits checksum of the content is written\nat the end of the frame. If not set, defaults to false.",
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "strategy": {
+                    "description": "Strategy selects the zstd compression strategy. The higher the value of the\nselected strategy, the more complex it is, resulting in stronger and slower\ncompression. If not set, defaults to Default.",
+                    "enum": [
+                      "Default",
+                      "Fast",
+                      "DFast",
+                      "Greedy",
+                      "Lazy",
+                      "Lazy2",
+                      "BTLazy2",
+                      "BTOpt",
+                      "BTUltra",
+                      "BTUltra2"
+                    ],
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
                 "type": [
                   "object",
                   "null"
@@ -504,11 +676,32 @@
             "required": [
               "type"
             ],
-            "type": "object"
+            "type": "object",
+            "x-kubernetes-validations": [
+              {
+                "message": "The brotli configuration is only allowed when the type is Brotli.",
+                "rule": "!has(self.brotli) || self.type == 'Brotli'"
+              },
+              {
+                "message": "The gzip configuration is only allowed when the type is Gzip.",
+                "rule": "!has(self.gzip) || self.type == 'Gzip'"
+              },
+              {
+                "message": "The zstd configuration is only allowed when the type is Zstd.",
+                "rule": "!has(self.zstd) || self.type == 'Zstd'"
+              }
+            ]
           },
+          "maxItems": 3,
           "type": [
             "array",
             "null"
+          ],
+          "x-kubernetes-validations": [
+            {
+              "message": "compression types must be unique",
+              "rule": "self.all(c, self.filter(o, o.type == c.type).size() == 1)"
+            }
           ]
         },
         "compressor": {
@@ -518,14 +711,134 @@
             "description": "Compression defines the config of enabling compression.\nThis can help reduce the bandwidth at the expense of higher CPU.",
             "properties": {
               "brotli": {
+                "additionalProperties": false,
                 "description": "The configuration for Brotli compressor.",
+                "properties": {
+                  "chunkSize": {
+                    "description": "ChunkSize is the size in bytes of the compressor's next output buffer, from\n4096 to 65536. If not set, defaults to 4096.",
+                    "format": "int32",
+                    "maximum": 65536,
+                    "minimum": 4096,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "disableLiteralContextModeling": {
+                    "description": "DisableLiteralContextModeling disables the \"literal context modeling\" format\nfeature. This flag is a \"decoding-speed vs compression ratio\" trade-off.\nIf not set, defaults to false.",
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "encoderMode": {
+                    "description": "EncoderMode tunes the encoder for a specific input.\nIf not set, defaults to Default.",
+                    "enum": [
+                      "Default",
+                      "Generic",
+                      "Text",
+                      "Font"
+                    ],
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "inputBlockBits": {
+                    "description": "InputBlockBits represents the base two logarithm of the compressor's input block\nsize, from 16 to 24. Larger input block results in better compression at the\nexpense of memory usage. If not set, defaults to 24.",
+                    "format": "int32",
+                    "maximum": 24,
+                    "minimum": 16,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "quality": {
+                    "description": "Quality controls the main compression speed-density lever, from 0 to 11.\nThe higher the quality, the slower the compression. If not set, defaults to 3.",
+                    "format": "int32",
+                    "maximum": 11,
+                    "minimum": 0,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "windowBits": {
+                    "description": "WindowBits represents the base two logarithm of the compressor's window size,\nfrom 10 to 24. Larger window results in better compression at the expense of\nmemory usage. If not set, defaults to 18.",
+                    "format": "int32",
+                    "maximum": 24,
+                    "minimum": 10,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                },
                 "type": [
                   "object",
                   "null"
                 ]
               },
               "gzip": {
+                "additionalProperties": false,
                 "description": "The configuration for GZIP compressor.",
+                "properties": {
+                  "chunkSize": {
+                    "description": "ChunkSize is the size in bytes of zlib's next output buffer, from 4096 to 65536.\nIf not set, defaults to 4096.",
+                    "format": "int32",
+                    "maximum": 65536,
+                    "minimum": 4096,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "compressionLevel": {
+                    "description": "CompressionLevel sets the zlib compression level, from 1 (fastest compression,\nlowest compression ratio) to 9 (slowest compression, best compression ratio).\nIf not set, Envoy uses the zlib default level, which is equivalent to level 6.",
+                    "format": "int32",
+                    "maximum": 9,
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "compressionStrategy": {
+                    "description": "CompressionStrategy selects the zlib compression strategy, which is directly\nrelated to the characteristics of the content. Most of the time \"Default\" is\nthe best choice. If not set, defaults to Default.",
+                    "enum": [
+                      "Default",
+                      "Filtered",
+                      "HuffmanOnly",
+                      "RLE",
+                      "Fixed"
+                    ],
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "memoryLevel": {
+                    "description": "MemoryLevel controls the amount of internal memory used by zlib, from 1 to 9.\nHigher values use more memory, but are faster and produce better compression\nresults. If not set, defaults to 5.",
+                    "format": "int32",
+                    "maximum": 9,
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "windowBits": {
+                    "description": "WindowBits represents the base two logarithm of the compressor's window size,\nfrom 9 to 15. Larger window results in better compression at the expense of\nmemory usage. If not set, defaults to 12, which will produce a 4096 bytes window.",
+                    "format": "int32",
+                    "maximum": 15,
+                    "minimum": 9,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                },
                 "type": [
                   "object",
                   "null"
@@ -540,15 +853,18 @@
                     "pattern": "^[1-9]+[0-9]*([EPTGMK]i|[EPTGMk])?$"
                   }
                 ],
-                "anyOf": [
+                "description": "MinContentLength defines the minimum response size in bytes to apply compression.\nResponses smaller than this threshold will not be compressed.\nMust be at least 30 bytes as enforced by Envoy Proxy.\nNote that when the suffix is not provided, the value is interpreted as bytes.\nDefault: 30 bytes",
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
                   {
                     "type": "integer"
                   },
                   {
-                    "type": "string"
+                    "type": "null"
                   }
                 ],
-                "description": "MinContentLength defines the minimum response size in bytes to apply compression.\nResponses smaller than this threshold will not be compressed.\nMust be at least 30 bytes as enforced by Envoy Proxy.\nNote that when the suffix is not provided, the value is interpreted as bytes.\nDefault: 30 bytes",
                 "x-kubernetes-int-or-string": true
               },
               "type": {
@@ -561,7 +877,56 @@
                 "type": "string"
               },
               "zstd": {
+                "additionalProperties": false,
                 "description": "The configuration for Zstd compressor.",
+                "properties": {
+                  "chunkSize": {
+                    "description": "ChunkSize is the size in bytes of the compressor's next output buffer, from\n4096 to 65536. If not set, defaults to 4096.",
+                    "format": "int32",
+                    "maximum": 65536,
+                    "minimum": 4096,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "compressionLevel": {
+                    "description": "CompressionLevel sets the compression parameters according to the pre-defined\nzstd compression level table, from 1 to 22. Note that the exact compression\nparameters are dynamically determined, depending on both compression level and\nsource content size (when known). If not set, defaults to 3.",
+                    "format": "int32",
+                    "maximum": 22,
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "enableChecksum": {
+                    "description": "EnableChecksum specifies whether a 32-bits checksum of the content is written\nat the end of the frame. If not set, defaults to false.",
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "strategy": {
+                    "description": "Strategy selects the zstd compression strategy. The higher the value of the\nselected strategy, the more complex it is, resulting in stronger and slower\ncompression. If not set, defaults to Default.",
+                    "enum": [
+                      "Default",
+                      "Fast",
+                      "DFast",
+                      "Greedy",
+                      "Lazy",
+                      "Lazy2",
+                      "BTLazy2",
+                      "BTOpt",
+                      "BTUltra",
+                      "BTUltra2"
+                    ],
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
                 "type": [
                   "object",
                   "null"
@@ -571,11 +936,32 @@
             "required": [
               "type"
             ],
-            "type": "object"
+            "type": "object",
+            "x-kubernetes-validations": [
+              {
+                "message": "The brotli configuration is only allowed when the type is Brotli.",
+                "rule": "!has(self.brotli) || self.type == 'Brotli'"
+              },
+              {
+                "message": "The gzip configuration is only allowed when the type is Gzip.",
+                "rule": "!has(self.gzip) || self.type == 'Gzip'"
+              },
+              {
+                "message": "The zstd configuration is only allowed when the type is Zstd.",
+                "rule": "!has(self.zstd) || self.type == 'Zstd'"
+              }
+            ]
           },
+          "maxItems": 3,
           "type": [
             "array",
             "null"
+          ],
+          "x-kubernetes-validations": [
+            {
+              "message": "compressor types must be unique",
+              "rule": "self.all(c, self.filter(o, o.type == c.type).size() == 1)"
+            }
           ]
         },
         "connection": {
@@ -591,15 +977,18 @@
                   "pattern": "^[1-9]+[0-9]*([EPTGMK]i|[EPTGMk])?$"
                 }
               ],
-              "anyOf": [
+              "description": "BufferLimit Soft limit on size of the cluster’s connections read and write buffers.\nBufferLimit applies to connection streaming (maybe non-streaming) channel between processes, it's in user space.\nIf unspecified, an implementation defined default is applied (32768 bytes).\nFor example, 20Mi, 1Gi, 256Ki etc.\nNote: that when the suffix is not provided, the value is interpreted as bytes.",
+              "oneOf": [
+                {
+                  "type": "string"
+                },
                 {
                   "type": "integer"
                 },
                 {
-                  "type": "string"
+                  "type": "null"
                 }
               ],
-              "description": "BufferLimit Soft limit on size of the cluster’s connections read and write buffers.\nBufferLimit applies to connection streaming (maybe non-streaming) channel between processes, it's in user space.\nIf unspecified, an implementation defined default is applied (32768 bytes).\nFor example, 20Mi, 1Gi, 256Ki etc.\nNote: that when the suffix is not provided, the value is interpreted as bytes.",
               "x-kubernetes-int-or-string": true
             },
             "preconnect": {
@@ -640,15 +1029,18 @@
                   "pattern": "^[1-9]+[0-9]*([EPTGMK]i|[EPTGMk])?$"
                 }
               ],
-              "anyOf": [
+              "description": "SocketBufferLimit provides configuration for the maximum buffer size in bytes for each socket\nto backend.\nSocketBufferLimit applies to socket streaming channel between TCP/IP stacks, it's in kernel space.\nFor example, 20Mi, 1Gi, 256Ki etc.\nNote that when the suffix is not provided, the value is interpreted as bytes.",
+              "oneOf": [
+                {
+                  "type": "string"
+                },
                 {
                   "type": "integer"
                 },
                 {
-                  "type": "string"
+                  "type": "null"
                 }
               ],
-              "description": "SocketBufferLimit provides configuration for the maximum buffer size in bytes for each socket\nto backend.\nSocketBufferLimit applies to socket streaming channel between TCP/IP stacks, it's in kernel space.\nFor example, 20Mi, 1Gi, 256Ki etc.\nNote that when the suffix is not provided, the value is interpreted as bytes.",
               "x-kubernetes-int-or-string": true
             }
           },
@@ -794,14 +1186,115 @@
               "additionalProperties": false,
               "description": "Active health check configuration",
               "properties": {
+                "disableConnectionReuse": {
+                  "description": "DisableConnectionReuse determines whether the active health check connection to a\nbackend host is closed after each health check probe. When set to true, Envoy opens a\nnew connection for each health check, which is useful for backends (such as\nhaproxy-style agent checks) that do not expect a reused connection.\nDefaults to false, which reuses the connection across probes.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
                 "grpc": {
                   "additionalProperties": false,
                   "description": "GRPC defines the configuration of the GRPC health checker.\nIt's optional, and can only be used if the specified type is GRPC.",
                   "properties": {
+                    "hostname": {
+                      "description": "Hostname defines the value of the :authority header sent with active gRPC\nhealth checks. Authority selection uses this order: this field, the\nassociated Backend endpoint hostname if available, then the effective Route\nhostname. If none of them is set, Envoy falls back to the name of the\ncluster, which is not a valid authority and is rejected by some gRPC\nservers.",
+                      "maxLength": 253,
+                      "minLength": 1,
+                      "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "service": {
                       "description": "Service to send in the health check request.\nIf this is not specified, then the health check request applies to the entire\nserver and not to a specific service.",
                       "type": [
                         "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "healthCheckLog": {
+                  "additionalProperties": false,
+                  "description": "HealthCheckLog defines health check event logging configuration for this cluster.\nWhen set, HC probe outcomes are logged to the configured sinks.\nTakes precedence over the gateway-level EnvoyProxy.spec.telemetry.healthCheckLog.",
+                  "properties": {
+                    "matches": {
+                      "description": "Matches defines which health check probe outcomes produce a log entry.\nWhen omitted or empty, all events are logged.\n\nEach value must be unique. Multiple values are ORed. If any failure type is\nspecified then a success type must also be specified, and vice versa.",
+                      "items": {
+                        "description": "ProxyHealthCheckLogEventType specifies which health check probe outcomes produce a log entry.",
+                        "enum": [
+                          "Failure",
+                          "FailureSeriesStart",
+                          "Success",
+                          "HealthyTransition"
+                        ],
+                        "type": "string"
+                      },
+                      "maxItems": 4,
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "x-kubernetes-list-type": "set",
+                      "x-kubernetes-validations": [
+                        {
+                          "message": "a failure type and a success type must both be specified together",
+                          "rule": "self.exists(e, e == 'Failure' || e == 'FailureSeriesStart') == self.exists(e, e == 'Success' || e == 'HealthyTransition')"
+                        }
+                      ]
+                    },
+                    "sinks": {
+                      "description": "Sinks defines where health check events are written.\nWhen omitted, events are written to /dev/stdout.",
+                      "items": {
+                        "additionalProperties": false,
+                        "description": "ProxyHealthCheckLogSink defines a destination for health check event logs.",
+                        "properties": {
+                          "file": {
+                            "additionalProperties": false,
+                            "description": "File defines the file sink configuration.\nRequired when type is File.",
+                            "properties": {
+                              "path": {
+                                "description": "Path specifies the file path for health check event output.\nUse /dev/stdout to write to standard output.",
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path"
+                            ],
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "type": {
+                            "description": "Type defines the type of sink.",
+                            "enum": [
+                              "File"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "type": "object",
+                        "x-kubernetes-validations": [
+                          {
+                            "message": "If ProxyHealthCheckLogSink type is File, file field needs to be set.",
+                            "rule": "self.type == 'File' ? has(self.file) : !has(self.file)"
+                          }
+                        ]
+                      },
+                      "maxItems": 1,
+                      "type": [
+                        "array",
                         "null"
                       ]
                     }
@@ -906,6 +1399,7 @@
                     },
                     "method": {
                       "description": "Method defines the HTTP method used for health checking.\nDefaults to GET",
+                      "maxLength": 16,
                       "type": [
                         "string",
                         "null"
@@ -916,6 +1410,75 @@
                       "maxLength": 1024,
                       "minLength": 1,
                       "type": "string"
+                    },
+                    "protocol": {
+                      "default": "Auto",
+                      "description": "Protocol is the HTTP protocol that active health check requests are sent with.\n\nDefaults to Auto, which uses the same protocol as regular requests to the backend:\n\n  - HTTP2 for a backend configured for HTTP/2, through a `kubernetes.io/h2c`,\n    `gateway.envoyproxy.io/h2c` or `grpc` appProtocol, or as the backend of a\n    GRPCRoute.\n  - The protocol negotiated through ALPN for a TLS backend that negotiates it,\n    with HTTP1 as the fallback when nothing is negotiated.\n  - HTTP1 otherwise.\n\nSet HTTP1 or HTTP2 when the health check endpoint speaks a different protocol than\nthe application, for example a backend that serves HTTP/1.1 traffic but only\naccepts HTTP/2 health checks. An explicit protocol is always used as is.",
+                      "enum": [
+                        "Auto",
+                        "HTTP1",
+                        "HTTP2"
+                      ],
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "requestBody": {
+                      "additionalProperties": false,
+                      "description": "RequestBody defines the HTTP request body payload sent during health checking.",
+                      "properties": {
+                        "binary": {
+                          "description": "Binary payload base64 encoded.",
+                          "format": "byte",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "text": {
+                          "description": "Text payload in plain text.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "type": {
+                          "allOf": [
+                            {
+                              "enum": [
+                                "Text",
+                                "Binary"
+                              ]
+                            },
+                            {
+                              "enum": [
+                                "Text",
+                                "Binary"
+                              ]
+                            }
+                          ],
+                          "description": "Type defines the type of the payload.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-kubernetes-validations": [
+                        {
+                          "message": "If payload type is Text, text field needs to be set.",
+                          "rule": "self.type == 'Text' ? has(self.text) : !has(self.text)"
+                        },
+                        {
+                          "message": "If payload type is Binary, binary field needs to be set.",
+                          "rule": "self.type == 'Binary' ? has(self.binary) : !has(self.binary)"
+                        }
+                      ]
                     },
                     "retriableStatuses": {
                       "description": "RetriableStatuses defines a list of HTTP response statuses considered retriable.\nResponses matching these statuses count towards the unhealthy threshold but\ndo not result in the host being considered immediately unhealthy.\nThe expected statuses take precedence for any range overlaps with this field.",
@@ -937,6 +1500,12 @@
                   "type": [
                     "object",
                     "null"
+                  ],
+                  "x-kubernetes-validations": [
+                    {
+                      "message": "The requestBody field can only be set when method is POST or PUT.",
+                      "rule": "!has(self.requestBody) || (has(self.method) \u0026\u0026 self.method.upperAscii() in ['POST','PUT'])"
+                    }
                   ]
                 },
                 "initialJitter": {
@@ -954,6 +1523,12 @@
                   "type": [
                     "string",
                     "null"
+                  ],
+                  "x-kubernetes-validations": [
+                    {
+                      "message": "interval must be greater than 0",
+                      "rule": "duration(self) \u003e duration('0s')"
+                    }
                   ]
                 },
                 "overrides": {
@@ -1105,6 +1680,12 @@
                   "type": [
                     "string",
                     "null"
+                  ],
+                  "x-kubernetes-validations": [
+                    {
+                      "message": "timeout must be greater than 0",
+                      "rule": "duration(self) \u003e duration('0s')"
+                    }
                   ]
                 },
                 "type": {
@@ -1189,6 +1770,12 @@
                   "type": [
                     "string",
                     "null"
+                  ],
+                  "x-kubernetes-validations": [
+                    {
+                      "message": "baseEjectionTime must be greater than 0",
+                      "rule": "duration(self) \u003e duration('0s')"
+                    }
                   ]
                 },
                 "consecutive5XxErrors": {
@@ -1234,6 +1821,12 @@
                   "type": [
                     "string",
                     "null"
+                  ],
+                  "x-kubernetes-validations": [
+                    {
+                      "message": "interval must be greater than 0",
+                      "rule": "duration(self) \u003e duration('0s')"
+                    }
                   ]
                 },
                 "maxEjectionPercent": {
@@ -1258,6 +1851,30 @@
               },
               "type": [
                 "object",
+                "null"
+              ]
+            }
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "http1": {
+          "additionalProperties": false,
+          "description": "HTTP1 provides HTTP/1 configuration for backend connections.\nWhen both this field and the deprecated HTTP1 field on ClientTrafficPolicy are set,\nthis field takes precedence for backend (upstream) traffic.\n\nBehavior when targeting route kinds that do not use HTTP/1:\n  - GRPCRoute, TCPRoute, TLSRoute, UDPRoute: targeting these route kinds\n    directly adds a Warning condition on the policy; the field is ignored.\n  - Gateway / ListenerSet / sectionName targets: this field is silently\n    ignored for any GRPCRoute, TCPRoute, TLSRoute, or UDPRoute destinations\n    beneath that target; no warning is emitted.\n  - gRPC-only external services (ExtProc, gRPC ExtAuth, ALS, OpenTelemetry\n    access log/metrics, tracing providers): rejected at admission on their\n    own BackendSettings via separate validation rules.",
+          "properties": {
+            "enableTrailers": {
+              "description": "EnableTrailers defines if HTTP/1 trailers should be proxied by Envoy.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "preserveHeaderCase": {
+              "description": "PreserveHeaderCase defines if Envoy should preserve the letter case of headers.\nBy default, Envoy will lowercase all the headers.",
+              "type": [
+                "boolean",
                 "null"
               ]
             }
@@ -1330,15 +1947,18 @@
                   "pattern": "^[1-9]+[0-9]*([EPTGMK]i|[EPTGMk])?$"
                 }
               ],
-              "anyOf": [
+              "description": "InitialConnectionWindowSize sets the initial window size for HTTP/2 connections.\nIf not set, the default value is 1 MiB.",
+              "oneOf": [
+                {
+                  "type": "string"
+                },
                 {
                   "type": "integer"
                 },
                 {
-                  "type": "string"
+                  "type": "null"
                 }
               ],
-              "description": "InitialConnectionWindowSize sets the initial window size for HTTP/2 connections.\nIf not set, the default value is 1 MiB.",
               "x-kubernetes-int-or-string": true
             },
             "initialStreamWindowSize": {
@@ -1350,15 +1970,18 @@
                   "pattern": "^[1-9]+[0-9]*([EPTGMK]i|[EPTGMk])?$"
                 }
               ],
-              "anyOf": [
+              "description": "InitialStreamWindowSize sets the initial window size for HTTP/2 streams.\nIf not set, the default value is 64 KiB(64*1024).",
+              "oneOf": [
+                {
+                  "type": "string"
+                },
                 {
                   "type": "integer"
                 },
                 {
-                  "type": "string"
+                  "type": "null"
                 }
               ],
-              "description": "InitialStreamWindowSize sets the initial window size for HTTP/2 streams.\nIf not set, the default value is 64 KiB(64*1024).",
               "x-kubernetes-int-or-string": true
             },
             "maxConcurrentStreams": {
@@ -1384,8 +2007,29 @@
             "null"
           ]
         },
+        "http3": {
+          "additionalProperties": false,
+          "description": "HTTP3 enables HTTP/3 for backend connections.\nHTTP/3 always runs over TLS, so the backend must be configured\nwith TLS through a BackendTLSPolicy or the Backend's spec.tls.\nHTTP/3 is only supported for the backends of a route, through\nBackendTrafficPolicy. It is rejected for the backends of other\nresources, such as the external services of a SecurityPolicy\nor EnvoyExtensionPolicy and the sinks of an EnvoyProxy.",
+          "properties": {
+            "mode": {
+              "description": "Mode determines when HTTP/3 is used to reach the backend.\nDefaults to Auto, which only uses HTTP/3 for backends advertising it via alt-svc.",
+              "enum": [
+                "Auto",
+                "Always"
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
         "httpUpgrade": {
-          "description": "HTTPUpgrade defines the configuration for HTTP protocol upgrades.\nIf not specified, the default upgrade configuration (websocket) will be used.\nHowever, if requestBuffer is configured, the default upgrade configuration\nwill be ignored.",
+          "description": "HTTPUpgrade defines the configuration for HTTP protocol upgrades.\nIf not specified, the default upgrade configuration (websocket) will be used.\nHowever, if requestBuffer is configured with mode BufferAndLimit, the default\nupgrade configuration will be ignored.",
           "items": {
             "additionalProperties": false,
             "description": "ProtocolUpgradeConfig specifies the configuration for protocol upgrades.",
@@ -1471,6 +2115,50 @@
                     "null"
                   ]
                 },
+                "outOfBand": {
+                  "additionalProperties": false,
+                  "description": "OutOfBand enables out-of-band ORCA load reporting. When set, Envoy opens a\nserver-streaming gRPC connection to each endpoint's\nxds.service.orca.v3.OpenRcaService/StreamCoreMetrics and pulls load\nreports periodically, instead of relying on in-band ORCA metrics\ncarried in response headers/trailers.\n\nThe backend must implement OpenRcaService for this to take effect.",
+                  "properties": {
+                    "authority": {
+                      "description": "Authority overrides the :authority header on the OutOfBand gRPC stream.\nIf unset, Envoy uses the endpoint hostname, then the dialed address, then\nthe cluster name.",
+                      "maxLength": 259,
+                      "minLength": 1,
+                      "pattern": "^[^\\x00\\n\\r]*$",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "port": {
+                      "description": "Port overrides the port used for the OutOfBand reporting connection, e.g. to\nreach a separate reporting sidecar. Defaults to the endpoint's port.",
+                      "format": "int32",
+                      "maximum": 65535,
+                      "minimum": 1,
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "reportingPeriod": {
+                      "description": "ReportingPeriod is how often Envoy requests load reports from the server.\nMust be greater than 0. Defaults to 10s.",
+                      "pattern": "^([0-9]{1,5}(h|m|s|ms)){1,4}$",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "x-kubernetes-validations": [
+                        {
+                          "message": "reportingPeriod must be greater than 0",
+                          "rule": "duration(self) \u003e duration('0s')"
+                        }
+                      ]
+                    }
+                  },
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
                 "weightExpirationPeriod": {
                   "description": "If a given endpoint has not reported load metrics in this long, stop using the reported weight. Defaults to 3m.",
                   "pattern": "^([0-9]{1,5}(h|m|s|ms)){1,4}$",
@@ -1534,7 +2222,7 @@
                 },
                 "header": {
                   "additionalProperties": false,
-                  "description": "Header configures the header hash policy when the consistent hash type is set to Header.\n\nDeprecated: use Headers instead",
+                  "description": "Header configures the header hash policy when the consistent hash type is set to Header.\n\nDeprecated: use Headers instead. This field will be removed in v1.11.",
                   "properties": {
                     "name": {
                       "description": "Name of the header to hash.",
@@ -1742,6 +2430,13 @@
                   "additionalProperties": false,
                   "description": "PreferLocalZone configures zone-aware routing to prefer sending traffic to the local locality zone.",
                   "properties": {
+                    "failTrafficOnPanic": {
+                      "description": "FailTrafficOnPanic rejects traffic instead of routing to all endpoints when the\ncluster is in panic mode. Panic mode is entered when the share of healthy endpoints\ndrops below HealthCheck.PanicThreshold, and by default Envoy then load balances\nacross every endpoint, healthy or not. Setting this to true makes Envoy fail the\nrequests instead, applying backpressure to clients and giving the backend room to\nrecover.\nDefaults to false.",
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
                     "force": {
                       "additionalProperties": false,
                       "description": "ForceLocalZone defines override configuration for forcing all traffic to stay within the local zone instead of the default behavior\nwhich maintains equal distribution among upstream endpoints while sending as much traffic as possible locally.",
@@ -1869,7 +2564,7 @@
           ]
         },
         "mergeType": {
-          "description": "MergeType determines how this configuration is merged with existing BackendTrafficPolicy\nconfigurations targeting a parent resource. When set, this configuration will be merged\ninto a parent BackendTrafficPolicy (i.e. the one targeting a Gateway or Listener).\nThis field cannot be set when targeting a parent resource (Gateway).\nIf unset, no merging occurs, and only the most specific configuration takes effect.",
+          "description": "MergeType determines how this configuration is merged with existing BackendTrafficPolicy\nconfigurations targeting a parent resource. When set, this configuration will be merged\ninto the closest parent BackendTrafficPolicy in the route's attachment hierarchy (for\nexample, one targeting a Gateway, Gateway listener, ListenerSet, or ListenerSet listener).\nThis field can only be set when targeting xRoute or backend (Service/ServiceImport/Backend)\nresources, and is required when targeting a backend.\nIf unset, no merging occurs, and only the most specific configuration takes effect.",
           "type": [
             "string",
             "null"
@@ -1969,7 +2664,7 @@
                                 ],
                                 "type": "object"
                               },
-                              "maxItems": 64,
+                              "maxItems": 128,
                               "type": [
                                 "array",
                                 "null"
@@ -2289,20 +2984,45 @@
                         "additionalProperties": false,
                         "description": "Limit holds the rate limit values.\nThis limit is applied for traffic flows when the selectors\ncompute to True, causing the request to be counted towards the limit.\nThe limit is enforced and the request is ratelimited, i.e. a response with\n429 HTTP status code is sent back to the client when\nthe selected requests have reached the limit.",
                         "properties": {
+                          "fromMetadata": {
+                            "additionalProperties": false,
+                            "description": "FromMetadata sources the limit value from per-request dynamic metadata.\nWhen the referenced metadata value is present, it overrides Requests/Unit for that\nrequest; otherwise Requests/Unit are used as the default.\n\nThe referenced metadata value must be a struct containing an integer \"requests_per_unit\"\nproperty and a \"unit\" property with a value parseable to a RateLimitUnit. An upstream\nfilter (e.g. ext_proc) is responsible for writing this struct into dynamic metadata.\n\nOnly supported for Global Rate Limits.",
+                            "properties": {
+                              "key": {
+                                "description": "Key is the key to retrieve the limit value from within the namespaced filter metadata.",
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "namespace": {
+                                "description": "Namespace is the namespace of the dynamic metadata.",
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "namespace"
+                            ],
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
                           "requests": {
                             "description": "Requests is the number of requests (or cost units, when used with\ncost-based rate limiting) allowed per Unit.",
-                            "format": "int32",
+                            "format": "int64",
                             "maximum": 4294967295,
-                            "minimum": 1,
+                            "minimum": 0,
                             "type": "integer"
                           },
                           "unit": {
-                            "description": "RateLimitUnit specifies the intervals for setting rate limits.\nValid RateLimitUnit values are \"Second\", \"Minute\", \"Hour\", \"Day\", \"Month\" and \"Year\".",
+                            "description": "RateLimitUnit specifies the intervals for setting rate limits.\nValid RateLimitUnit values are \"Second\", \"Minute\", \"Hour\", \"Day\", \"Week\", \"Month\" and \"Year\".",
                             "enum": [
                               "Second",
                               "Minute",
                               "Hour",
                               "Day",
+                              "Week",
                               "Month",
                               "Year"
                             ],
@@ -2421,7 +3141,7 @@
                                 ],
                                 "type": "object"
                               },
-                              "maxItems": 64,
+                              "maxItems": 128,
                               "type": [
                                 "array",
                                 "null"
@@ -2741,20 +3461,45 @@
                         "additionalProperties": false,
                         "description": "Limit holds the rate limit values.\nThis limit is applied for traffic flows when the selectors\ncompute to True, causing the request to be counted towards the limit.\nThe limit is enforced and the request is ratelimited, i.e. a response with\n429 HTTP status code is sent back to the client when\nthe selected requests have reached the limit.",
                         "properties": {
+                          "fromMetadata": {
+                            "additionalProperties": false,
+                            "description": "FromMetadata sources the limit value from per-request dynamic metadata.\nWhen the referenced metadata value is present, it overrides Requests/Unit for that\nrequest; otherwise Requests/Unit are used as the default.\n\nThe referenced metadata value must be a struct containing an integer \"requests_per_unit\"\nproperty and a \"unit\" property with a value parseable to a RateLimitUnit. An upstream\nfilter (e.g. ext_proc) is responsible for writing this struct into dynamic metadata.\n\nOnly supported for Global Rate Limits.",
+                            "properties": {
+                              "key": {
+                                "description": "Key is the key to retrieve the limit value from within the namespaced filter metadata.",
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "namespace": {
+                                "description": "Namespace is the namespace of the dynamic metadata.",
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "namespace"
+                            ],
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
                           "requests": {
                             "description": "Requests is the number of requests (or cost units, when used with\ncost-based rate limiting) allowed per Unit.",
-                            "format": "int32",
+                            "format": "int64",
                             "maximum": 4294967295,
-                            "minimum": 1,
+                            "minimum": 0,
                             "type": "integer"
                           },
                           "unit": {
-                            "description": "RateLimitUnit specifies the intervals for setting rate limits.\nValid RateLimitUnit values are \"Second\", \"Minute\", \"Hour\", \"Day\", \"Month\" and \"Year\".",
+                            "description": "RateLimitUnit specifies the intervals for setting rate limits.\nValid RateLimitUnit values are \"Second\", \"Minute\", \"Hour\", \"Day\", \"Week\", \"Month\" and \"Year\".",
                             "enum": [
                               "Second",
                               "Minute",
                               "Hour",
                               "Day",
+                              "Week",
                               "Month",
                               "Year"
                             ],
@@ -2807,6 +3552,10 @@
                     {
                       "message": "response cost is not supported for Local Rate Limits",
                       "rule": "self.all(r, !has(r.cost) || !has(r.cost.response))"
+                    },
+                    {
+                      "message": "limit fromMetadata is not supported for Local Rate Limits",
+                      "rule": "self.all(r, !has(r.limit.fromMetadata))"
                     }
                   ]
                 }
@@ -2835,7 +3584,7 @@
         },
         "requestBuffer": {
           "additionalProperties": false,
-          "description": "RequestBuffer allows the gateway to buffer and fully receive each request from a client before continuing to send the request\nupstream to the backends. This can be helpful to shield your backend servers from slow clients, and also to enforce a maximum size per request\nas any requests larger than the buffer size will be rejected.\n\nThis can have a negative performance impact so should only be enabled when necessary.\n\nWhen enabling this option, you should also configure your connection buffer size to account for these request buffers. There will also be an\nincrease in memory usage for Envoy that should be accounted for in your deployment settings.\n\nRequest buffering is incompatible with streaming APIs and protocol upgrades such as gRPC streaming and WebSocket. Do not enable this option\non routes that need those protocols, because requests can hang instead of being forwarded upstream.",
+          "description": "RequestBuffer configures how much of a request body Envoy is allowed to buffer for a route,\nand whether the gateway fully buffers each request before forwarding it upstream.\n\nA request whose buffered body exceeds the configured limit is rejected with HTTP 413 Content Too\nLarge. How much of a request is buffered, and therefore whether the limit acts as a maximum request\nbody size, depends on the mode: see the mode field.\n\nBuffering increases memory usage for Envoy that should be accounted for in your deployment settings.",
           "properties": {
             "limit": {
               "allOf": [
@@ -2846,16 +3595,31 @@
                   "pattern": "^[1-9]+[0-9]*([EPTGMK]i|[EPTGMk])?$"
                 }
               ],
-              "anyOf": [
+              "description": "Limit specifies the maximum size in bytes that Envoy may buffer for an incoming request body.\nIf a request's buffered body exceeds this limit, the request is rejected with HTTP 413 Content\nToo Large.\n\nIn BufferAndLimit mode the entire body is always buffered, so this acts as a maximum request body size.\nIn LimitOnly mode only what a filter later in the chain actually buffers counts against the limit,\nso a streamed request that nothing buffers can exceed it and still be forwarded upstream.\n\nAccepts values in resource.Quantity format (e.g., \"10Mi\", \"500Ki\").",
+              "oneOf": [
+                {
+                  "type": "string"
+                },
                 {
                   "type": "integer"
                 },
                 {
-                  "type": "string"
+                  "type": "null"
                 }
               ],
-              "description": "Limit specifies the maximum allowed size in bytes for each incoming request buffer.\nIf exceeded, the request will be rejected with HTTP 413 Content Too Large.\n\nAccepts values in resource.Quantity format (e.g., \"10Mi\", \"500Ki\").",
               "x-kubernetes-int-or-string": true
+            },
+            "mode": {
+              "default": "BufferAndLimit",
+              "description": "Mode determines how Limit is enforced. Defaults to BufferAndLimit.\n\nLimit applies in both modes: it is always set as the request body buffer limit for the route. Mode\nonly controls whether the gateway additionally buffers the whole request body itself, which is what\nmakes Limit a guaranteed maximum request body size.\n\nBufferAndLimit makes the gateway receive each request from the client in full before it starts sending\nthe request upstream to the backends. This can be helpful to shield your backend servers from slow\nclients, and Limit acts as a maximum request body size for the route.\nBuffering whole request bodies costs memory and adds latency, so this mode should only be used when\nnecessary. It is also incompatible with streaming APIs and protocol upgrades such as gRPC streaming\nand WebSocket: HTTP upgrades are disabled on routes using this mode, and a request whose body is\nnever completed is never forwarded upstream. Do not use this mode on routes that need those\nprotocols.\n\nLimitOnly only raises how much of a request body the gateway is allowed to buffer, without buffering\nrequests itself. Use this mode when something later in the request path (ext_proc, Lua, Wasm, ...)\nbuffers the request body and the default limit is too small. Unlike BufferAndLimit, this mode is\ncompatible with streaming APIs and protocol upgrades, because the gateway does not wait for the whole\nrequest body before forwarding it upstream.\n\nIn both modes, Limit applies to an individual request body and is separate from the connection buffer\nlimits configured by ClientTrafficPolicy and BackendTrafficPolicy, which control per-connection\nread/write buffering and back pressure. There is no need to raise the connection buffer limits for\nLimit to take effect.",
+              "enum": [
+                "BufferAndLimit",
+                "LimitOnly"
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "type": [
@@ -2873,6 +3637,120 @@
                 "additionalProperties": false,
                 "description": "Match configuration.",
                 "properties": {
+                  "requestHeaders": {
+                    "description": "Request headers to match on. The match evaluates to true if all matches are successful.\nNote that the request headers are not available for all Envoy-generated responses,\nin which case a request header match never evaluates to true.",
+                    "items": {
+                      "additionalProperties": false,
+                      "description": "ResponseOverrideHeaderMatch defines the configuration for matching a request or response header.",
+                      "properties": {
+                        "name": {
+                          "description": "Name of the HTTP header.\nThe header name is case-insensitive.\nFor example, \"Foo\" and \"foo\" are considered the same header.",
+                          "maxLength": 256,
+                          "minLength": 1,
+                          "pattern": "^[A-Za-z0-9!#$%\u0026'*+\\-.^_\\x60|~]+$",
+                          "type": "string"
+                        },
+                        "value": {
+                          "additionalProperties": false,
+                          "description": "Value within the HTTP header to match against.",
+                          "properties": {
+                            "type": {
+                              "default": "Exact",
+                              "description": "Type specifies how to match against a string.",
+                              "enum": [
+                                "Exact",
+                                "Prefix",
+                                "Suffix",
+                                "RegularExpression"
+                              ],
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "value": {
+                              "description": "Value specifies the string value that the match must have.",
+                              "maxLength": 1024,
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "value"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "value"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 16,
+                    "minItems": 1,
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "responseHeaders": {
+                    "description": "Response headers to match on. The match evaluates to true if all matches are successful.",
+                    "items": {
+                      "additionalProperties": false,
+                      "description": "ResponseOverrideHeaderMatch defines the configuration for matching a request or response header.",
+                      "properties": {
+                        "name": {
+                          "description": "Name of the HTTP header.\nThe header name is case-insensitive.\nFor example, \"Foo\" and \"foo\" are considered the same header.",
+                          "maxLength": 256,
+                          "minLength": 1,
+                          "pattern": "^[A-Za-z0-9!#$%\u0026'*+\\-.^_\\x60|~]+$",
+                          "type": "string"
+                        },
+                        "value": {
+                          "additionalProperties": false,
+                          "description": "Value within the HTTP header to match against.",
+                          "properties": {
+                            "type": {
+                              "default": "Exact",
+                              "description": "Type specifies how to match against a string.",
+                              "enum": [
+                                "Exact",
+                                "Prefix",
+                                "Suffix",
+                                "RegularExpression"
+                              ],
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "value": {
+                              "description": "Value specifies the string value that the match must have.",
+                              "maxLength": 1024,
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "value"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "value"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 16,
+                    "minItems": 1,
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
                   "statusCodes": {
                     "description": "Status code to match on. The match evaluates to true if any of the matches are successful.",
                     "items": {
@@ -2951,13 +3829,19 @@
                     },
                     "maxItems": 50,
                     "minItems": 1,
-                    "type": "array"
+                    "type": [
+                      "array",
+                      "null"
+                    ]
                   }
                 },
-                "required": [
-                  "statusCodes"
-                ],
-                "type": "object"
+                "type": "object",
+                "x-kubernetes-validations": [
+                  {
+                    "message": "at least one of statusCodes, requestHeaders or responseHeaders must be specified",
+                    "rule": "has(self.statusCodes) || has(self.requestHeaders) || has(self.responseHeaders)"
+                  }
+                ]
               },
               "redirect": {
                 "additionalProperties": false,
@@ -3269,6 +4153,8 @@
                   },
                   "statusCode": {
                     "description": "Status Code of the Custom Response\nIf unset, does not override the status of response.",
+                    "maximum": 599,
+                    "minimum": 200,
                     "type": [
                       "integer",
                       "null"
@@ -3439,7 +4325,7 @@
         },
         "targetRef": {
           "additionalProperties": false,
-          "description": "TargetRef is the name of the resource this policy is being attached to.\nThis policy and the TargetRef MUST be in the same namespace for this\nPolicy to have effect\n\nDeprecated: use targetRefs/targetSelectors instead",
+          "description": "TargetRef is the name of the resource this policy is being attached to.\nThis policy and the TargetRef MUST be in the same namespace for this\nPolicy to have effect\n\nDeprecated: use targetRefs/targetSelectors instead. This field will be removed in v1.11.",
           "properties": {
             "group": {
               "description": "Group is the group of the target resource.",
@@ -3748,9 +4634,16 @@
               "properties": {
                 "routeStatName": {
                   "description": "RouteStatName defines the value of the Route stat_prefix, determining how the route stats are named.\nFor more details, see envoy docs: https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/route/v3/route_components.proto#config-route-v3-route\nThe supported operators for this pattern are:\n%ROUTE_NAME%: name of Gateway API xRoute resource\n%ROUTE_NAMESPACE%: namespace of Gateway API xRoute resource\n%ROUTE_KIND%: kind of Gateway API xRoute resource\nExample: %ROUTE_KIND%/%ROUTE_NAMESPACE%/%ROUTE_NAME% =\u003e httproute/my-ns/my-route\nDisabled by default.",
+                  "maxLength": 1024,
                   "type": [
                     "string",
                     "null"
+                  ],
+                  "x-kubernetes-validations": [
+                    {
+                      "message": "routeStatName contains an unsupported or unterminated operator; supported operators are %ROUTE_NAME%, %ROUTE_NAMESPACE%, %ROUTE_KIND% and %ROUTE_RULE_NAME%",
+                      "rule": "self.matches('^([^%]|%(ROUTE_NAME|ROUTE_NAMESPACE|ROUTE_KIND|ROUTE_RULE_NAME)%)*$')"
+                    }
                   ]
                 }
               },
@@ -3763,6 +4656,39 @@
               "additionalProperties": false,
               "description": "Tracing configures the tracing settings for the backend or HTTPRoute.\n\nThis takes precedence over EnvoyProxy tracing when set.",
               "properties": {
+                "clientSamplingFraction": {
+                  "additionalProperties": false,
+                  "description": "ClientSamplingFraction represents the fraction of requests that should be\nselected for tracing when requested by the client.\nIf unspecified, client-forced tracing is disabled by default and users must\nset this field to opt in.",
+                  "properties": {
+                    "denominator": {
+                      "default": 100,
+                      "format": "int32",
+                      "minimum": 1,
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "numerator": {
+                      "format": "int32",
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "numerator"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "x-kubernetes-validations": [
+                    {
+                      "message": "numerator must be less than or equal to denominator",
+                      "rule": "self.numerator \u003c= self.denominator"
+                    }
+                  ]
+                },
                 "customTags": {
                   "additionalProperties": {
                     "additionalProperties": false,
@@ -3852,6 +4778,39 @@
                   "type": [
                     "object",
                     "null"
+                  ]
+                },
+                "overallSamplingFraction": {
+                  "additionalProperties": false,
+                  "description": "OverallSamplingFraction represents the fraction of requests that should be\nselected for tracing after all other sampling checks have been applied.",
+                  "properties": {
+                    "denominator": {
+                      "default": 100,
+                      "format": "int32",
+                      "minimum": 1,
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "numerator": {
+                      "format": "int32",
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "numerator"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "x-kubernetes-validations": [
+                    {
+                      "message": "numerator must be less than or equal to denominator",
+                      "rule": "self.numerator \u003c= self.denominator"
+                    }
                   ]
                 },
                 "samplingFraction": {
@@ -4024,36 +4983,104 @@
           "rule": "(has(self.targetRef) \u0026\u0026 !has(self.targetRefs)) || (!has(self.targetRef) \u0026\u0026 has(self.targetRefs)) || (has(self.targetSelectors) \u0026\u0026 self.targetSelectors.size() \u003e 0) "
         },
         {
-          "message": "this policy can only have a targetRef.group of gateway.networking.k8s.io",
-          "rule": "has(self.targetRef) ? self.targetRef.group == 'gateway.networking.k8s.io' : true "
+          "message": "invalid targetRef group/kind combination",
+          "rule": "has(self.targetRef) ? (self.targetRef.group == 'gateway.networking.k8s.io' \u0026\u0026 self.targetRef.kind in ['Gateway', 'ListenerSet', 'HTTPRoute', 'GRPCRoute', 'UDPRoute', 'TCPRoute', 'TLSRoute']) || (self.targetRef.group.size() == 0 \u0026\u0026 self.targetRef.kind == 'Service') || (self.targetRef.group == 'multicluster.x-k8s.io' \u0026\u0026 self.targetRef.kind == 'ServiceImport') || (self.targetRef.group == 'gateway.envoyproxy.io' \u0026\u0026 self.targetRef.kind == 'Backend') : true"
         },
         {
-          "message": "this policy can only have a targetRef.kind of Gateway/HTTPRoute/GRPCRoute/TCPRoute/UDPRoute/TLSRoute",
-          "rule": "has(self.targetRef) ? self.targetRef.kind in ['Gateway', 'HTTPRoute', 'GRPCRoute', 'UDPRoute', 'TCPRoute', 'TLSRoute'] : true"
+          "message": "invalid targetRefs group/kind combination",
+          "rule": "has(self.targetRefs) ? self.targetRefs.all(ref, (ref.group == 'gateway.networking.k8s.io' \u0026\u0026 ref.kind in ['Gateway', 'ListenerSet', 'HTTPRoute', 'GRPCRoute', 'UDPRoute', 'TCPRoute', 'TLSRoute']) || (ref.group.size() == 0 \u0026\u0026 ref.kind == 'Service') || (ref.group == 'multicluster.x-k8s.io' \u0026\u0026 ref.kind == 'ServiceImport') || (ref.group == 'gateway.envoyproxy.io' \u0026\u0026 ref.kind == 'Backend')) : true"
         },
         {
-          "message": "this policy can only have a targetRefs[*].group of gateway.networking.k8s.io",
-          "rule": "has(self.targetRefs) ? self.targetRefs.all(ref, ref.group == 'gateway.networking.k8s.io') : true "
+          "message": "mergeType can only be used with xRoute or backend targets",
+          "rule": "!has(self.mergeType) || ((!has(self.targetRef) || self.targetRef.kind in ['HTTPRoute', 'GRPCRoute', 'UDPRoute', 'TCPRoute', 'TLSRoute', 'Service', 'ServiceImport', 'Backend']) \u0026\u0026 (!has(self.targetRefs) || self.targetRefs.all(ref, ref.kind in ['HTTPRoute', 'GRPCRoute', 'UDPRoute', 'TCPRoute', 'TLSRoute', 'Service', 'ServiceImport', 'Backend'])) \u0026\u0026 (!has(self.targetSelectors) || self.targetSelectors.all(sel, sel.kind in ['HTTPRoute', 'GRPCRoute', 'UDPRoute', 'TCPRoute', 'TLSRoute', 'Service', 'ServiceImport', 'Backend'])))"
         },
         {
-          "message": "this policy can only have a targetRefs[*].kind of Gateway/HTTPRoute/GRPCRoute/TCPRoute/UDPRoute/TLSRoute",
-          "rule": "has(self.targetRefs) ? self.targetRefs.all(ref, ref.kind in ['Gateway', 'HTTPRoute', 'GRPCRoute', 'UDPRoute', 'TCPRoute', 'TLSRoute']) : true "
+          "message": "mergeType is required when targeting a backend",
+          "rule": "!((has(self.targetRef) \u0026\u0026 self.targetRef.kind in ['Service', 'ServiceImport', 'Backend']) || (has(self.targetRefs) \u0026\u0026 self.targetRefs.exists(ref, ref.kind in ['Service', 'ServiceImport', 'Backend']))) || has(self.mergeType)"
+        },
+        {
+          "message": "rateLimit is not allowed when targeting a backend",
+          "rule": "!((has(self.targetRef) \u0026\u0026 self.targetRef.kind in ['Service', 'ServiceImport', 'Backend']) || (has(self.targetRefs) \u0026\u0026 self.targetRefs.exists(ref, ref.kind in ['Service', 'ServiceImport', 'Backend']))) || !has(self.rateLimit)"
+        },
+        {
+          "message": "faultInjection is not allowed when targeting a backend",
+          "rule": "!((has(self.targetRef) \u0026\u0026 self.targetRef.kind in ['Service', 'ServiceImport', 'Backend']) || (has(self.targetRefs) \u0026\u0026 self.targetRefs.exists(ref, ref.kind in ['Service', 'ServiceImport', 'Backend']))) || !has(self.faultInjection)"
+        },
+        {
+          "message": "compression is not allowed when targeting a backend",
+          "rule": "!((has(self.targetRef) \u0026\u0026 self.targetRef.kind in ['Service', 'ServiceImport', 'Backend']) || (has(self.targetRefs) \u0026\u0026 self.targetRefs.exists(ref, ref.kind in ['Service', 'ServiceImport', 'Backend']))) || !has(self.compression)"
+        },
+        {
+          "message": "compressor is not allowed when targeting a backend",
+          "rule": "!((has(self.targetRef) \u0026\u0026 self.targetRef.kind in ['Service', 'ServiceImport', 'Backend']) || (has(self.targetRefs) \u0026\u0026 self.targetRefs.exists(ref, ref.kind in ['Service', 'ServiceImport', 'Backend']))) || !has(self.compressor)"
+        },
+        {
+          "message": "responseOverride is not allowed when targeting a backend",
+          "rule": "!((has(self.targetRef) \u0026\u0026 self.targetRef.kind in ['Service', 'ServiceImport', 'Backend']) || (has(self.targetRefs) \u0026\u0026 self.targetRefs.exists(ref, ref.kind in ['Service', 'ServiceImport', 'Backend']))) || !has(self.responseOverride)"
+        },
+        {
+          "message": "httpUpgrade is not allowed when targeting a backend",
+          "rule": "!((has(self.targetRef) \u0026\u0026 self.targetRef.kind in ['Service', 'ServiceImport', 'Backend']) || (has(self.targetRefs) \u0026\u0026 self.targetRefs.exists(ref, ref.kind in ['Service', 'ServiceImport', 'Backend']))) || !has(self.httpUpgrade)"
+        },
+        {
+          "message": "requestBuffer is not allowed when targeting a backend",
+          "rule": "!((has(self.targetRef) \u0026\u0026 self.targetRef.kind in ['Service', 'ServiceImport', 'Backend']) || (has(self.targetRefs) \u0026\u0026 self.targetRefs.exists(ref, ref.kind in ['Service', 'ServiceImport', 'Backend']))) || !has(self.requestBuffer)"
+        },
+        {
+          "message": "telemetry is not allowed when targeting a backend",
+          "rule": "!((has(self.targetRef) \u0026\u0026 self.targetRef.kind in ['Service', 'ServiceImport', 'Backend']) || (has(self.targetRefs) \u0026\u0026 self.targetRefs.exists(ref, ref.kind in ['Service', 'ServiceImport', 'Backend']))) || !has(self.telemetry)"
+        },
+        {
+          "message": "routingType is not allowed when targeting a backend",
+          "rule": "!((has(self.targetRef) \u0026\u0026 self.targetRef.kind in ['Service', 'ServiceImport', 'Backend']) || (has(self.targetRefs) \u0026\u0026 self.targetRefs.exists(ref, ref.kind in ['Service', 'ServiceImport', 'Backend']))) || !has(self.routingType)"
+        },
+        {
+          "message": "retry is not allowed when targeting a backend",
+          "rule": "!((has(self.targetRef) \u0026\u0026 self.targetRef.kind in ['Service', 'ServiceImport', 'Backend']) || (has(self.targetRefs) \u0026\u0026 self.targetRefs.exists(ref, ref.kind in ['Service', 'ServiceImport', 'Backend']))) || !has(self.retry)"
+        },
+        {
+          "message": "bandwidthLimit is not allowed when targeting a backend",
+          "rule": "!((has(self.targetRef) \u0026\u0026 self.targetRef.kind in ['Service', 'ServiceImport', 'Backend']) || (has(self.targetRefs) \u0026\u0026 self.targetRefs.exists(ref, ref.kind in ['Service', 'ServiceImport', 'Backend']))) || !has(self.bandwidthLimit)"
+        },
+        {
+          "message": "ConsistentHash load balancing is not allowed when targeting a backend (ambiguous hash input across a weighted route's backends)",
+          "rule": "!((has(self.targetRef) \u0026\u0026 self.targetRef.kind in ['Service', 'ServiceImport', 'Backend']) || (has(self.targetRefs) \u0026\u0026 self.targetRefs.exists(ref, ref.kind in ['Service', 'ServiceImport', 'Backend']))) || !has(self.loadBalancer) || self.loadBalancer.type != 'ConsistentHash'"
+        },
+        {
+          "message": "sectionName is not supported when targeting a backend",
+          "rule": "!has(self.targetRef) || !(self.targetRef.kind in ['Service', 'ServiceImport', 'Backend']) || !has(self.targetRef.sectionName)"
+        },
+        {
+          "message": "sectionName is not supported when targeting a backend",
+          "rule": "!has(self.targetRefs) || self.targetRefs.all(ref, !(ref.kind in ['Service', 'ServiceImport', 'Backend']) || !has(ref.sectionName))"
         },
         {
           "message": "either compression or compressor can be set, not both",
           "rule": "!has(self.compression) || !has(self.compressor)"
         },
         {
-          "message": "requestBuffer cannot be used together with httpUpgrade",
-          "rule": "!has(self.requestBuffer) || !has(self.httpUpgrade) || self.httpUpgrade.size() == 0"
+          "message": "useClientProtocol cannot be used together with http3",
+          "rule": "!has(self.http3) || !has(self.useClientProtocol) || !self.useClientProtocol"
         },
         {
-          "message": "admissionControl can only be used with HTTPRoute, GRPCRoute, or Gateway targets",
-          "rule": "!has(self.admissionControl) || ((!has(self.targetRef) || self.targetRef.kind in ['Gateway', 'HTTPRoute', 'GRPCRoute']) \u0026\u0026 (!has(self.targetRefs) || self.targetRefs.all(ref, ref.kind in ['Gateway', 'HTTPRoute', 'GRPCRoute'])) \u0026\u0026 (!has(self.targetSelectors) || self.targetSelectors.all(sel, sel.kind in ['Gateway', 'HTTPRoute', 'GRPCRoute'])))"
+          "message": "requestBuffer with mode BufferAndLimit cannot be used together with httpUpgrade",
+          "rule": "!has(self.requestBuffer) || self.requestBuffer.mode == 'LimitOnly' || !has(self.httpUpgrade) || self.httpUpgrade.size() == 0"
+        },
+        {
+          "message": "admissionControl can only be used with HTTPRoute, GRPCRoute, Gateway, or ListenerSet targets, or with Service, ServiceImport, or Backend targets via targetRef/targetRefs (targetSelectors is not supported for those kinds)",
+          "rule": "!has(self.admissionControl) || ((!has(self.targetRef) || self.targetRef.kind in ['Gateway', 'ListenerSet', 'HTTPRoute', 'GRPCRoute', 'Service', 'ServiceImport', 'Backend']) \u0026\u0026 (!has(self.targetRefs) || self.targetRefs.all(ref, ref.kind in ['Gateway', 'ListenerSet', 'HTTPRoute', 'GRPCRoute', 'Service', 'ServiceImport', 'Backend'])) \u0026\u0026 (!has(self.targetSelectors) || self.targetSelectors.all(sel, sel.kind in ['Gateway', 'ListenerSet', 'HTTPRoute', 'GRPCRoute'])))"
+        },
+        {
+          "message": "timeout.http.requestTimeout and timeout.http.streamIdleTimeout are not allowed when targeting a backend",
+          "rule": "!((has(self.targetRef) \u0026\u0026 self.targetRef.kind in ['Service', 'ServiceImport', 'Backend']) || (has(self.targetRefs) \u0026\u0026 self.targetRefs.exists(ref, ref.kind in ['Service', 'ServiceImport', 'Backend']))) || !has(self.timeout) || !has(self.timeout.http) || (!has(self.timeout.http.requestTimeout) \u0026\u0026 !has(self.timeout.http.streamIdleTimeout))"
         },
         {
           "message": "predictivePercent in preconnect policy only works with RoundRobin or Random load balancers",
           "rule": "!((has(self.connection) \u0026\u0026 has(self.connection.preconnect) \u0026\u0026 has(self.connection.preconnect.predictivePercent)) \u0026\u0026 !(has(self.loadBalancer) \u0026\u0026 has(self.loadBalancer.type) \u0026\u0026 self.loadBalancer.type in ['Random', 'RoundRobin']))"
+        },
+        {
+          "message": "proxyProtocol cannot be used together with http3",
+          "rule": "!has(self.http3) || !has(self.proxyProtocol)"
         }
       ]
     },

@@ -63,72 +63,11 @@
                         ]
                       },
                       "selector": {
-                        "additionalProperties": false,
-                        "description": "Selector is a label selector for collection external references.\nWhen set, all resources matching the selector are included.\nMutually exclusive with Name.",
-                        "properties": {
-                          "matchExpressions": {
-                            "description": "matchExpressions is a list of label selector requirements. The requirements are ANDed.",
-                            "items": {
-                              "additionalProperties": false,
-                              "description": "A label selector requirement is a selector that contains values, a key, and an operator that\nrelates the key and values.",
-                              "properties": {
-                                "key": {
-                                  "description": "key is the label key that the selector applies to.",
-                                  "type": "string"
-                                },
-                                "operator": {
-                                  "description": "operator represents a key's relationship to a set of values.\nValid operators are In, NotIn, Exists and DoesNotExist.",
-                                  "type": "string"
-                                },
-                                "values": {
-                                  "description": "values is an array of string values. If the operator is In or NotIn,\nthe values array must be non-empty. If the operator is Exists or DoesNotExist,\nthe values array must be empty. This array is replaced during a strategic\nmerge patch.",
-                                  "items": {
-                                    "type": "string"
-                                  },
-                                  "type": [
-                                    "array",
-                                    "null"
-                                  ],
-                                  "x-kubernetes-list-type": "atomic"
-                                }
-                              },
-                              "required": [
-                                "key",
-                                "operator"
-                              ],
-                              "type": "object"
-                            },
-                            "type": [
-                              "array",
-                              "null"
-                            ],
-                            "x-kubernetes-list-type": "atomic"
-                          },
-                          "matchLabels": {
-                            "additionalProperties": {
-                              "type": "string"
-                            },
-                            "description": "matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels\nmap is equivalent to an element of matchExpressions, whose key field is \"key\", the\noperator is \"In\", and the values array contains only \"value\". The requirements are ANDed.",
-                            "type": [
-                              "object",
-                              "null"
-                            ]
-                          }
-                        },
-                        "type": [
-                          "object",
-                          "null"
-                        ],
-                        "x-kubernetes-map-type": "atomic"
+                        "description": "Selector is a label selector for collection external references.\nWhen set, all resources matching the selector are included.\nThe selector may be a literal Kubernetes [metav1.LabelSelector] object or a full CEL\nexpression that resolves to one at reconcile time.\n\nMutually exclusive with Name.",
+                        "x-kubernetes-preserve-unknown-fields": true
                       }
                     },
-                    "type": "object",
-                    "x-kubernetes-validations": [
-                      {
-                        "message": "exactly one of name or selector must be provided",
-                        "rule": "(has(self.name) \u0026\u0026 !has(self.selector)) || (!has(self.name) \u0026\u0026 has(self.selector))"
-                      }
-                    ]
+                    "type": "object"
                   }
                 },
                 "required": [
@@ -162,7 +101,7 @@
                 "type": "string"
               },
               "includeWhen": {
-                "description": "IncludeWhen is a list of CEL expressions that determine whether this resource should be created.\nAll expressions must evaluate to true for the resource to be included.\nIf not specified, the resource is always included.\nExpressions may reference schema fields and/or fields in other resources in the RGD. They are\nre-evaluated during reconciliation, so resources may be created later or\npruned later as conditions change.\nExample: [\"schema.spec.enableMonitoring == true\", \"network.status.ready == true\"]",
+                "description": "IncludeWhen is a list of CEL expressions that determine whether this resource should be created.\nAll expressions must evaluate to true for the resource to be included.\nIf not specified, the resource is always included.\nExpressions may reference schema fields and/or fields in other resources in the RGD. They are\nre-evaluated during reconciliation, so resources may be created later or\npruned later as conditions change.\nEach entry must be a single standalone CEL expression wrapped in ${...}.\nExample: [\"${schema.spec.enableMonitoring == true}\", \"${network.status.ready == true}\"]",
                 "items": {
                   "type": "string"
                 },
@@ -172,7 +111,7 @@
                 ]
               },
               "readyWhen": {
-                "description": "ReadyWhen is a list of CEL expressions that determine when this resource is considered ready.\nAll expressions must evaluate to true for the resource to be ready.\nIf not specified, the resource is considered ready when it exists.\nExamples:\n- Single resource: [\"database.status.phase == 'Running'\", \"database.status.readyReplicas \u003e 0\"]\n- Collection: [\"each.status.phase == 'Running'\"]",
+                "description": "ReadyWhen is a list of CEL expressions that determine when this resource is considered ready.\nAll expressions must evaluate to true for the resource to be ready.\nIf not specified, the resource is considered ready when it exists.\nEach entry must be a single standalone CEL expression wrapped in ${...}.\nExamples:\n- Single resource: [\"${database.status.phase == 'Running'}\", \"${database.status.readyReplicas \u003e 0}\"]\n- Collection: [\"${each.status.phase == 'Running'}\"]",
                 "items": {
                   "type": "string"
                 },
@@ -274,6 +213,20 @@
                 }
               ]
             },
+            "categories": {
+              "description": "Categories is a list of grouped resources this custom resource belongs to.\nResources in a category can be retrieved together with `kubectl get \u003ccategory\u003e`.\nExample: [\"kro\"] makes instances appear in `kubectl get kro`.",
+              "items": {
+                "maxLength": 63,
+                "pattern": "^[a-z]([-a-z0-9]*[a-z0-9])?$",
+                "type": "string"
+              },
+              "maxItems": 32,
+              "type": [
+                "array",
+                "null"
+              ],
+              "x-kubernetes-list-type": "set"
+            },
             "group": {
               "default": "kro.run",
               "description": "Group is the API group for the generated CRD. Together with APIVersion and Kind,\nit forms the complete GVK (Group-Version-Kind) identifier.\nIf omitted, defaults to \"kro.run\". This field is immutable after creation.\nExample: \"mycompany.io\", \"databases.example.com\"",
@@ -301,7 +254,7 @@
             },
             "metadata": {
               "additionalProperties": false,
-              "description": "Metadata to apply to the generated CRD",
+              "description": "Metadata configures instance metadata validation and metadata applied to the generated CRD.",
               "properties": {
                 "annotations": {
                   "additionalProperties": {
@@ -322,11 +275,43 @@
                     "object",
                     "null"
                   ]
+                },
+                "validation": {
+                  "additionalProperties": false,
+                  "description": "Validation defines constraints on instance metadata fields.",
+                  "properties": {
+                    "name": {
+                      "description": "Name constrains instance metadata.name using marker-only SimpleSchema syntax.\nSupported markers are minLength, maxLength, pattern, enum, and validation.\nExample: \"maxLength=30 pattern=^[a-z].*$\"",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "object",
+                    "null"
+                  ]
                 }
               },
               "type": [
                 "object",
                 "null"
+              ]
+            },
+            "plural": {
+              "description": "Plural is the plural form of Kind used as the resource name in the generated\nCRD, forming its name as \"\u003cplural\u003e.\u003cgroup\u003e\". If omitted, it is derived by\npluralizing the lowercased kind, which follows English rules and is not always\nwhat you would expect or might even not be correct. (For example: \"PodInfo\" becomes \"podinfoes\").\nSet this explicitly to override the generated value.\nThis field is immutable after creation! It cannot be changed again.",
+              "maxLength": 63,
+              "pattern": "^[a-z]([-a-z0-9]*[a-z0-9])?$",
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-kubernetes-validations": [
+                {
+                  "message": "plural is immutable",
+                  "rule": "self == oldSelf"
+                }
               ]
             },
             "scope": {
@@ -344,8 +329,22 @@
                 }
               ]
             },
+            "shortNames": {
+              "description": "ShortNames are aliases for the generated CRD that can be used with kubectl.\nExample: [\"wa\", \"webapp\"] allows `kubectl get wa` or `kubectl get webapp` instead of `kubectl get webapplications`.",
+              "items": {
+                "maxLength": 63,
+                "pattern": "^[a-z]([-a-z0-9]*[a-z0-9])?$",
+                "type": "string"
+              },
+              "maxItems": 32,
+              "type": [
+                "array",
+                "null"
+              ],
+              "x-kubernetes-list-type": "set"
+            },
             "spec": {
-              "description": "Spec defines the schema for the instance's spec section using SimpleSchema syntax.\nThis becomes the OpenAPI schema for instances of the generated CRD.\nUse SimpleSchema's concise syntax to define fields, types, defaults, and validations.\nExample: {\"replicas\": \"integer | default=1 | min=1 | max=10\"}",
+              "description": "Spec defines the schema for the instance's spec section using SimpleSchema syntax.\nThis becomes the OpenAPI schema for instances of the generated CRD.\nUse SimpleSchema's concise syntax to define fields, types, defaults, and validations.\nMarkers are space-separated after a single \"|\" separator.\nExample: {\"replicas\": \"integer | default=1 minimum=1 maximum=10\"}",
               "type": [
                 "object",
                 "null"
@@ -444,7 +443,11 @@
           "type": [
             "array",
             "null"
-          ]
+          ],
+          "x-kubernetes-list-map-keys": [
+            "type"
+          ],
+          "x-kubernetes-list-type": "map"
         },
         "lastIssuedRevision": {
           "description": "LastIssuedRevision is the highest GraphRevision revision number ever issued for this RGD.\nIt is a persisted high-water mark used to keep revision allocation monotonic across GC.",

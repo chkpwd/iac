@@ -348,6 +348,16 @@
                 "null"
               ]
             },
+            "sslCertificateRef": {
+              "description": "SSLCertificateRef references a Kubernetes secret of type kubernetes.io/tls in the CephCluster namespace. If set, Rook will configure the dashboard with this certificate instead of creating a self-signed certificate.",
+              "maxLength": 253,
+              "minLength": 1,
+              "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "urlPrefix": {
               "description": "URLPrefix is a prefix for all URLs to use the dashboard with a reverse proxy",
               "type": [
@@ -381,14 +391,14 @@
           "nullable": true,
           "properties": {
             "machineDisruptionBudgetNamespace": {
-              "description": "Deprecated. Namespace to look for MDBs by the machineDisruptionBudgetController",
+              "description": "NOT IMPLEMENTED: This setting has no effect.",
               "type": [
                 "string",
                 "null"
               ]
             },
             "manageMachineDisruptionBudgets": {
-              "description": "Deprecated. This enables management of machinedisruptionbudgets.",
+              "description": "NOT IMPLEMENTED: This setting has no effect.",
               "type": [
                 "boolean",
                 "null"
@@ -410,7 +420,7 @@
               ]
             },
             "pgHealthCheckTimeout": {
-              "description": "DEPRECATED: PGHealthCheckTimeout is no longer implemented",
+              "description": "NOT IMPLEMENTED: This setting has no effect.",
               "format": "int64",
               "type": [
                 "integer",
@@ -431,7 +441,6 @@
           ]
         },
         "external": {
-          "additionalProperties": false,
           "description": "Whether the Ceph Cluster is running external to this Kubernetes cluster\nmon, mgr, osd, mds, and discover daemons will not be created for external clusters.",
           "nullable": true,
           "properties": {
@@ -569,7 +578,7 @@
                   },
                   "probe": {
                     "additionalProperties": false,
-                    "description": "Probe describes a health check to be performed against a container to determine whether it is\nalive or ready to receive traffic.",
+                    "description": "Probe overrides the timing and thresholds of the probe Rook configures for the daemon. Only\ninitialDelaySeconds, periodSeconds, timeoutSeconds, successThreshold, failureThreshold and\nterminationGracePeriodSeconds are used, subject to Kubernetes' rules for each probe type. The\ncheck itself is always the one Rook generates for the daemon, and any exec, httpGet, tcpSocket\nor grpc handler set here is ignored. If Rook has no check to run for this probe, these\nsettings are ignored.",
                     "properties": {
                       "exec": {
                         "additionalProperties": false,
@@ -604,6 +613,13 @@
                         "additionalProperties": false,
                         "description": "GRPC specifies a GRPC HealthCheckRequest.",
                         "properties": {
+                          "mode": {
+                            "description": "mode specifies the connection mode for the gRPC health probe.\nSet to \"TLS\" to use TLS without certificate verification.\nSet to \"Plaintext\" to use a plaintext (insecure) connection explicitly.\nIf not specified, the probe uses a plaintext (insecure) connection.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "port": {
                             "description": "Port number of the gRPC service. Number must be in the range 1 to 65535.",
                             "format": "int32",
@@ -672,16 +688,23 @@
                             ]
                           },
                           "port": {
-                            "anyOf": [
-                              {
-                                "type": "integer"
-                              },
+                            "description": "Name or number of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
+                            "oneOf": [
                               {
                                 "type": "string"
+                              },
+                              {
+                                "type": "integer"
                               }
                             ],
-                            "description": "Name or number of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
                             "x-kubernetes-int-or-string": true
+                          },
+                          "protocol": {
+                            "description": "Protocol selects the wire protocol for the probe connection.\nNil defaults to HTTP/1.1.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "scheme": {
                             "description": "Scheme to use for connecting to the host.\nDefaults to HTTP.",
@@ -735,15 +758,15 @@
                             ]
                           },
                           "port": {
-                            "anyOf": [
-                              {
-                                "type": "integer"
-                              },
+                            "description": "Number or name of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
+                            "oneOf": [
                               {
                                 "type": "string"
+                              },
+                              {
+                                "type": "integer"
                               }
                             ],
-                            "description": "Number or name of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
                             "x-kubernetes-int-or-string": true
                           }
                         },
@@ -785,6 +808,39 @@
                 "null"
               ]
             },
+            "muteHealthWarning": {
+              "additionalProperties": {
+                "additionalProperties": false,
+                "description": "MuteHealthWarningSpec configures muting of a Ceph health warning.",
+                "properties": {
+                  "policy": {
+                    "description": "Policy controls whether to mute or unmute a Ceph health warning.",
+                    "enum": [
+                      "mute",
+                      "unmute"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "policy"
+                ],
+                "type": "object"
+              },
+              "description": "MuteHealthWarning configures muting of Ceph health warnings.",
+              "maxProperties": 10,
+              "minProperties": 0,
+              "type": [
+                "object",
+                "null"
+              ],
+              "x-kubernetes-validations": [
+                {
+                  "message": "keys must be valid Ceph health check codes",
+                  "rule": "self.all(k, k.matches('^[A-Z]+(_[A-Z]+)+$'))"
+                }
+              ]
+            },
             "startupProbe": {
               "additionalProperties": {
                 "additionalProperties": false,
@@ -799,7 +855,7 @@
                   },
                   "probe": {
                     "additionalProperties": false,
-                    "description": "Probe describes a health check to be performed against a container to determine whether it is\nalive or ready to receive traffic.",
+                    "description": "Probe overrides the timing and thresholds of the probe Rook configures for the daemon. Only\ninitialDelaySeconds, periodSeconds, timeoutSeconds, successThreshold, failureThreshold and\nterminationGracePeriodSeconds are used, subject to Kubernetes' rules for each probe type. The\ncheck itself is always the one Rook generates for the daemon, and any exec, httpGet, tcpSocket\nor grpc handler set here is ignored. If Rook has no check to run for this probe, these\nsettings are ignored.",
                     "properties": {
                       "exec": {
                         "additionalProperties": false,
@@ -834,6 +890,13 @@
                         "additionalProperties": false,
                         "description": "GRPC specifies a GRPC HealthCheckRequest.",
                         "properties": {
+                          "mode": {
+                            "description": "mode specifies the connection mode for the gRPC health probe.\nSet to \"TLS\" to use TLS without certificate verification.\nSet to \"Plaintext\" to use a plaintext (insecure) connection explicitly.\nIf not specified, the probe uses a plaintext (insecure) connection.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "port": {
                             "description": "Port number of the gRPC service. Number must be in the range 1 to 65535.",
                             "format": "int32",
@@ -902,16 +965,23 @@
                             ]
                           },
                           "port": {
-                            "anyOf": [
-                              {
-                                "type": "integer"
-                              },
+                            "description": "Name or number of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
+                            "oneOf": [
                               {
                                 "type": "string"
+                              },
+                              {
+                                "type": "integer"
                               }
                             ],
-                            "description": "Name or number of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
                             "x-kubernetes-int-or-string": true
+                          },
+                          "protocol": {
+                            "description": "Protocol selects the wire protocol for the probe connection.\nNil defaults to HTTP/1.1.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "scheme": {
                             "description": "Scheme to use for connecting to the host.\nDefaults to HTTP.",
@@ -965,15 +1035,15 @@
                             ]
                           },
                           "port": {
-                            "anyOf": [
-                              {
-                                "type": "integer"
-                              },
+                            "description": "Number or name of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
+                            "oneOf": [
                               {
                                 "type": "string"
+                              },
+                              {
+                                "type": "integer"
                               }
                             ],
-                            "description": "Number or name of the port to access on the container.\nNumber must be in the range 1 to 65535.\nName must be an IANA_SVC_NAME.",
                             "x-kubernetes-int-or-string": true
                           }
                         },
@@ -1026,7 +1096,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Labels are label for a given daemons",
+            "description": "Labels are the labels for a given daemon",
             "type": "object"
           },
           "description": "The labels-related configuration to add/set on each Pod related object.",
@@ -1039,7 +1109,7 @@
         },
         "logCollector": {
           "additionalProperties": false,
-          "description": "Logging represents loggings settings",
+          "description": "LogCollector represents logging settings",
           "nullable": true,
           "properties": {
             "enabled": {
@@ -1050,16 +1120,19 @@
               ]
             },
             "maxLogSize": {
-              "anyOf": [
+              "description": "MaxLogSize is the maximum size of the log per ceph daemons. Must be at least 1M.",
+              "oneOf": [
+                {
+                  "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                  "type": "string"
+                },
                 {
                   "type": "integer"
                 },
                 {
-                  "type": "string"
+                  "type": "null"
                 }
               ],
-              "description": "MaxLogSize is the maximum size of the log per ceph daemons. Must be at least 1M.",
-              "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
               "x-kubernetes-int-or-string": true
             },
             "periodicity": {
@@ -1200,6 +1273,34 @@
                 "null"
               ]
             },
+            "floatingMon": {
+              "additionalProperties": false,
+              "description": "FloatingMon is the specification of the floating monitor for two-node clusters.\nThe floating mon is backed by a synchronously replicated store (e.g. DRBD)\nand can be scheduled on either node. Template variables are supplied via a ConfigMap.",
+              "minProperties": 2,
+              "properties": {
+                "configmapName": {
+                  "description": "ConfigMapName is the name of the ConfigMap containing key-value pairs\nof template variables for the floating mon deployment.",
+                  "maxLength": 253,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "name": {
+                  "description": "Name is the identifier for the floating monitor (recommended \"c\")",
+                  "maxLength": 1,
+                  "minLength": 1,
+                  "pattern": "^[a-z]$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "configmapName",
+                "name"
+              ],
+              "type": [
+                "object",
+                "null"
+              ]
+            },
             "stretchCluster": {
               "additionalProperties": false,
               "description": "StretchCluster is the stretch cluster specification",
@@ -1239,7 +1340,6 @@
                         ]
                       },
                       "volumeClaimTemplate": {
-                        "additionalProperties": false,
                         "description": "VolumeClaimTemplate is the PVC template",
                         "properties": {
                           "metadata": {
@@ -1308,7 +1408,7 @@
                               },
                               "dataSource": {
                                 "additionalProperties": false,
-                                "description": "dataSource field can be used to specify either:\n* An existing VolumeSnapshot object (snapshot.storage.k8s.io/VolumeSnapshot)\n* An existing PVC (PersistentVolumeClaim)\nIf the provisioner or an external controller can support the specified data source,\nit will create a new volume based on the contents of the specified data source.\nWhen the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,\nand dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.\nIf the namespace is specified, then dataSourceRef will not be copied to dataSource.",
+                                "description": "dataSource field can be used to specify either:\n* An existing VolumeSnapshot object (snapshot.storage.k8s.io/VolumeSnapshot)\n* An existing PVC (PersistentVolumeClaim)\nIf the provisioner or an external controller can support the specified data source,\nit will create a new volume based on the contents of the specified data source.\ndataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be\ncopied to dataSource when dataSourceRef.namespace is not specified.\nIf the namespace is specified, then dataSourceRef will not be copied to dataSource.",
                                 "properties": {
                                   "apiGroup": {
                                     "description": "APIGroup is the group for the resource being referenced.\nIf APIGroup is not specified, the specified Kind must be in the core API group.\nFor any other third-party types, APIGroup is required.",
@@ -1338,7 +1438,7 @@
                               },
                               "dataSourceRef": {
                                 "additionalProperties": false,
-                                "description": "dataSourceRef specifies the object from which to populate the volume with data, if a non-empty\nvolume is desired. This may be any object from a non-empty API group (non\ncore object) or a PersistentVolumeClaim object.\nWhen this field is specified, volume binding will only succeed if the type of\nthe specified object matches some installed volume populator or dynamic\nprovisioner.\nThis field will replace the functionality of the dataSource field and as such\nif both fields are non-empty, they must have the same value. For backwards\ncompatibility, when namespace isn't specified in dataSourceRef,\nboth fields (dataSource and dataSourceRef) will be set to the same\nvalue automatically if one of them is empty and the other is non-empty.\nWhen namespace is specified in dataSourceRef,\ndataSource isn't set to the same value and must be empty.\nThere are three important differences between dataSource and dataSourceRef:\n* While dataSource only allows two specific types of objects, dataSourceRef\n  allows any non-core object, as well as PersistentVolumeClaim objects.\n* While dataSource ignores disallowed values (dropping them), dataSourceRef\n  preserves all values, and generates an error if a disallowed value is\n  specified.\n* While dataSource only allows local objects, dataSourceRef allows objects\n  in any namespaces.\n(Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.\n(Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.",
+                                "description": "dataSourceRef specifies the object from which to populate the volume with data, if a non-empty\nvolume is desired. This may be any object from a non-empty API group (non\ncore object) or a PersistentVolumeClaim object.\nWhen this field is specified, volume binding will only succeed if the type of\nthe specified object matches some installed volume populator or dynamic\nprovisioner.\nThis field will replace the functionality of the dataSource field and as such\nif both fields are non-empty, they must have the same value. For backwards\ncompatibility, when namespace isn't specified in dataSourceRef,\nboth fields (dataSource and dataSourceRef) will be set to the same\nvalue automatically if one of them is empty and the other is non-empty.\nWhen namespace is specified in dataSourceRef,\ndataSource isn't set to the same value and must be empty.\nThere are three important differences between dataSource and dataSourceRef:\n* While dataSource only allows two specific types of objects, dataSourceRef\n  allows any non-core object, as well as PersistentVolumeClaim objects.\n* While dataSource ignores disallowed values (dropping them), dataSourceRef\n  preserves all values, and generates an error if a disallowed value is\n  specified.\n* While dataSource only allows local objects, dataSourceRef allows objects\n  in any namespaces.\n(Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.",
                                 "properties": {
                                   "apiGroup": {
                                     "description": "APIGroup is the group for the resource being referenced.\nIf APIGroup is not specified, the specified Kind must be in the core API group.\nFor any other third-party types, APIGroup is required.",
@@ -1378,15 +1478,15 @@
                                 "properties": {
                                   "limits": {
                                     "additionalProperties": {
-                                      "anyOf": [
+                                      "oneOf": [
                                         {
-                                          "type": "integer"
+                                          "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                          "type": "string"
                                         },
                                         {
-                                          "type": "string"
+                                          "type": "integer"
                                         }
                                       ],
-                                      "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                                       "x-kubernetes-int-or-string": true
                                     },
                                     "description": "Limits describes the maximum amount of compute resources allowed.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -1397,15 +1497,15 @@
                                   },
                                   "requests": {
                                     "additionalProperties": {
-                                      "anyOf": [
+                                      "oneOf": [
                                         {
-                                          "type": "integer"
+                                          "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                          "type": "string"
                                         },
                                         {
-                                          "type": "string"
+                                          "type": "integer"
                                         }
                                       ],
-                                      "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                                       "x-kubernetes-int-or-string": true
                                     },
                                     "description": "Requests describes the minimum amount of compute resources required.\nIf Requests is omitted for a container, it defaults to Limits if that is explicitly specified,\notherwise to an implementation-defined value. Requests cannot exceed Limits.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -1536,7 +1636,6 @@
               ]
             },
             "volumeClaimTemplate": {
-              "additionalProperties": false,
               "description": "VolumeClaimTemplate is the PVC definition",
               "properties": {
                 "metadata": {
@@ -1605,7 +1704,7 @@
                     },
                     "dataSource": {
                       "additionalProperties": false,
-                      "description": "dataSource field can be used to specify either:\n* An existing VolumeSnapshot object (snapshot.storage.k8s.io/VolumeSnapshot)\n* An existing PVC (PersistentVolumeClaim)\nIf the provisioner or an external controller can support the specified data source,\nit will create a new volume based on the contents of the specified data source.\nWhen the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,\nand dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.\nIf the namespace is specified, then dataSourceRef will not be copied to dataSource.",
+                      "description": "dataSource field can be used to specify either:\n* An existing VolumeSnapshot object (snapshot.storage.k8s.io/VolumeSnapshot)\n* An existing PVC (PersistentVolumeClaim)\nIf the provisioner or an external controller can support the specified data source,\nit will create a new volume based on the contents of the specified data source.\ndataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be\ncopied to dataSource when dataSourceRef.namespace is not specified.\nIf the namespace is specified, then dataSourceRef will not be copied to dataSource.",
                       "properties": {
                         "apiGroup": {
                           "description": "APIGroup is the group for the resource being referenced.\nIf APIGroup is not specified, the specified Kind must be in the core API group.\nFor any other third-party types, APIGroup is required.",
@@ -1635,7 +1734,7 @@
                     },
                     "dataSourceRef": {
                       "additionalProperties": false,
-                      "description": "dataSourceRef specifies the object from which to populate the volume with data, if a non-empty\nvolume is desired. This may be any object from a non-empty API group (non\ncore object) or a PersistentVolumeClaim object.\nWhen this field is specified, volume binding will only succeed if the type of\nthe specified object matches some installed volume populator or dynamic\nprovisioner.\nThis field will replace the functionality of the dataSource field and as such\nif both fields are non-empty, they must have the same value. For backwards\ncompatibility, when namespace isn't specified in dataSourceRef,\nboth fields (dataSource and dataSourceRef) will be set to the same\nvalue automatically if one of them is empty and the other is non-empty.\nWhen namespace is specified in dataSourceRef,\ndataSource isn't set to the same value and must be empty.\nThere are three important differences between dataSource and dataSourceRef:\n* While dataSource only allows two specific types of objects, dataSourceRef\n  allows any non-core object, as well as PersistentVolumeClaim objects.\n* While dataSource ignores disallowed values (dropping them), dataSourceRef\n  preserves all values, and generates an error if a disallowed value is\n  specified.\n* While dataSource only allows local objects, dataSourceRef allows objects\n  in any namespaces.\n(Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.\n(Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.",
+                      "description": "dataSourceRef specifies the object from which to populate the volume with data, if a non-empty\nvolume is desired. This may be any object from a non-empty API group (non\ncore object) or a PersistentVolumeClaim object.\nWhen this field is specified, volume binding will only succeed if the type of\nthe specified object matches some installed volume populator or dynamic\nprovisioner.\nThis field will replace the functionality of the dataSource field and as such\nif both fields are non-empty, they must have the same value. For backwards\ncompatibility, when namespace isn't specified in dataSourceRef,\nboth fields (dataSource and dataSourceRef) will be set to the same\nvalue automatically if one of them is empty and the other is non-empty.\nWhen namespace is specified in dataSourceRef,\ndataSource isn't set to the same value and must be empty.\nThere are three important differences between dataSource and dataSourceRef:\n* While dataSource only allows two specific types of objects, dataSourceRef\n  allows any non-core object, as well as PersistentVolumeClaim objects.\n* While dataSource ignores disallowed values (dropping them), dataSourceRef\n  preserves all values, and generates an error if a disallowed value is\n  specified.\n* While dataSource only allows local objects, dataSourceRef allows objects\n  in any namespaces.\n(Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.",
                       "properties": {
                         "apiGroup": {
                           "description": "APIGroup is the group for the resource being referenced.\nIf APIGroup is not specified, the specified Kind must be in the core API group.\nFor any other third-party types, APIGroup is required.",
@@ -1675,15 +1774,15 @@
                       "properties": {
                         "limits": {
                           "additionalProperties": {
-                            "anyOf": [
+                            "oneOf": [
                               {
-                                "type": "integer"
+                                "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                "type": "string"
                               },
                               {
-                                "type": "string"
+                                "type": "integer"
                               }
                             ],
-                            "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                             "x-kubernetes-int-or-string": true
                           },
                           "description": "Limits describes the maximum amount of compute resources allowed.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -1694,15 +1793,15 @@
                         },
                         "requests": {
                           "additionalProperties": {
-                            "anyOf": [
+                            "oneOf": [
                               {
-                                "type": "integer"
+                                "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                "type": "string"
                               },
                               {
-                                "type": "string"
+                                "type": "integer"
                               }
                             ],
-                            "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                             "x-kubernetes-int-or-string": true
                           },
                           "description": "Requests describes the minimum amount of compute resources required.\nIf Requests is omitted for a container, it defaults to Limits if that is explicitly specified,\notherwise to an implementation-defined value. Requests cannot exceed Limits.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -1838,7 +1937,6 @@
                     ]
                   },
                   "volumeClaimTemplate": {
-                    "additionalProperties": false,
                     "description": "VolumeClaimTemplate is the PVC template",
                     "properties": {
                       "metadata": {
@@ -1907,7 +2005,7 @@
                           },
                           "dataSource": {
                             "additionalProperties": false,
-                            "description": "dataSource field can be used to specify either:\n* An existing VolumeSnapshot object (snapshot.storage.k8s.io/VolumeSnapshot)\n* An existing PVC (PersistentVolumeClaim)\nIf the provisioner or an external controller can support the specified data source,\nit will create a new volume based on the contents of the specified data source.\nWhen the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,\nand dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.\nIf the namespace is specified, then dataSourceRef will not be copied to dataSource.",
+                            "description": "dataSource field can be used to specify either:\n* An existing VolumeSnapshot object (snapshot.storage.k8s.io/VolumeSnapshot)\n* An existing PVC (PersistentVolumeClaim)\nIf the provisioner or an external controller can support the specified data source,\nit will create a new volume based on the contents of the specified data source.\ndataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be\ncopied to dataSource when dataSourceRef.namespace is not specified.\nIf the namespace is specified, then dataSourceRef will not be copied to dataSource.",
                             "properties": {
                               "apiGroup": {
                                 "description": "APIGroup is the group for the resource being referenced.\nIf APIGroup is not specified, the specified Kind must be in the core API group.\nFor any other third-party types, APIGroup is required.",
@@ -1937,7 +2035,7 @@
                           },
                           "dataSourceRef": {
                             "additionalProperties": false,
-                            "description": "dataSourceRef specifies the object from which to populate the volume with data, if a non-empty\nvolume is desired. This may be any object from a non-empty API group (non\ncore object) or a PersistentVolumeClaim object.\nWhen this field is specified, volume binding will only succeed if the type of\nthe specified object matches some installed volume populator or dynamic\nprovisioner.\nThis field will replace the functionality of the dataSource field and as such\nif both fields are non-empty, they must have the same value. For backwards\ncompatibility, when namespace isn't specified in dataSourceRef,\nboth fields (dataSource and dataSourceRef) will be set to the same\nvalue automatically if one of them is empty and the other is non-empty.\nWhen namespace is specified in dataSourceRef,\ndataSource isn't set to the same value and must be empty.\nThere are three important differences between dataSource and dataSourceRef:\n* While dataSource only allows two specific types of objects, dataSourceRef\n  allows any non-core object, as well as PersistentVolumeClaim objects.\n* While dataSource ignores disallowed values (dropping them), dataSourceRef\n  preserves all values, and generates an error if a disallowed value is\n  specified.\n* While dataSource only allows local objects, dataSourceRef allows objects\n  in any namespaces.\n(Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.\n(Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.",
+                            "description": "dataSourceRef specifies the object from which to populate the volume with data, if a non-empty\nvolume is desired. This may be any object from a non-empty API group (non\ncore object) or a PersistentVolumeClaim object.\nWhen this field is specified, volume binding will only succeed if the type of\nthe specified object matches some installed volume populator or dynamic\nprovisioner.\nThis field will replace the functionality of the dataSource field and as such\nif both fields are non-empty, they must have the same value. For backwards\ncompatibility, when namespace isn't specified in dataSourceRef,\nboth fields (dataSource and dataSourceRef) will be set to the same\nvalue automatically if one of them is empty and the other is non-empty.\nWhen namespace is specified in dataSourceRef,\ndataSource isn't set to the same value and must be empty.\nThere are three important differences between dataSource and dataSourceRef:\n* While dataSource only allows two specific types of objects, dataSourceRef\n  allows any non-core object, as well as PersistentVolumeClaim objects.\n* While dataSource ignores disallowed values (dropping them), dataSourceRef\n  preserves all values, and generates an error if a disallowed value is\n  specified.\n* While dataSource only allows local objects, dataSourceRef allows objects\n  in any namespaces.\n(Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.",
                             "properties": {
                               "apiGroup": {
                                 "description": "APIGroup is the group for the resource being referenced.\nIf APIGroup is not specified, the specified Kind must be in the core API group.\nFor any other third-party types, APIGroup is required.",
@@ -1977,15 +2075,15 @@
                             "properties": {
                               "limits": {
                                 "additionalProperties": {
-                                  "anyOf": [
+                                  "oneOf": [
                                     {
-                                      "type": "integer"
+                                      "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                      "type": "string"
                                     },
                                     {
-                                      "type": "string"
+                                      "type": "integer"
                                     }
                                   ],
-                                  "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                                   "x-kubernetes-int-or-string": true
                                 },
                                 "description": "Limits describes the maximum amount of compute resources allowed.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -1996,15 +2094,15 @@
                               },
                               "requests": {
                                 "additionalProperties": {
-                                  "anyOf": [
+                                  "oneOf": [
                                     {
-                                      "type": "integer"
+                                      "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                      "type": "string"
                                     },
                                     {
-                                      "type": "string"
+                                      "type": "integer"
                                     }
                                   ],
-                                  "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                                   "x-kubernetes-int-or-string": true
                                 },
                                 "description": "Requests describes the minimum amount of compute resources required.\nIf Requests is omitted for a container, it defaults to Limits if that is explicitly specified,\notherwise to an implementation-defined value. Requests cannot exceed Limits.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -2314,10 +2412,204 @@
                 "null"
               ]
             },
+            "metricRelabelings": {
+              "description": "MetricRelabelings are metric relabeling rules applied to the samples scraped by the mgr\nand Ceph exporter ServiceMonitors. As with Relabelings, one invalid rule stops the\nscraping of both ServiceMonitors.",
+              "items": {
+                "additionalProperties": false,
+                "description": "RelabelConfig allows dynamic rewriting of the label set for targets, alerts,\nscraped samples and remote write samples.\n\nMore info: https://prometheus.io/docs/prometheus/latest/configuration/configuration/#relabel_config",
+                "properties": {
+                  "action": {
+                    "default": "replace",
+                    "description": "action to perform based on the regex matching.\n\n`Uppercase` and `Lowercase` actions require Prometheus \u003e= v2.36.0.\n`DropEqual` and `KeepEqual` actions require Prometheus \u003e= v2.41.0.\n\nDefault: \"Replace\"",
+                    "enum": [
+                      "replace",
+                      "Replace",
+                      "keep",
+                      "Keep",
+                      "drop",
+                      "Drop",
+                      "hashmod",
+                      "HashMod",
+                      "labelmap",
+                      "LabelMap",
+                      "labeldrop",
+                      "LabelDrop",
+                      "labelkeep",
+                      "LabelKeep",
+                      "lowercase",
+                      "Lowercase",
+                      "uppercase",
+                      "Uppercase",
+                      "keepequal",
+                      "KeepEqual",
+                      "dropequal",
+                      "DropEqual"
+                    ],
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "modulus": {
+                    "description": "modulus to take of the hash of the source label values.\n\nOnly applicable when the action is `HashMod`.",
+                    "format": "int64",
+                    "minimum": 0,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "regex": {
+                    "description": "regex defines the regular expression against which the extracted value is matched.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "replacement": {
+                    "description": "replacement value against which a Replace action is performed if the\nregular expression matches.\n\nRegex capture groups are available.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "separator": {
+                    "description": "separator defines the string between concatenated SourceLabels.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "sourceLabels": {
+                    "description": "sourceLabels defines the source labels select values from existing labels. Their content is\nconcatenated using the configured Separator and matched against the\nconfigured regular expression.",
+                    "items": {
+                      "description": "LabelName is a valid Prometheus label name.\nFor Prometheus 3.x, a label name is valid if it contains UTF-8 characters.\nFor Prometheus 2.x, a label name is only valid if it contains ASCII characters, letters, numbers, as well as underscores.",
+                      "type": "string"
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "targetLabel": {
+                    "description": "targetLabel defines the label to which the resulting string is written in a replacement.\n\nIt is mandatory for `Replace`, `HashMod`, `Lowercase`, `Uppercase`,\n`KeepEqual` and `DropEqual` actions.\n\nRegex capture groups are available.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "maxItems": 100,
+              "minItems": 1,
+              "type": [
+                "array",
+                "null"
+              ],
+              "x-kubernetes-list-type": "atomic"
+            },
             "metricsDisabled": {
               "description": "Whether to disable the metrics reported by Ceph. If false, the prometheus mgr module and Ceph exporter are enabled.\nIf true, the prometheus mgr module and Ceph exporter are both disabled. Default is false.",
               "type": [
                 "boolean",
+                "null"
+              ]
+            },
+            "metricsTLS": {
+              "additionalProperties": false,
+              "description": "MetricsTLS configures native HTTPS for the MGR Prometheus metrics endpoint.\nRequires Ceph with prometheus module TLS support: https://github.com/ceph/ceph/pull/70989\nRook mounts a Kubernetes TLS Secret into the mgr pod and configures the module.",
+              "properties": {
+                "ca": {
+                  "additionalProperties": false,
+                  "description": "CA is an optional trust anchor for the ServiceMonitor tlsConfig.ca.\nOmit when the server cert contains a public CA.",
+                  "maxProperties": 1,
+                  "minProperties": 1,
+                  "properties": {
+                    "configMap": {
+                      "additionalProperties": false,
+                      "description": "Selects a key from a ConfigMap.",
+                      "properties": {
+                        "key": {
+                          "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
+                          "type": "string"
+                        },
+                        "name": {
+                          "default": "",
+                          "description": "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "optional": {
+                          "description": "Specify whether the ConfigMap or its key must be defined",
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "key"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-kubernetes-map-type": "atomic"
+                    },
+                    "secret": {
+                      "additionalProperties": false,
+                      "description": "SecretKeySelector selects a key of a Secret.",
+                      "properties": {
+                        "key": {
+                          "description": "The key of the secret to select from.  Must be a valid secret key.",
+                          "type": "string"
+                        },
+                        "name": {
+                          "default": "",
+                          "description": "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "optional": {
+                          "description": "Specify whether the Secret or its key must be defined",
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "key"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-kubernetes-map-type": "atomic"
+                    }
+                  },
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "secretName": {
+                  "description": "SecretName is the Kubernetes Secret containing tls.crt and tls.key for the\nmgr HTTPS listener.",
+                  "maxLength": 253,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "secretName"
+              ],
+              "type": [
+                "object",
                 "null"
               ]
             },
@@ -2329,15 +2621,135 @@
                 "integer",
                 "null"
               ]
+            },
+            "relabelings": {
+              "description": "Relabelings are target relabeling rules for the mgr and Ceph exporter ServiceMonitors.\nThey are appended after Rook's own relabeling rules, so they can override labels that\nRook sets, such as the cluster label. When relabeling cluster, keep the value unique per\nCephCluster if several CephClusters share a Prometheus or its alert rules, for example by\nincluding the namespace, because Rook's alert rules use cluster to tell CephClusters apart.\nprometheus-operator ignores a ServiceMonitor that carries a rule it rejects, so one invalid\nrule stops the scraping of both ServiceMonitors.",
+              "items": {
+                "additionalProperties": false,
+                "description": "RelabelConfig allows dynamic rewriting of the label set for targets, alerts,\nscraped samples and remote write samples.\n\nMore info: https://prometheus.io/docs/prometheus/latest/configuration/configuration/#relabel_config",
+                "properties": {
+                  "action": {
+                    "default": "replace",
+                    "description": "action to perform based on the regex matching.\n\n`Uppercase` and `Lowercase` actions require Prometheus \u003e= v2.36.0.\n`DropEqual` and `KeepEqual` actions require Prometheus \u003e= v2.41.0.\n\nDefault: \"Replace\"",
+                    "enum": [
+                      "replace",
+                      "Replace",
+                      "keep",
+                      "Keep",
+                      "drop",
+                      "Drop",
+                      "hashmod",
+                      "HashMod",
+                      "labelmap",
+                      "LabelMap",
+                      "labeldrop",
+                      "LabelDrop",
+                      "labelkeep",
+                      "LabelKeep",
+                      "lowercase",
+                      "Lowercase",
+                      "uppercase",
+                      "Uppercase",
+                      "keepequal",
+                      "KeepEqual",
+                      "dropequal",
+                      "DropEqual"
+                    ],
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "modulus": {
+                    "description": "modulus to take of the hash of the source label values.\n\nOnly applicable when the action is `HashMod`.",
+                    "format": "int64",
+                    "minimum": 0,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "regex": {
+                    "description": "regex defines the regular expression against which the extracted value is matched.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "replacement": {
+                    "description": "replacement value against which a Replace action is performed if the\nregular expression matches.\n\nRegex capture groups are available.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "separator": {
+                    "description": "separator defines the string between concatenated SourceLabels.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "sourceLabels": {
+                    "description": "sourceLabels defines the source labels select values from existing labels. Their content is\nconcatenated using the configured Separator and matched against the\nconfigured regular expression.",
+                    "items": {
+                      "description": "LabelName is a valid Prometheus label name.\nFor Prometheus 3.x, a label name is valid if it contains UTF-8 characters.\nFor Prometheus 2.x, a label name is only valid if it contains ASCII characters, letters, numbers, as well as underscores.",
+                      "type": "string"
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "targetLabel": {
+                    "description": "targetLabel defines the label to which the resulting string is written in a replacement.\n\nIt is mandatory for `Replace`, `HashMod`, `Lowercase`, `Uppercase`,\n`KeepEqual` and `DropEqual` actions.\n\nRegex capture groups are available.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "maxItems": 100,
+              "minItems": 1,
+              "type": [
+                "array",
+                "null"
+              ],
+              "x-kubernetes-list-type": "atomic"
+            },
+            "scrapeClass": {
+              "description": "ScrapeClass is the scrape class of the mgr and Ceph exporter ServiceMonitors. It must\nname a scrape class defined on every Prometheus resource that selects the ServiceMonitors;\na Prometheus that does not define it ignores them. A scrape class's own relabeling rules\nrun before Rook's, so they cannot change the cluster label. When unset, the Prometheus\nresource's default scrape class applies, if it defines one.",
+              "maxLength": 253,
+              "minLength": 1,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "scrapeTimeoutSeconds": {
+              "description": "ScrapeTimeoutSeconds determines the timeout of a prometheus scrape, in seconds. It must\nnot be greater than the scrape interval, which defaults to 10s when unset. Defaults to the\nPrometheus global scrape timeout when unset.",
+              "format": "int64",
+              "minimum": 1,
+              "type": [
+                "integer",
+                "null"
+              ]
             }
           },
           "type": [
             "object",
             "null"
+          ],
+          "x-kubernetes-validations": [
+            {
+              "message": "scrapeTimeoutSeconds must not be greater than interval, which defaults to 10s",
+              "rule": "!has(self.scrapeTimeoutSeconds) || (has(self.interval) ? duration(self.interval).getSeconds() : 10) \u003e= self.scrapeTimeoutSeconds"
+            }
           ]
         },
         "network": {
-          "additionalProperties": false,
           "description": "Network related configuration",
           "nullable": true,
           "properties": {
@@ -3601,15 +4013,15 @@
               },
               "limits": {
                 "additionalProperties": {
-                  "anyOf": [
+                  "oneOf": [
                     {
-                      "type": "integer"
+                      "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                      "type": "string"
                     },
                     {
-                      "type": "string"
+                      "type": "integer"
                     }
                   ],
-                  "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                   "x-kubernetes-int-or-string": true
                 },
                 "description": "Limits describes the maximum amount of compute resources allowed.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -3620,15 +4032,15 @@
               },
               "requests": {
                 "additionalProperties": {
-                  "anyOf": [
+                  "oneOf": [
                     {
-                      "type": "integer"
+                      "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                      "type": "string"
                     },
                     {
-                      "type": "string"
+                      "type": "integer"
                     }
                   ],
-                  "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                   "x-kubernetes-int-or-string": true
                 },
                 "description": "Requests describes the minimum amount of compute resources required.\nIf Requests is omitted for a container, it defaults to Limits if that is explicitly specified,\notherwise to an implementation-defined value. Requests cannot exceed Limits.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -3657,6 +4069,26 @@
               "additionalProperties": false,
               "description": "CephX configures CephX key settings. More: https://docs.ceph.com/en/latest/dev/cephx/",
               "properties": {
+                "allowedCiphers": {
+                  "description": "AllowedCiphers is an advanced configuration that can disrupt cluster availability!\nReview Rook documentation carefully before setting this in a production cluster!\n\nAllowedCiphers sets the Ceph config `auth_allowed_ciphers` to the list given.\nIf the list is empty, Rook will enable support for all ciphers.",
+                  "items": {
+                    "description": "A CephX key type represents a cipher type for CephX keys.\nSupported values: aes, aes256k.",
+                    "enum": [
+                      "aes",
+                      "aes256k"
+                    ],
+                    "maxLength": 7,
+                    "minLength": 3,
+                    "type": "string"
+                  },
+                  "maxItems": 2,
+                  "minItems": 1,
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "x-kubernetes-list-type": "set"
+                },
                 "csi": {
                   "additionalProperties": false,
                   "description": "CSI configures CephX key rotation settings for the Ceph-CSI daemons in the current Kubernetes cluster.\nCSI key rotation can affect existing PV connections, so take care when exercising this option.",
@@ -3672,7 +4104,7 @@
                     },
                     "keyGeneration": {
                       "description": "KeyGeneration specifies the desired CephX key generation. This is used when KeyRotationPolicy\nis KeyGeneration and ignored for other policies. If this is set to greater than the current\nkey generation, relevant keys will be rotated, and the generation value will be updated to\nthis new value (generation values are not necessarily incremental, though that is the\nintended use case). If this is set to less than or equal to the current key generation, keys\nare not rotated.",
-                      "format": "int32",
+                      "format": "int64",
                       "maximum": 4294967295,
                       "minimum": 0,
                       "type": [
@@ -3697,11 +4129,30 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "keyType": {
+                      "description": "KeyType specifies the desired CephX key cipher type.\nIf unspecified, Ceph's default will be used.\nIf KeyRotationPolicy is Disabled or unspecified (default), modifying this value will never\ninitiate key rotation.\nIf KeyRotationPolicy is set to an enabled value (any other value), modifying this may\ninitiate key rotation.",
+                      "enum": [
+                        "aes",
+                        "aes256k"
+                      ],
+                      "maxLength": 7,
+                      "minLength": 3,
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "type": [
                     "object",
                     "null"
+                  ],
+                  "x-kubernetes-validations": [
+                    {
+                      "message": "keyGeneration cannot be removed once set",
+                      "rule": "!has(oldSelf.keyGeneration) || has(self.keyGeneration)"
+                    }
                   ]
                 },
                 "daemon": {
@@ -3710,7 +4161,7 @@
                   "properties": {
                     "keyGeneration": {
                       "description": "KeyGeneration specifies the desired CephX key generation. This is used when KeyRotationPolicy\nis KeyGeneration and ignored for other policies. If this is set to greater than the current\nkey generation, relevant keys will be rotated, and the generation value will be updated to\nthis new value (generation values are not necessarily incremental, though that is the\nintended use case). If this is set to less than or equal to the current key generation, keys\nare not rotated.",
-                      "format": "int32",
+                      "format": "int64",
                       "maximum": 4294967295,
                       "minimum": 0,
                       "type": [
@@ -3735,11 +4186,30 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "keyType": {
+                      "description": "KeyType specifies the desired CephX key cipher type.\nIf unspecified, Ceph's default will be used.\nIf KeyRotationPolicy is Disabled or unspecified (default), modifying this value will never\ninitiate key rotation.\nIf KeyRotationPolicy is set to an enabled value (any other value), modifying this may\ninitiate key rotation.",
+                      "enum": [
+                        "aes",
+                        "aes256k"
+                      ],
+                      "maxLength": 7,
+                      "minLength": 3,
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "type": [
                     "object",
                     "null"
+                  ],
+                  "x-kubernetes-validations": [
+                    {
+                      "message": "keyGeneration cannot be removed once set",
+                      "rule": "!has(oldSelf.keyGeneration) || has(self.keyGeneration)"
+                    }
                   ]
                 },
                 "rbdMirrorPeer": {
@@ -3748,7 +4218,7 @@
                   "properties": {
                     "keyGeneration": {
                       "description": "KeyGeneration specifies the desired CephX key generation. This is used when KeyRotationPolicy\nis KeyGeneration and ignored for other policies. If this is set to greater than the current\nkey generation, relevant keys will be rotated, and the generation value will be updated to\nthis new value (generation values are not necessarily incremental, though that is the\nintended use case). If this is set to less than or equal to the current key generation, keys\nare not rotated.",
-                      "format": "int32",
+                      "format": "int64",
                       "maximum": 4294967295,
                       "minimum": 0,
                       "type": [
@@ -3773,11 +4243,30 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "keyType": {
+                      "description": "KeyType specifies the desired CephX key cipher type.\nIf unspecified, Ceph's default will be used.\nIf KeyRotationPolicy is Disabled or unspecified (default), modifying this value will never\ninitiate key rotation.\nIf KeyRotationPolicy is set to an enabled value (any other value), modifying this may\ninitiate key rotation.",
+                      "enum": [
+                        "aes",
+                        "aes256k"
+                      ],
+                      "maxLength": 7,
+                      "minLength": 3,
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "type": [
                     "object",
                     "null"
+                  ],
+                  "x-kubernetes-validations": [
+                    {
+                      "message": "keyGeneration cannot be removed once set",
+                      "rule": "!has(oldSelf.keyGeneration) || has(self.keyGeneration)"
+                    }
                   ]
                 }
               },
@@ -4069,7 +4558,6 @@
                     ]
                   },
                   "resources": {
-                    "additionalProperties": false,
                     "description": "ResourceRequirements describes the compute resource requirements.",
                     "nullable": true,
                     "properties": {
@@ -4107,15 +4595,15 @@
                       },
                       "limits": {
                         "additionalProperties": {
-                          "anyOf": [
+                          "oneOf": [
                             {
-                              "type": "integer"
+                              "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                              "type": "string"
                             },
                             {
-                              "type": "string"
+                              "type": "integer"
                             }
                           ],
-                          "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                           "x-kubernetes-int-or-string": true
                         },
                         "description": "Limits describes the maximum amount of compute resources allowed.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -4126,15 +4614,15 @@
                       },
                       "requests": {
                         "additionalProperties": {
-                          "anyOf": [
+                          "oneOf": [
                             {
-                              "type": "integer"
+                              "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                              "type": "string"
                             },
                             {
-                              "type": "string"
+                              "type": "integer"
                             }
                           ],
-                          "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                           "x-kubernetes-int-or-string": true
                         },
                         "description": "Requests describes the minimum amount of compute resources required.\nIf Requests is omitted for a container, it defaults to Limits if that is explicitly specified,\notherwise to an implementation-defined value. Requests cannot exceed Limits.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -4158,7 +4646,7 @@
                     ]
                   },
                   "volumeClaimTemplates": {
-                    "description": "PersistentVolumeClaims to use as storage",
+                    "description": "NOT IMPLEMENTED: This setting has no effect. Use storageClassDeviceSets[].volumeClaimTemplates to back OSDs with PVCs.",
                     "items": {
                       "additionalProperties": false,
                       "description": "VolumeClaimTemplate is a simplified version of K8s corev1's PVC. It has no type meta or status.",
@@ -4229,7 +4717,7 @@
                             },
                             "dataSource": {
                               "additionalProperties": false,
-                              "description": "dataSource field can be used to specify either:\n* An existing VolumeSnapshot object (snapshot.storage.k8s.io/VolumeSnapshot)\n* An existing PVC (PersistentVolumeClaim)\nIf the provisioner or an external controller can support the specified data source,\nit will create a new volume based on the contents of the specified data source.\nWhen the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,\nand dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.\nIf the namespace is specified, then dataSourceRef will not be copied to dataSource.",
+                              "description": "dataSource field can be used to specify either:\n* An existing VolumeSnapshot object (snapshot.storage.k8s.io/VolumeSnapshot)\n* An existing PVC (PersistentVolumeClaim)\nIf the provisioner or an external controller can support the specified data source,\nit will create a new volume based on the contents of the specified data source.\ndataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be\ncopied to dataSource when dataSourceRef.namespace is not specified.\nIf the namespace is specified, then dataSourceRef will not be copied to dataSource.",
                               "properties": {
                                 "apiGroup": {
                                   "description": "APIGroup is the group for the resource being referenced.\nIf APIGroup is not specified, the specified Kind must be in the core API group.\nFor any other third-party types, APIGroup is required.",
@@ -4259,7 +4747,7 @@
                             },
                             "dataSourceRef": {
                               "additionalProperties": false,
-                              "description": "dataSourceRef specifies the object from which to populate the volume with data, if a non-empty\nvolume is desired. This may be any object from a non-empty API group (non\ncore object) or a PersistentVolumeClaim object.\nWhen this field is specified, volume binding will only succeed if the type of\nthe specified object matches some installed volume populator or dynamic\nprovisioner.\nThis field will replace the functionality of the dataSource field and as such\nif both fields are non-empty, they must have the same value. For backwards\ncompatibility, when namespace isn't specified in dataSourceRef,\nboth fields (dataSource and dataSourceRef) will be set to the same\nvalue automatically if one of them is empty and the other is non-empty.\nWhen namespace is specified in dataSourceRef,\ndataSource isn't set to the same value and must be empty.\nThere are three important differences between dataSource and dataSourceRef:\n* While dataSource only allows two specific types of objects, dataSourceRef\n  allows any non-core object, as well as PersistentVolumeClaim objects.\n* While dataSource ignores disallowed values (dropping them), dataSourceRef\n  preserves all values, and generates an error if a disallowed value is\n  specified.\n* While dataSource only allows local objects, dataSourceRef allows objects\n  in any namespaces.\n(Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.\n(Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.",
+                              "description": "dataSourceRef specifies the object from which to populate the volume with data, if a non-empty\nvolume is desired. This may be any object from a non-empty API group (non\ncore object) or a PersistentVolumeClaim object.\nWhen this field is specified, volume binding will only succeed if the type of\nthe specified object matches some installed volume populator or dynamic\nprovisioner.\nThis field will replace the functionality of the dataSource field and as such\nif both fields are non-empty, they must have the same value. For backwards\ncompatibility, when namespace isn't specified in dataSourceRef,\nboth fields (dataSource and dataSourceRef) will be set to the same\nvalue automatically if one of them is empty and the other is non-empty.\nWhen namespace is specified in dataSourceRef,\ndataSource isn't set to the same value and must be empty.\nThere are three important differences between dataSource and dataSourceRef:\n* While dataSource only allows two specific types of objects, dataSourceRef\n  allows any non-core object, as well as PersistentVolumeClaim objects.\n* While dataSource ignores disallowed values (dropping them), dataSourceRef\n  preserves all values, and generates an error if a disallowed value is\n  specified.\n* While dataSource only allows local objects, dataSourceRef allows objects\n  in any namespaces.\n(Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.",
                               "properties": {
                                 "apiGroup": {
                                   "description": "APIGroup is the group for the resource being referenced.\nIf APIGroup is not specified, the specified Kind must be in the core API group.\nFor any other third-party types, APIGroup is required.",
@@ -4299,15 +4787,15 @@
                               "properties": {
                                 "limits": {
                                   "additionalProperties": {
-                                    "anyOf": [
+                                    "oneOf": [
                                       {
-                                        "type": "integer"
+                                        "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                        "type": "string"
                                       },
                                       {
-                                        "type": "string"
+                                        "type": "integer"
                                       }
                                     ],
-                                    "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                                     "x-kubernetes-int-or-string": true
                                   },
                                   "description": "Limits describes the maximum amount of compute resources allowed.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -4318,15 +4806,15 @@
                                 },
                                 "requests": {
                                   "additionalProperties": {
-                                    "anyOf": [
+                                    "oneOf": [
                                       {
-                                        "type": "integer"
+                                        "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                        "type": "string"
                                       },
                                       {
-                                        "type": "string"
+                                        "type": "integer"
                                       }
                                     ],
-                                    "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                                     "x-kubernetes-int-or-string": true
                                   },
                                   "description": "Requests describes the minimum amount of compute resources required.\nIf Requests is omitted for a container, it defaults to Limits if that is explicitly specified,\notherwise to an implementation-defined value. Requests cannot exceed Limits.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -4466,8 +4954,17 @@
                 "null"
               ]
             },
+            "osdUpdateFailureDomain": {
+              "description": "The CRUSH bucket type (e.g. \"host\" or \"rack\") that OSDs updated in parallel must share.\nCeph may report OSDs outside the failure domain of the OSD being updated as ok-to-stop;\nsetting this restricts each batch of updates to OSDs within a single bucket of this type.\nIf an OSD has no bucket of this type above it in the CRUSH tree, it is updated on its own.\nIf unset, all OSDs reported as ok-to-stop are updated together.",
+              "maxLength": 63,
+              "minLength": 1,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "scheduleAlways": {
-              "description": "Whether to always schedule OSDs on a node even if the node is not currently scheduleable or ready",
+              "description": "Whether to always schedule OSDs on a node even if the node is not currently schedulable or ready",
               "type": [
                 "boolean",
                 "null"
@@ -4482,7 +4979,7 @@
                     "additionalProperties": {
                       "type": "string"
                     },
-                    "description": "Provider-specific device configuration",
+                    "description": "NOT IMPLEMENTED: This setting has no effect.",
                     "nullable": true,
                     "type": [
                       "object",
@@ -4507,7 +5004,6 @@
                     "type": "string"
                   },
                   "placement": {
-                    "additionalProperties": false,
                     "nullable": true,
                     "properties": {
                       "nodeAffinity": {
@@ -5527,7 +6023,6 @@
                     ]
                   },
                   "preparePlacement": {
-                    "additionalProperties": false,
                     "nullable": true,
                     "properties": {
                       "nodeAffinity": {
@@ -6540,7 +7035,6 @@
                     "x-kubernetes-preserve-unknown-fields": true
                   },
                   "resources": {
-                    "additionalProperties": false,
                     "description": "ResourceRequirements describes the compute resource requirements.",
                     "nullable": true,
                     "properties": {
@@ -6578,15 +7072,15 @@
                       },
                       "limits": {
                         "additionalProperties": {
-                          "anyOf": [
+                          "oneOf": [
                             {
-                              "type": "integer"
+                              "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                              "type": "string"
                             },
                             {
-                              "type": "string"
+                              "type": "integer"
                             }
                           ],
-                          "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                           "x-kubernetes-int-or-string": true
                         },
                         "description": "Limits describes the maximum amount of compute resources allowed.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -6597,15 +7091,15 @@
                       },
                       "requests": {
                         "additionalProperties": {
-                          "anyOf": [
+                          "oneOf": [
                             {
-                              "type": "integer"
+                              "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                              "type": "string"
                             },
                             {
-                              "type": "string"
+                              "type": "integer"
                             }
                           ],
-                          "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                           "x-kubernetes-int-or-string": true
                         },
                         "description": "Requests describes the minimum amount of compute resources required.\nIf Requests is omitted for a container, it defaults to Limits if that is explicitly specified,\notherwise to an implementation-defined value. Requests cannot exceed Limits.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -6715,7 +7209,7 @@
                             },
                             "dataSource": {
                               "additionalProperties": false,
-                              "description": "dataSource field can be used to specify either:\n* An existing VolumeSnapshot object (snapshot.storage.k8s.io/VolumeSnapshot)\n* An existing PVC (PersistentVolumeClaim)\nIf the provisioner or an external controller can support the specified data source,\nit will create a new volume based on the contents of the specified data source.\nWhen the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,\nand dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.\nIf the namespace is specified, then dataSourceRef will not be copied to dataSource.",
+                              "description": "dataSource field can be used to specify either:\n* An existing VolumeSnapshot object (snapshot.storage.k8s.io/VolumeSnapshot)\n* An existing PVC (PersistentVolumeClaim)\nIf the provisioner or an external controller can support the specified data source,\nit will create a new volume based on the contents of the specified data source.\ndataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be\ncopied to dataSource when dataSourceRef.namespace is not specified.\nIf the namespace is specified, then dataSourceRef will not be copied to dataSource.",
                               "properties": {
                                 "apiGroup": {
                                   "description": "APIGroup is the group for the resource being referenced.\nIf APIGroup is not specified, the specified Kind must be in the core API group.\nFor any other third-party types, APIGroup is required.",
@@ -6745,7 +7239,7 @@
                             },
                             "dataSourceRef": {
                               "additionalProperties": false,
-                              "description": "dataSourceRef specifies the object from which to populate the volume with data, if a non-empty\nvolume is desired. This may be any object from a non-empty API group (non\ncore object) or a PersistentVolumeClaim object.\nWhen this field is specified, volume binding will only succeed if the type of\nthe specified object matches some installed volume populator or dynamic\nprovisioner.\nThis field will replace the functionality of the dataSource field and as such\nif both fields are non-empty, they must have the same value. For backwards\ncompatibility, when namespace isn't specified in dataSourceRef,\nboth fields (dataSource and dataSourceRef) will be set to the same\nvalue automatically if one of them is empty and the other is non-empty.\nWhen namespace is specified in dataSourceRef,\ndataSource isn't set to the same value and must be empty.\nThere are three important differences between dataSource and dataSourceRef:\n* While dataSource only allows two specific types of objects, dataSourceRef\n  allows any non-core object, as well as PersistentVolumeClaim objects.\n* While dataSource ignores disallowed values (dropping them), dataSourceRef\n  preserves all values, and generates an error if a disallowed value is\n  specified.\n* While dataSource only allows local objects, dataSourceRef allows objects\n  in any namespaces.\n(Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.\n(Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.",
+                              "description": "dataSourceRef specifies the object from which to populate the volume with data, if a non-empty\nvolume is desired. This may be any object from a non-empty API group (non\ncore object) or a PersistentVolumeClaim object.\nWhen this field is specified, volume binding will only succeed if the type of\nthe specified object matches some installed volume populator or dynamic\nprovisioner.\nThis field will replace the functionality of the dataSource field and as such\nif both fields are non-empty, they must have the same value. For backwards\ncompatibility, when namespace isn't specified in dataSourceRef,\nboth fields (dataSource and dataSourceRef) will be set to the same\nvalue automatically if one of them is empty and the other is non-empty.\nWhen namespace is specified in dataSourceRef,\ndataSource isn't set to the same value and must be empty.\nThere are three important differences between dataSource and dataSourceRef:\n* While dataSource only allows two specific types of objects, dataSourceRef\n  allows any non-core object, as well as PersistentVolumeClaim objects.\n* While dataSource ignores disallowed values (dropping them), dataSourceRef\n  preserves all values, and generates an error if a disallowed value is\n  specified.\n* While dataSource only allows local objects, dataSourceRef allows objects\n  in any namespaces.\n(Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.",
                               "properties": {
                                 "apiGroup": {
                                   "description": "APIGroup is the group for the resource being referenced.\nIf APIGroup is not specified, the specified Kind must be in the core API group.\nFor any other third-party types, APIGroup is required.",
@@ -6785,15 +7279,15 @@
                               "properties": {
                                 "limits": {
                                   "additionalProperties": {
-                                    "anyOf": [
+                                    "oneOf": [
                                       {
-                                        "type": "integer"
+                                        "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                        "type": "string"
                                       },
                                       {
-                                        "type": "string"
+                                        "type": "integer"
                                       }
                                     ],
-                                    "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                                     "x-kubernetes-int-or-string": true
                                   },
                                   "description": "Limits describes the maximum amount of compute resources allowed.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -6804,15 +7298,15 @@
                                 },
                                 "requests": {
                                   "additionalProperties": {
-                                    "anyOf": [
+                                    "oneOf": [
                                       {
-                                        "type": "integer"
+                                        "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                        "type": "string"
                                       },
                                       {
-                                        "type": "string"
+                                        "type": "integer"
                                       }
                                     ],
-                                    "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                                     "x-kubernetes-int-or-string": true
                                   },
                                   "description": "Requests describes the minimum amount of compute resources required.\nIf Requests is omitted for a container, it defaults to Limits if that is explicitly specified,\notherwise to an implementation-defined value. Requests cannot exceed Limits.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -6982,7 +7476,7 @@
               ]
             },
             "volumeClaimTemplates": {
-              "description": "PersistentVolumeClaims to use as storage",
+              "description": "NOT IMPLEMENTED: This setting has no effect. Use storageClassDeviceSets[].volumeClaimTemplates to back OSDs with PVCs.",
               "items": {
                 "additionalProperties": false,
                 "description": "VolumeClaimTemplate is a simplified version of K8s corev1's PVC. It has no type meta or status.",
@@ -7053,7 +7547,7 @@
                       },
                       "dataSource": {
                         "additionalProperties": false,
-                        "description": "dataSource field can be used to specify either:\n* An existing VolumeSnapshot object (snapshot.storage.k8s.io/VolumeSnapshot)\n* An existing PVC (PersistentVolumeClaim)\nIf the provisioner or an external controller can support the specified data source,\nit will create a new volume based on the contents of the specified data source.\nWhen the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,\nand dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.\nIf the namespace is specified, then dataSourceRef will not be copied to dataSource.",
+                        "description": "dataSource field can be used to specify either:\n* An existing VolumeSnapshot object (snapshot.storage.k8s.io/VolumeSnapshot)\n* An existing PVC (PersistentVolumeClaim)\nIf the provisioner or an external controller can support the specified data source,\nit will create a new volume based on the contents of the specified data source.\ndataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be\ncopied to dataSource when dataSourceRef.namespace is not specified.\nIf the namespace is specified, then dataSourceRef will not be copied to dataSource.",
                         "properties": {
                           "apiGroup": {
                             "description": "APIGroup is the group for the resource being referenced.\nIf APIGroup is not specified, the specified Kind must be in the core API group.\nFor any other third-party types, APIGroup is required.",
@@ -7083,7 +7577,7 @@
                       },
                       "dataSourceRef": {
                         "additionalProperties": false,
-                        "description": "dataSourceRef specifies the object from which to populate the volume with data, if a non-empty\nvolume is desired. This may be any object from a non-empty API group (non\ncore object) or a PersistentVolumeClaim object.\nWhen this field is specified, volume binding will only succeed if the type of\nthe specified object matches some installed volume populator or dynamic\nprovisioner.\nThis field will replace the functionality of the dataSource field and as such\nif both fields are non-empty, they must have the same value. For backwards\ncompatibility, when namespace isn't specified in dataSourceRef,\nboth fields (dataSource and dataSourceRef) will be set to the same\nvalue automatically if one of them is empty and the other is non-empty.\nWhen namespace is specified in dataSourceRef,\ndataSource isn't set to the same value and must be empty.\nThere are three important differences between dataSource and dataSourceRef:\n* While dataSource only allows two specific types of objects, dataSourceRef\n  allows any non-core object, as well as PersistentVolumeClaim objects.\n* While dataSource ignores disallowed values (dropping them), dataSourceRef\n  preserves all values, and generates an error if a disallowed value is\n  specified.\n* While dataSource only allows local objects, dataSourceRef allows objects\n  in any namespaces.\n(Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.\n(Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.",
+                        "description": "dataSourceRef specifies the object from which to populate the volume with data, if a non-empty\nvolume is desired. This may be any object from a non-empty API group (non\ncore object) or a PersistentVolumeClaim object.\nWhen this field is specified, volume binding will only succeed if the type of\nthe specified object matches some installed volume populator or dynamic\nprovisioner.\nThis field will replace the functionality of the dataSource field and as such\nif both fields are non-empty, they must have the same value. For backwards\ncompatibility, when namespace isn't specified in dataSourceRef,\nboth fields (dataSource and dataSourceRef) will be set to the same\nvalue automatically if one of them is empty and the other is non-empty.\nWhen namespace is specified in dataSourceRef,\ndataSource isn't set to the same value and must be empty.\nThere are three important differences between dataSource and dataSourceRef:\n* While dataSource only allows two specific types of objects, dataSourceRef\n  allows any non-core object, as well as PersistentVolumeClaim objects.\n* While dataSource ignores disallowed values (dropping them), dataSourceRef\n  preserves all values, and generates an error if a disallowed value is\n  specified.\n* While dataSource only allows local objects, dataSourceRef allows objects\n  in any namespaces.\n(Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.",
                         "properties": {
                           "apiGroup": {
                             "description": "APIGroup is the group for the resource being referenced.\nIf APIGroup is not specified, the specified Kind must be in the core API group.\nFor any other third-party types, APIGroup is required.",
@@ -7123,15 +7617,15 @@
                         "properties": {
                           "limits": {
                             "additionalProperties": {
-                              "anyOf": [
+                              "oneOf": [
                                 {
-                                  "type": "integer"
+                                  "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                  "type": "string"
                                 },
                                 {
-                                  "type": "string"
+                                  "type": "integer"
                                 }
                               ],
-                              "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                               "x-kubernetes-int-or-string": true
                             },
                             "description": "Limits describes the maximum amount of compute resources allowed.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -7142,15 +7636,15 @@
                           },
                           "requests": {
                             "additionalProperties": {
-                              "anyOf": [
+                              "oneOf": [
                                 {
-                                  "type": "integer"
+                                  "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                  "type": "string"
                                 },
                                 {
-                                  "type": "string"
+                                  "type": "integer"
                                 }
                               ],
-                              "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                               "x-kubernetes-int-or-string": true
                             },
                             "description": "Requests describes the minimum amount of compute resources required.\nIf Requests is omitted for a container, it defaults to Limits if that is explicitly specified,\notherwise to an implementation-defined value. Requests cannot exceed Limits.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -7280,7 +7774,7 @@
           ]
         },
         "waitTimeoutForHealthyOSDInMinutes": {
-          "description": "WaitTimeoutForHealthyOSDInMinutes defines the time the operator would wait before an OSD can be stopped for upgrade or restart.\nIf the timeout exceeds and OSD is not ok to stop, then the operator would skip upgrade for the current OSD and proceed with the next one\nif `continueUpgradeAfterChecksEvenIfNotHealthy` is `false`. If `continueUpgradeAfterChecksEvenIfNotHealthy` is `true`, then operator would\ncontinue with the upgrade of an OSD even if its not ok to stop after the timeout. This timeout won't be applied if `skipUpgradeChecks` is `true`.\nThe default wait timeout is 10 minutes.",
+          "description": "WaitTimeoutForHealthyOSDInMinutes defines the time the operator would wait before an OSD can be stopped for upgrade or restart.\nIf the timeout exceeds and OSD is not ok to stop, then the operator would skip upgrade for the current OSD and proceed with the next one\nif `continueUpgradeAfterChecksEvenIfNotHealthy` is `false`. If `continueUpgradeAfterChecksEvenIfNotHealthy` is `true`, then operator would\ncontinue with the upgrade of an OSD even if it's not ok to stop after the timeout. This timeout won't be applied if `skipUpgradeChecks` is `true`.\nThe default wait timeout is 10 minutes.",
           "format": "int64",
           "type": [
             "integer",
@@ -7291,7 +7785,6 @@
       "type": "object"
     },
     "status": {
-      "additionalProperties": false,
       "description": "ClusterStatus represents the status of a Ceph cluster",
       "nullable": true,
       "properties": {
@@ -7391,7 +7884,7 @@
             },
             "versions": {
               "additionalProperties": false,
-              "description": "CephDaemonsVersions show the current ceph version for different ceph daemons",
+              "description": "CephDaemonsVersions shows the current ceph version for different ceph daemons",
               "properties": {
                 "cephfs-mirror": {
                   "additionalProperties": {
@@ -7507,6 +8000,15 @@
                     "integer",
                     "null"
                   ]
+                },
+                "keyType": {
+                  "description": "KeyType identifies the CephX key type for the current generation's keys, if known.\nIf unknown, the value will be empty.",
+                  "maxLength": 7,
+                  "minLength": 3,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "type": [
@@ -7530,6 +8032,15 @@
                   "format": "int32",
                   "type": [
                     "integer",
+                    "null"
+                  ]
+                },
+                "keyType": {
+                  "description": "KeyType identifies the CephX key type for the current generation's keys, if known.\nIf unknown, the value will be empty.",
+                  "maxLength": 7,
+                  "minLength": 3,
+                  "type": [
+                    "string",
                     "null"
                   ]
                 }
@@ -7557,6 +8068,15 @@
                     "integer",
                     "null"
                   ]
+                },
+                "keyType": {
+                  "description": "KeyType identifies the CephX key type for the current generation's keys, if known.\nIf unknown, the value will be empty.",
+                  "maxLength": 7,
+                  "minLength": 3,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "type": [
@@ -7580,6 +8100,15 @@
                   "format": "int32",
                   "type": [
                     "integer",
+                    "null"
+                  ]
+                },
+                "keyType": {
+                  "description": "KeyType identifies the CephX key type for the current generation's keys, if known.\nIf unknown, the value will be empty.",
+                  "maxLength": 7,
+                  "minLength": 3,
+                  "type": [
+                    "string",
                     "null"
                   ]
                 },
@@ -7614,6 +8143,15 @@
                     "integer",
                     "null"
                   ]
+                },
+                "keyType": {
+                  "description": "KeyType identifies the CephX key type for the current generation's keys, if known.\nIf unknown, the value will be empty.",
+                  "maxLength": 7,
+                  "minLength": 3,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "type": [
@@ -7639,6 +8177,15 @@
                     "integer",
                     "null"
                   ]
+                },
+                "keyType": {
+                  "description": "KeyType identifies the CephX key type for the current generation's keys, if known.\nIf unknown, the value will be empty.",
+                  "maxLength": 7,
+                  "minLength": 3,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "type": [
@@ -7648,7 +8195,7 @@
             },
             "osd": {
               "additionalProperties": false,
-              "description": "OSD shows the CephX key status of of OSDs",
+              "description": "OSD shows the CephX key status of OSDs",
               "properties": {
                 "keyCephVersion": {
                   "description": "KeyCephVersion reports the Ceph version that created the current generation's keys. This is\nsame string format as reported by `CephCluster.status.version.version` to allow them to be\ncompared. E.g., `20.2.0-0`.\nFor all newly-created resources, this field set to the version of Ceph that created the key.\nThe special value \"Uninitialized\" indicates that keys are being created for the first time.\nAn empty string indicates that the version is unknown, as expected in brownfield deployments.",
@@ -7662,6 +8209,15 @@
                   "format": "int32",
                   "type": [
                     "integer",
+                    "null"
+                  ]
+                },
+                "keyType": {
+                  "description": "KeyType identifies the CephX key type for the current generation's keys, if known.\nIf unknown, the value will be empty.",
+                  "maxLength": 7,
+                  "minLength": 3,
+                  "type": [
+                    "string",
                     "null"
                   ]
                 }
@@ -7687,6 +8243,15 @@
                   "format": "int32",
                   "type": [
                     "integer",
+                    "null"
+                  ]
+                },
+                "keyType": {
+                  "description": "KeyType identifies the CephX key type for the current generation's keys, if known.\nIf unknown, the value will be empty.",
+                  "maxLength": 7,
+                  "minLength": 3,
+                  "type": [
+                    "string",
                     "null"
                   ]
                 }
@@ -7741,7 +8306,7 @@
                 ]
               },
               "type": {
-                "description": "ConditionType represent a resource's status",
+                "description": "ConditionType represents a resource's status",
                 "type": [
                   "string",
                   "null"
@@ -7770,7 +8335,7 @@
           ]
         },
         "phase": {
-          "description": "ConditionType represent a resource's status",
+          "description": "ConditionType represents a resource's status",
           "type": [
             "string",
             "null"

@@ -27,8 +27,19 @@
       "properties": {
         "chart": {
           "additionalProperties": false,
-          "description": "Chart defines the template of the v1.HelmChart that should be created\nfor this HelmRelease.",
+          "description": "Chart defines the template of the source object that should be\ncreated for this HelmRelease. The Kind field determines whether a\nsourcev1.HelmChart or sourcev1.OCIRepository is created.",
           "properties": {
+            "kind": {
+              "description": "Kind is the kind of the source object generated from this template. Valid values:\n  - HelmChart (default): generates a source.toolkit.fluxcd.io/v1 HelmChart from\n    the HelmChartSpec-compatible fields under .spec.chart.spec. In particular,\n    .spec.chart.spec.chart and .spec.chart.spec.sourceRef are required.\n  - OCIRepository: generates a source.toolkit.fluxcd.io/v1 OCIRepository from\n    the OCIRepositorySpec fields under .spec.chart.spec. In particular,\n    .spec.chart.spec.url is required, and .spec.chart.spec.interval defaults\n    to .spec.interval (interval is required in a plain OCIRepository).\nUse OCIRepository for charts hosted in OCI registries; use HelmChart for\nHelmRepository, GitRepository or Bucket sources.",
+              "enum": [
+                "HelmChart",
+                "OCIRepository"
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "metadata": {
               "additionalProperties": false,
               "description": "ObjectMeta holds the template for metadata like labels and annotations.",
@@ -61,13 +72,40 @@
             },
             "spec": {
               "additionalProperties": false,
-              "description": "Spec holds the template for the v1.HelmChartSpec for this HelmRelease.",
+              "description": "Spec holds the spec of the object generated for this HelmRelease.",
               "properties": {
+                "certSecretRef": {
+                  "additionalProperties": false,
+                  "description": "CertSecretRef can be given the name of a Secret containing\neither or both of\n\n- a PEM-encoded client certificate (`tls.crt`) and private\nkey (`tls.key`);\n- a PEM-encoded CA certificate (`ca.crt`)\n\nand whichever are supplied, will be used for connecting to the\nregistry. The client cert and key are useful if you are\nauthenticating with a certificate; the CA cert is useful if\nyou are using a self-signed server certificate. The Secret must\nbe of type `Opaque` or `kubernetes.io/tls`.",
+                  "properties": {
+                    "name": {
+                      "description": "Name of the referent.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
                 "chart": {
                   "description": "The name or path the Helm chart is available at in the SourceRef.",
                   "maxLength": 2048,
                   "minLength": 1,
-                  "type": "string"
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "ignore": {
+                  "description": "Ignore overrides the set of excluded patterns in the .sourceignore format\n(which is the same as .gitignore). If not provided, a default will be used,\nconsult the documentation for your version to find out what those are.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "ignoreMissingValuesFiles": {
                   "description": "IgnoreMissingValuesFiles controls whether to silently ignore missing values files rather than failing.",
@@ -76,21 +114,147 @@
                     "null"
                   ]
                 },
+                "insecure": {
+                  "description": "Insecure allows connecting to a non-TLS HTTP container registry.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
                 "interval": {
-                  "description": "Interval at which to check the v1.Source for updates. Defaults to\n'HelmReleaseSpec.Interval'.",
+                  "description": "Interval at which the OCIRepository URL is checked for updates.\nThis interval is approximate and may be subject to jitter to ensure\nefficient use of resources.",
                   "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
                   "type": [
                     "string",
                     "null"
                   ]
                 },
+                "layerSelector": {
+                  "additionalProperties": false,
+                  "description": "LayerSelector specifies which layer should be extracted from the OCI artifact.\nWhen not specified, the first layer found in the artifact is selected.",
+                  "properties": {
+                    "mediaType": {
+                      "description": "MediaType specifies the OCI media type of the layer\nwhich should be extracted from the OCI Artifact. The\nfirst layer matching this type is selected.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "operation": {
+                      "description": "Operation specifies how the selected layer should be processed.\nBy default, the layer compressed content is extracted to storage.\nWhen the operation is set to 'copy', the layer compressed content\nis persisted to storage as it is.",
+                      "enum": [
+                        "extract",
+                        "copy"
+                      ],
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "provider": {
+                  "description": "The provider used for authentication, can be 'aws', 'azure', 'gcp' or 'generic'.\nWhen not specified, defaults to 'generic'.",
+                  "enum": [
+                    "generic",
+                    "aws",
+                    "azure",
+                    "gcp"
+                  ],
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "proxySecretRef": {
+                  "additionalProperties": false,
+                  "description": "ProxySecretRef specifies the Secret containing the proxy configuration\nto use while communicating with the container registry.",
+                  "properties": {
+                    "name": {
+                      "description": "Name of the referent.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
                 "reconcileStrategy": {
-                  "default": "ChartVersion",
                   "description": "Determines what enables the creation of a new artifact. Valid values are\n('ChartVersion', 'Revision').\nSee the documentation of the values for an explanation on their behavior.\nDefaults to ChartVersion when omitted.",
                   "enum": [
                     "ChartVersion",
                     "Revision"
                   ],
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "ref": {
+                  "additionalProperties": false,
+                  "description": "The OCI reference to pull and monitor for changes,\ndefaults to the latest tag.",
+                  "properties": {
+                    "digest": {
+                      "description": "Digest is the image digest to pull, takes precedence over SemVer.\nThe value should be in the format 'sha256:\u003cHASH\u003e'.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "semver": {
+                      "description": "SemVer is the range of tags to pull selecting the latest within\nthe range, takes precedence over Tag.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "semverFilter": {
+                      "description": "SemverFilter is a regex pattern to filter the tags within the SemVer range.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "tag": {
+                      "description": "Tag is the image tag to pull, defaults to latest.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "secretRef": {
+                  "additionalProperties": false,
+                  "description": "SecretRef contains the secret name containing the registry login\ncredentials to resolve image metadata.\nThe secret must be of type kubernetes.io/dockerconfigjson.",
+                  "properties": {
+                    "name": {
+                      "description": "Name of the referent.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "serviceAccountName": {
+                  "description": "ServiceAccountName is the name of the Kubernetes ServiceAccount used to authenticate\nthe image pull, either with the pull secrets attached to the service account or with\nan object identity.\nFor more information about object identity:\nhttps://fluxcd.io/flux/integrations/object-identity/\nFor more information about image pull secrets:\nhttps://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#add-imagepullsecrets-to-a-service-account",
                   "type": [
                     "string",
                     "null"
@@ -136,7 +300,33 @@
                     "kind",
                     "name"
                   ],
-                  "type": "object"
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "suspend": {
+                  "description": "This flag tells the controller to suspend the reconciliation of this source.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "timeout": {
+                  "description": "The timeout for remote OCI Repository operations like pulling, defaults to 60s.",
+                  "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m))+$",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "url": {
+                  "description": "URL is a reference to an OCI artifact repository hosted\non a remote container registry.",
+                  "pattern": "^oci://.*$",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "valuesFiles": {
                   "description": "Alternative list of values files to use as the chart values (values.yaml\nis not included by default), expected to be a relative path in the SourceRef.\nValues files are merged in the order of this list with the last file overriding\nthe first. Ignored when omitted.",
@@ -150,11 +340,37 @@
                 },
                 "verify": {
                   "additionalProperties": false,
-                  "description": "Verify contains the secret name containing the trusted public keys\nused to verify the signature and specifies which provider to use to check\nwhether OCI image is authentic.\nThis field is only supported for OCI sources.\nChart dependencies, which are not bundled in the umbrella chart artifact,\nare not verified.",
+                  "description": "Verify contains the secret name containing the trusted public keys\nused to verify the signature and specifies which provider to use to check\nwhether OCI image is authentic.",
                   "properties": {
+                    "matchOIDCIdentity": {
+                      "description": "MatchOIDCIdentity specifies the identity matching criteria to use\nwhile verifying an OCI artifact which was signed using Cosign keyless\nsigning. The artifact's identity is deemed to be verified if any of the\nspecified matchers match against the identity.",
+                      "items": {
+                        "additionalProperties": false,
+                        "description": "OIDCIdentityMatch specifies options for verifying the certificate identity,\ni.e. the issuer and the subject of the certificate.",
+                        "properties": {
+                          "issuer": {
+                            "description": "Issuer specifies the regex pattern to match against to verify\nthe OIDC issuer in the Fulcio certificate. The pattern must be a\nvalid Go regular expression.",
+                            "type": "string"
+                          },
+                          "subject": {
+                            "description": "Subject specifies the regex pattern to match against to verify\nthe identity subject in the Fulcio certificate. The pattern must\nbe a valid Go regular expression.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "issuer",
+                          "subject"
+                        ],
+                        "type": "object"
+                      },
+                      "type": [
+                        "array",
+                        "null"
+                      ]
+                    },
                     "provider": {
                       "default": "cosign",
-                      "description": "Provider specifies the technology used to sign the OCI Helm chart.",
+                      "description": "Provider specifies the technology used to sign the OCI Artifact.",
                       "enum": [
                         "cosign",
                         "notation"
@@ -164,6 +380,23 @@
                     "secretRef": {
                       "additionalProperties": false,
                       "description": "SecretRef specifies the Kubernetes Secret containing the\ntrusted public keys.",
+                      "properties": {
+                        "name": {
+                          "description": "Name of the referent.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "trustedRootSecretRef": {
+                      "additionalProperties": false,
+                      "description": "TrustedRootSecretRef specifies the Kubernetes Secret containing a\nSigstore trusted_root.json file. This enables verification against\nself-hosted Sigstore infrastructure (custom Fulcio CA, self-hosted\nRekor instance). The Secret must contain a key named \"trusted_root.json\".",
                       "properties": {
                         "name": {
                           "description": "Name of the referent.",
@@ -188,18 +421,13 @@
                   ]
                 },
                 "version": {
-                  "default": "*",
-                  "description": "Version semver expression, ignored for charts from v1.GitRepository and\nv1beta2.Bucket sources. Defaults to latest when omitted.",
+                  "description": "Version semver expression, ignored for charts from v1.GitRepository and\nv1beta2.Bucket sources. Defaults to latest when omitted i.e. to '*'.",
                   "type": [
                     "string",
                     "null"
                   ]
                 }
               },
-              "required": [
-                "chart",
-                "sourceRef"
-              ],
               "type": "object"
             }
           },
@@ -209,6 +437,44 @@
           "type": [
             "object",
             "null"
+          ],
+          "x-kubernetes-validations": [
+            {
+              "message": "chart.spec.url must be set when chart.kind is 'OCIRepository'",
+              "rule": "!has(self.kind) || self.kind != 'OCIRepository' || (has(self.spec.url) \u0026\u0026 size(self.spec.url) \u003e 0)"
+            },
+            {
+              "message": "chart.spec.url requires chart.kind: 'OCIRepository'; for a HelmChart template set spec.chart and spec.sourceRef instead",
+              "rule": "!has(self.spec.url) || (has(self.kind) \u0026\u0026 self.kind == 'OCIRepository')"
+            },
+            {
+              "message": "chart.spec.chart and chart.spec.sourceRef must be set when chart.kind is not 'OCIRepository'",
+              "rule": "(has(self.kind) \u0026\u0026 self.kind == 'OCIRepository') || (has(self.spec.chart) \u0026\u0026 has(self.spec.sourceRef))"
+            },
+            {
+              "message": "chart.spec.chart cannot be set when chart.kind is 'OCIRepository'",
+              "rule": "!has(self.kind) || self.kind != 'OCIRepository' || !has(self.spec.chart)"
+            },
+            {
+              "message": "chart.spec.version cannot be set when chart.kind is 'OCIRepository'",
+              "rule": "!has(self.kind) || self.kind != 'OCIRepository' || !has(self.spec.version) || self.spec.version == '*'"
+            },
+            {
+              "message": "chart.spec.sourceRef cannot be set when chart.kind is 'OCIRepository'",
+              "rule": "!has(self.kind) || self.kind != 'OCIRepository' || !has(self.spec.sourceRef)"
+            },
+            {
+              "message": "chart.spec.reconcileStrategy cannot be set when chart.kind is 'OCIRepository'",
+              "rule": "!has(self.kind) || self.kind != 'OCIRepository' || !has(self.spec.reconcileStrategy) || self.spec.reconcileStrategy == 'ChartVersion'"
+            },
+            {
+              "message": "chart.spec.valuesFiles cannot be set when chart.kind is 'OCIRepository'",
+              "rule": "!has(self.kind) || self.kind != 'OCIRepository' || !has(self.spec.valuesFiles)"
+            },
+            {
+              "message": "chart.spec.ignoreMissingValuesFiles cannot be set when chart.kind is 'OCIRepository'",
+              "rule": "!has(self.kind) || self.kind != 'OCIRepository' || !has(self.spec.ignoreMissingValuesFiles)"
+            }
           ]
         },
         "chartRef": {
@@ -290,14 +556,14 @@
           "description": "DependsOn may contain a DependencyReference slice with\nreferences to HelmRelease resources that must be ready before this HelmRelease\ncan be reconciled.",
           "items": {
             "additionalProperties": false,
-            "description": "DependencyReference defines a HelmRelease dependency on another HelmRelease resource.",
+            "description": "DependencyReference contains enough information to locate the referenced Kubernetes resource object\nand optional CEL expression to assess its readiness.",
             "properties": {
               "name": {
                 "description": "Name of the referent.",
                 "type": "string"
               },
               "namespace": {
-                "description": "Namespace of the referent, defaults to the namespace of the HelmRelease\nresource object that contains the reference.",
+                "description": "Namespace of the referent, defaults to the namespace of the resource\nobject that contains the reference.",
                 "type": [
                   "string",
                   "null"
@@ -426,6 +692,53 @@
             "null"
           ]
         },
+        "healthCheckExprs": {
+          "description": "HealthCheckExprs is a list of healthcheck expressions for evaluating the\nhealth of custom resources using Common Expression Language (CEL).\nThe expressions are evaluated only when the specific Helm action\ntaking place has wait enabled, i.e. DisableWait is false, and the\n'poller' WaitStrategy is used.",
+          "items": {
+            "additionalProperties": false,
+            "description": "CustomHealthCheck defines the health check for custom resources.",
+            "properties": {
+              "apiVersion": {
+                "description": "APIVersion of the custom resource under evaluation.",
+                "type": "string"
+              },
+              "current": {
+                "description": "Current is the CEL expression that determines if the status\nof the custom resource has reached the desired state.",
+                "type": "string"
+              },
+              "failed": {
+                "description": "Failed is the CEL expression that determines if the status\nof the custom resource has failed to reach the desired state.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "inProgress": {
+                "description": "InProgress is the CEL expression that determines if the status\nof the custom resource has not yet reached the desired state.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "description": "Kind of the custom resource under evaluation.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "apiVersion",
+              "current"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "install": {
           "additionalProperties": false,
           "description": "Install holds the configuration for Helm install actions for this HelmRelease.",
@@ -529,6 +842,13 @@
                 "null"
               ]
             },
+            "serverSideApply": {
+              "description": "ServerSideApply enables server-side apply for resources during install.\nDefaults to true (or false when UseHelm3Defaults feature gate is enabled).",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
             "skipCRDs": {
               "description": "SkipCRDs tells the Helm install action to not install any CRDs. By default,\nCRDs are installed if not already present.\n\nDeprecated use CRD policy (`crds`) attribute with value `Skip` instead.",
               "type": [
@@ -538,7 +858,7 @@
             },
             "strategy": {
               "additionalProperties": false,
-              "description": "Strategy defines the install strategy to use for this HelmRelease.\nDefaults to 'RemediateOnFailure'.",
+              "description": "Strategy defines the install strategy to use for this HelmRelease.\nDefaults to 'RemediateOnFailure', or 'RetryOnFailure' when the\nDefaultToRetryOnFailure feature gate is enabled.",
               "properties": {
                 "name": {
                   "description": "Name of the install strategy.",
@@ -592,11 +912,11 @@
         },
         "kubeConfig": {
           "additionalProperties": false,
-          "description": "KubeConfig for reconciling the HelmRelease on a remote cluster.\nWhen used in combination with HelmReleaseSpec.ServiceAccountName,\nforces the controller to act on behalf of that Service Account at the\ntarget cluster.\nIf the --default-service-account flag is set, its value will be used as\na controller level fallback for when HelmReleaseSpec.ServiceAccountName\nis empty.",
+          "description": "KubeConfig for reconciling the HelmRelease on a remote cluster.\nWhen used in combination with HelmReleaseSpec.ServiceAccountName,\nforces the controller to act on behalf of that Service Account at the\ntarget cluster.\nIf the --default-service-account flag is set, its value will be used as\nthe default for HelmReleaseSpec.ServiceAccountName when it is empty.",
           "properties": {
             "configMapRef": {
               "additionalProperties": false,
-              "description": "ConfigMapRef holds an optional name of a ConfigMap that contains\nthe following keys:\n\n- `provider`: the provider to use. One of `aws`, `azure`, `gcp`, or\n   `generic`. Required.\n- `cluster`: the fully qualified resource name of the Kubernetes\n   cluster in the cloud provider API. Not used by the `generic`\n   provider. Required when one of `address` or `ca.crt` is not set.\n- `address`: the address of the Kubernetes API server. Required\n   for `generic`. For the other providers, if not specified, the\n   first address in the cluster resource will be used, and if\n   specified, it must match one of the addresses in the cluster\n   resource.\n   If audiences is not set, will be used as the audience for the\n   `generic` provider.\n- `ca.crt`: the optional PEM-encoded CA certificate for the\n   Kubernetes API server. If not set, the controller will use the\n   CA certificate from the cluster resource.\n- `audiences`: the optional audiences as a list of\n   line-break-separated strings for the Kubernetes ServiceAccount\n   token. Defaults to the `address` for the `generic` provider, or\n   to specific values for the other providers depending on the\n   provider.\n-  `serviceAccountName`: the optional name of the Kubernetes\n   ServiceAccount in the same namespace that should be used\n   for authentication. If not specified, the controller\n   ServiceAccount will be used.\n\nMutually exclusive with SecretRef.",
+              "description": "ConfigMapRef holds an optional name of a ConfigMap that contains\nthe following keys:\n\n- `provider`: the provider to use. One of `aws`, `azure`, `gcp`, or\n   `generic`. Required.\n- `cluster`: the fully qualified resource name of the Kubernetes\n   cluster in the cloud provider API. Not used by the `generic`\n   provider. Required when one of `address` or `ca.crt` is not set.\n- `address`: the address of the Kubernetes API server. Required\n   for `generic`. For the other providers, if not specified, the\n   first address in the cluster resource will be used, and if\n   specified, it must match one of the addresses in the cluster\n   resource.\n   If audiences is not set, will be used as the audience for the\n   `generic` provider.\n- `ca.crt`: the optional PEM-encoded CA certificate for the\n   Kubernetes API server. If not set, the controller will use the\n   CA certificate from the cluster resource.\n-  `serviceAccountName`: the optional name of the Kubernetes\n   ServiceAccount in the same namespace that should be used\n   for authentication. If not specified, the controller\n   ServiceAccount will be used.\n- `audiences`: the optional audiences as a list of string separated by\n   commas and/or whitespaces/newlines for the Kubernetes ServiceAccount\n   token. Defaults to the `address` for the `generic` provider, or\n   to specific values for the other providers depending on the\n   provider.\n\nMutually exclusive with SecretRef.",
               "properties": {
                 "name": {
                   "description": "Name of the referent.",
@@ -643,11 +963,7 @@
           "x-kubernetes-validations": [
             {
               "message": "exactly one of spec.kubeConfig.configMapRef or spec.kubeConfig.secretRef must be specified",
-              "rule": "has(self.configMapRef) || has(self.secretRef)"
-            },
-            {
-              "message": "exactly one of spec.kubeConfig.configMapRef or spec.kubeConfig.secretRef must be specified",
-              "rule": "!has(self.configMapRef) || !has(self.secretRef)"
+              "rule": "has(self.configMapRef) != has(self.secretRef)"
             }
           ]
         },
@@ -662,6 +978,18 @@
           "description": "PersistentClient tells the controller to use a persistent Kubernetes\nclient for this release. When enabled, the client will be reused for the\nduration of the reconciliation, instead of being created and destroyed\nfor each (step of a) Helm action.\n\nThis can improve performance, but may cause issues with some Helm charts\nthat for example do create Custom Resource Definitions during installation\noutside Helm's CRD lifecycle hooks, which are then not observed to be\navailable by e.g. post-install hooks.\n\nIf not set, it defaults to true.",
           "type": [
             "boolean",
+            "null"
+          ]
+        },
+        "postRenderStrategy": {
+          "description": "PostRenderStrategy defines the strategy for sending hooks to post-renderers.\nValid values are 'nohooks' (hooks not sent to post-renderers, Helm 3 behavior),\n'combined' (hooks and templates sent together, Helm 4 default), and 'separate'\n(hooks and templates sent in separate streams, Helm 4.2 opt-in).\nDefaults to 'combined', or 'nohooks' when the UseHelm3Defaults feature gate is enabled.",
+          "enum": [
+            "nohooks",
+            "combined",
+            "separate"
+          ],
+          "type": [
+            "string",
             "null"
           ]
         },
@@ -853,16 +1181,28 @@
               ]
             },
             "force": {
-              "description": "Force forces resource updates through a replacement strategy.",
+              "description": "Force forces resource updates through a replacement strategy\nthat avoids 3-way merge conflicts on client-side apply.\nThis field is ignored for server-side apply (which always\nforces conflicts with other field managers).",
               "type": [
                 "boolean",
                 "null"
               ]
             },
             "recreate": {
-              "description": "Recreate performs pod restarts for the resource if applicable.",
+              "description": "Recreate performs pod restarts for any managed workloads.\n\nDeprecated: This behavior was deprecated in Helm 3:\n  - Deprecation: https://github.com/helm/helm/pull/6463\n  - Removal: https://github.com/helm/helm/pull/31023\nAfter helm-controller was upgraded to the Helm 4 SDK,\nthis field is no longer functional and will print a\nwarning if set to true. It will also be removed in a\nfuture release.",
               "type": [
                 "boolean",
+                "null"
+              ]
+            },
+            "serverSideApply": {
+              "description": "ServerSideApply enables server-side apply for resources during rollback.\nCan be \"enabled\", \"disabled\", or \"auto\".\nWhen \"auto\", server-side apply usage will be based on the release's previous usage.\nDefaults to \"auto\".",
+              "enum": [
+                "enabled",
+                "disabled",
+                "auto"
+              ],
+              "type": [
+                "string",
                 "null"
               ]
             },
@@ -1040,6 +1380,17 @@
           "additionalProperties": false,
           "description": "Upgrade holds the configuration for Helm upgrade actions for this HelmRelease.",
           "properties": {
+            "chartNameChangeStrategy": {
+              "description": "ChartNameChangeStrategy defines the strategy to use when a Helm chart name changes.\nValid values are 'Reinstall' or 'InPlaceUpdate'. Defaults to 'Reinstall' if omitted.\n\nReinstall: Reinstall the Helm release, uninstalling the existing Helm release.\n\nInPlaceUpdate: Update the Helm release in place.",
+              "enum": [
+                "InPlaceUpdate",
+                "Reinstall"
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "cleanupOnFail": {
               "description": "CleanupOnFail allows deletion of new resources created during the Helm\nupgrade action when it fails.",
               "type": [
@@ -1102,7 +1453,7 @@
               ]
             },
             "force": {
-              "description": "Force forces resource updates through a replacement strategy.",
+              "description": "Force forces resource updates through a replacement strategy\nthat avoids 3-way merge conflicts on client-side apply.\nThis field is ignored for server-side apply (which always\nforces conflicts with other field managers).",
               "type": [
                 "boolean",
                 "null"
@@ -1157,9 +1508,21 @@
                 "null"
               ]
             },
+            "serverSideApply": {
+              "description": "ServerSideApply enables server-side apply for resources during upgrade.\nCan be \"enabled\", \"disabled\", or \"auto\".\nWhen \"auto\", server-side apply usage will be based on the release's previous usage.\nDefaults to \"auto\".",
+              "enum": [
+                "enabled",
+                "disabled",
+                "auto"
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "strategy": {
               "additionalProperties": false,
-              "description": "Strategy defines the upgrade strategy to use for this HelmRelease.\nDefaults to 'RemediateOnFailure'.",
+              "description": "Strategy defines the upgrade strategy to use for this HelmRelease.\nDefaults to 'RemediateOnFailure', or 'RetryOnFailure' when the\nDefaultToRetryOnFailure feature gate is enabled.",
               "properties": {
                 "name": {
                   "description": "Name of the upgrade strategy.",
@@ -1224,6 +1587,13 @@
                 ],
                 "type": "string"
               },
+              "literal": {
+                "description": "Literal marks this ValuesReference as a literal value. When set in\ncombination with TargetPath, the referenced value is merged at the target\npath without interpreting Helm's `--set` syntax (commas, brackets, dots,\nequal signs, etc.), mirroring the behavior of `helm --set-literal`. This\nis the only safe way to inject arbitrary file content (config files, JSON\nblobs, multi-line strings containing special characters) through\n`valuesFrom`. Has no effect when TargetPath is empty: in that mode the\nreferenced value is always YAML-merged at the root.",
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
               "name": {
                 "description": "Name of the values referent. Should reside in the same namespace as the\nreferring resource.",
                 "maxLength": 253,
@@ -1264,6 +1634,27 @@
           },
           "type": [
             "array",
+            "null"
+          ]
+        },
+        "waitStrategy": {
+          "additionalProperties": false,
+          "description": "WaitStrategy defines Helm's wait strategy for waiting for applied\nresources to become ready.",
+          "properties": {
+            "name": {
+              "description": "Name is Helm's wait strategy for waiting for applied resources to\nbecome ready. One of 'poller' or 'legacy'. The 'poller' strategy uses\nkstatus to poll resource statuses, while the 'legacy' strategy uses\nHelm v3's waiting logic.\nDefaults to 'poller', or to 'legacy' when UseHelm3Defaults feature\ngate is enabled.",
+              "enum": [
+                "poller",
+                "legacy"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": [
+            "object",
             "null"
           ]
         }
@@ -1360,7 +1751,7 @@
           ]
         },
         "helmChart": {
-          "description": "HelmChart is the namespaced name of the HelmChart resource created by\nthe controller for the HelmRelease.",
+          "description": "HelmChart is the namespaced name of the HelmChart resource created by\nthe controller for the HelmRelease, in the format '\u003cnamespace\u003e/\u003cname\u003e',\nor the typed and namespaced name of the OCIRepository resource, in the\nformat '\u003ckind\u003e/\u003cnamespace\u003e/\u003cname\u003e'.",
           "type": [
             "string",
             "null"
@@ -1372,8 +1763,15 @@
             "additionalProperties": false,
             "description": "Snapshot captures a point-in-time copy of the status information for a Helm release,\nas managed by the controller.",
             "properties": {
+              "action": {
+                "description": "Action is the action that resulted in this snapshot being created.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "apiVersion": {
-                "description": "APIVersion is the API version of the Snapshot.\nProvisional: when the calculation method of the Digest field is changed,\nthis field will be used to distinguish between the old and new methods.",
+                "description": "APIVersion is the API version of the Snapshot.\nWhen the calculation method of the Digest field is changed, this\nfield will be used to distinguish between the old and new methods.",
                 "type": [
                   "string",
                   "null"
@@ -1505,6 +1903,42 @@
           "format": "int64",
           "type": [
             "integer",
+            "null"
+          ]
+        },
+        "inventory": {
+          "additionalProperties": false,
+          "description": "Inventory contains the list of Kubernetes resource object references\nthat have been applied for this release.",
+          "properties": {
+            "entries": {
+              "description": "Entries of Kubernetes resource object references.",
+              "items": {
+                "additionalProperties": false,
+                "description": "ResourceRef contains the information necessary to locate a resource within a cluster.",
+                "properties": {
+                  "id": {
+                    "description": "ID is the string representation of the Kubernetes resource object's metadata,\nin the format '\u003cnamespace\u003e_\u003cname\u003e_\u003cgroup\u003e_\u003ckind\u003e'.",
+                    "type": "string"
+                  },
+                  "v": {
+                    "description": "Version is the API version of the Kubernetes resource object's kind.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "v"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "entries"
+          ],
+          "type": [
+            "object",
             "null"
           ]
         },

@@ -3,40 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Podmonitor v1 — monitoring.coreos.com</title>
+<title>PodMonitor v1 — monitoring.coreos.com</title>
 <link rel="icon" type="image/svg+xml" href="/iac/favicon.svg">
 <style>
   :root {
     --bg: #09090b;
     --bg-surface: rgba(24, 24, 27, 0.6);
     --bg-hover: rgba(24, 24, 27, 0.8);
+    --surface-background: linear-gradient(var(--bg-surface), var(--bg-surface)), var(--bg);
+    --surface-hover-background: linear-gradient(var(--bg-hover), var(--bg-hover)), var(--bg);
+    --surface-accent-background: linear-gradient(var(--accent-dim), var(--accent-dim)), var(--bg);
     --fg: #fafafa;
-    --fg-muted: #a1a1aa;
+    --fg-muted: #b0b3bc;
     --accent: #6bc1fe;
     --accent-dim: rgba(107, 193, 254, 0.15);
     --border: rgba(255, 255, 255, 0.1);
     --border-active: #6bc1fe;
     --stat-fg: #fafafa;
-    --required-bg: rgba(251, 191, 36, 0.15);
-    --required-fg: #fbbf24;
-    --stripes-dark: repeating-linear-gradient(100deg, #000 0%, #000 7%, transparent 10%, transparent 12%, #000 16%);
-    --rainbow: repeating-linear-gradient(100deg, #fff 10%, #fff 16%, #fff 22%, #fff 30%);
+    --required-bg: rgba(251, 191, 36, 0.25);
+    --required-fg: #f59e0b;
   }
   .light {
     --bg: #f5f7fa;
     --bg-surface: #ffffff;
     --bg-hover: #edf0f4;
     --fg: #18181b;
-    --fg-muted: #6b7785;
+    --fg-muted: #374151;
     --accent: #2563b0;
     --accent-dim: rgba(37, 99, 176, 0.08);
     --border: #d8dde4;
     --border-active: #2563b0;
     --stat-fg: #18181b;
-    --required-bg: rgba(217, 119, 6, 0.1);
-    --required-fg: #b45309;
-    --stripes-dark: none;
-    --rainbow: none;
+    --required-bg: rgba(217, 119, 6, 0.15);
+    --required-fg: #92400e;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -72,84 +71,190 @@
     mask-image: linear-gradient(to bottom, black 0%, rgba(0,0,0,0.35) 45%, transparent 80%);
     -webkit-mask-image: linear-gradient(to bottom, black 0%, rgba(0,0,0,0.35) 45%, transparent 80%);
   }
-  .flare {
-    position: fixed; top: 0; right: 0;
-    width: 100vw; height: 450px; z-index: -1;
-    pointer-events: none;
-    background-image: var(--stripes-dark), var(--rainbow);
-    background-size: 300% 200%;
-    background-position: 50% 50%;
-    filter: opacity(50%) saturate(200%);
-    opacity: 0.25;
-    mask-image: radial-gradient(ellipse at 100% 0%, black 40%, transparent 70%);
-    -webkit-mask-image: radial-gradient(ellipse at 100% 0%, black 40%, transparent 70%);
+  .light body::before { display: none; }
+  .skip-nav {
+    position: absolute; left: -999px; top: auto; width: 1px; height: 1px;
+    overflow: hidden; z-index: 100;
   }
-  .flare::after {
-    content: '';
-    position: absolute; inset: 0;
-    background-image: var(--stripes-dark), var(--rainbow);
-    background-size: 200% 100%;
-    background-attachment: fixed;
-    mix-blend-mode: difference;
+  .skip-nav:focus, .skip-nav:active {
+    left: auto; width: auto; height: auto; padding: 0.5rem 1rem;
+    background: var(--accent); color: #09090b;
+    border-radius: 6px; font-weight: 600; text-decoration: none;
+    margin: 0.5rem; outline: 2px solid var(--accent);
   }
-  .light body::before, .light .flare { display: none; }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0;
+    margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0);
+    white-space: nowrap; border: 0;
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+    }
+  }
   .theme-toggle {
     background: none; border: 1px solid var(--border); border-radius: 6px;
-    color: var(--fg-muted); cursor: pointer; padding: 0.35rem 0.6rem; font-size: 0.85rem;
+    color: var(--fg-muted); cursor: pointer; padding: 0.35rem 0.6rem; font-size: 0.9rem;
     transition: border-color 0.2s, color 0.2s;
   }
   .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
   .copied-toast {
     position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
     background: var(--accent); color: #09090b; padding: 0.4rem 1rem;
-    border-radius: 6px; font-size: 0.8rem; font-weight: 600;
+    border-radius: 6px; font-size: 0.875rem; font-weight: 600;
     opacity: 0; transition: opacity 0.2s;
     pointer-events: none; z-index: 10;
   }
   .copied-toast.show { opacity: 1; }
+  .back-to-top {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    background: var(--bg-surface); color: var(--fg-muted);
+    border: 1px solid var(--border); border-radius: 50%;
+    width: 2.5rem; height: 2.5rem; font-size: 1.1rem;
+    cursor: pointer; display: none; align-items: center; justify-content: center;
+    transition: color 0.2s, border-color 0.2s;
+    z-index: 10;
+  }
+  .back-to-top:hover { color: var(--accent); border-color: var(--accent); }
+  .back-to-top.visible { display: flex; }
   footer {
     margin-top: 3rem; padding-top: 1.5rem;
     border-top: 1px solid var(--border);
-    text-align: center; font-size: 0.8rem; color: var(--fg-muted);
+    text-align: center; font-size: 0.875rem; color: var(--fg-muted);
   }
   footer a { color: var(--accent); text-decoration: none; }
   footer a:hover { text-decoration: underline; }
+
+  .search-box {
+    width: 100%; padding: 0.65rem 1rem; font-size: 0.95rem;
+    background: var(--surface-background); color: var(--fg);
+    border: 1px solid var(--border); border-radius: 6px;
+    outline: none; transition: border-color 0.2s;
+  }
+  .search-box::placeholder { color: var(--fg-muted); }
+  .search-box:focus { border-color: var(--accent); }
+  .search-input-wrap {
+    display: grid;
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-background);
+    font: inherit; font-size: 0.95rem; line-height: 1.2;
+    font-family: inherit; font-weight: inherit; letter-spacing: inherit;
+    text-transform: inherit; text-indent: inherit; font-kerning: inherit;
+    transition: border-color 0.2s;
+  }
+  .search-input-wrap:focus-within { border-color: var(--accent); }
+  .search-input-wrap .search-box {
+    grid-area: 1 / 1;
+    position: relative; z-index: 1;
+    background: transparent; border-color: transparent;
+    padding-right: 2.75rem;
+    margin: 0; appearance: none; -webkit-appearance: none;
+    font: inherit; line-height: inherit;
+    font-family: inherit; font-size: inherit; font-weight: inherit; letter-spacing: inherit;
+    text-transform: inherit; text-indent: inherit; font-kerning: inherit;
+    width: 100%;
+  }
+  .search-input-wrap .search-box:focus { border-color: transparent; }
+  .search-input-wrap .search-box::-webkit-search-decoration,
+  .search-input-wrap .search-box::-webkit-search-cancel-button,
+  .search-input-wrap .search-box::-webkit-search-results-button,
+  .search-input-wrap .search-box::-webkit-search-results-decoration { display: none; }
+  .search-clear {
+    position: absolute; right: 0.55rem; top: 50%; transform: translateY(-50%);
+    z-index: 2; width: 1.5rem; height: 1.5rem; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid transparent; border-radius: 999px;
+    background: transparent; color: var(--accent); cursor: pointer;
+    opacity: 0.85; font: inherit; font-size: 0; line-height: 1;
+    transition: background 0.15s, opacity 0.15s;
+  }
+  .search-clear::before,
+  .search-clear::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: 0.7rem; height: 2px; border-radius: 999px;
+    background: currentColor; transform-origin: center;
+  }
+  .search-clear::before { transform: translate(-50%, -50%) rotate(45deg); }
+  .search-clear::after { transform: translate(-50%, -50%) rotate(-45deg); }
+  .search-clear:hover,
+  .search-clear:focus-visible {
+    background: var(--accent-dim); opacity: 1;
+  }
+  .search-clear[hidden] { display: none; }
+  .search-status {
+    color: var(--fg-muted); font-size: 0.875rem;
+    min-height: 1.25rem; overflow-wrap: anywhere;
+  }
+  .search-status.has-results { color: var(--accent); }
+  .no-results {
+    text-align: center; color: var(--fg-muted); padding: 3rem 1rem;
+    font-size: 0.95rem; display: none;
+  }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
   .nav-row {
     display: flex; align-items: center; justify-content: space-between;
     margin-bottom: 1.5rem;
   }
-  .back-link { font-size: 0.85rem; display: flex; align-items: center; gap: 0.4rem; }
+  .schema-title {
+    font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em;
+    margin-bottom: 0.25rem;
+  }
+  .schema-title-group {
+    color: var(--fg-muted); font-size: 0.95rem; margin-bottom: 1.25rem;
+    font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
+  }
+  .back-link { font-size: 0.875rem; display: flex; align-items: center; gap: 0.4rem; }
   .back-link kbd {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 0.6rem; color: var(--fg-muted); background: var(--bg-surface);
+    font-size: 0.75rem; color: var(--fg-muted); background: var(--bg-surface);
     border: 1px solid var(--border); border-radius: 4px;
     padding: 0.1rem 0.35rem; line-height: 1;
   }
-  .meta-cards {
-    display: flex; gap: 0.75rem; margin-bottom: 1.25rem; flex-wrap: wrap;
-  }
-  .meta-card {
-    background: var(--bg-surface); border: 1px solid var(--border);
-    border-radius: 6px; padding: 0.5rem 1rem;
-  }
-  .meta-card .label { font-size: 0.7rem; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.05em; }
-  .meta-card .value { font-size: 1rem; font-weight: 600; }
   .yaml-block {
-    background: var(--bg-surface); border: 1px solid var(--border);
+    background: var(--surface-background); border: 1px solid var(--border);
     border-radius: 6px; padding: 0.75rem 1rem; margin-bottom: 1.5rem;
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
-    font-size: 0.8rem; white-space: pre; overflow-x: auto; color: var(--fg);
+    font-size: 0.875rem; white-space: pre; overflow-x: auto; color: var(--fg);
   }
   .toolbar {
     display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;
     align-items: center; justify-content: space-between;
   }
-  .toolbar-left { display: flex; gap: 0.75rem; }
+  .search-row {
+    width: 100%;
+    display: flex; flex-direction: column; gap: 0.35rem;
+    margin-bottom: 1rem;
+  }
+  .search-ghost {
+    grid-area: 1 / 1;
+    position: absolute; inset: 0;
+    padding: 0 2.75rem 0 1rem; line-height: inherit;
+    display: flex; align-items: center;
+    pointer-events: none; white-space: pre; overflow: hidden;
+    font: inherit; letter-spacing: inherit;
+    font-family: inherit; font-size: inherit; font-weight: inherit;
+    text-transform: inherit; text-indent: inherit; font-kerning: inherit;
+  }
+  .search-ghost-prefix,
+  .search-ghost-suffix {
+    font: inherit; line-height: inherit; letter-spacing: inherit;
+    font-family: inherit; font-size: inherit; font-weight: inherit;
+    text-transform: inherit; text-indent: inherit; font-kerning: inherit;
+  }
+  .search-ghost-prefix { visibility: hidden; }
+  .search-ghost-suffix { color: var(--fg-muted); opacity: 0.75; }
+  .toolbar-groups {
+    display: contents;
+  }
+  .toolbar-left { display: flex; gap: 0.75rem; flex-wrap: wrap; }
   .toolbar button, .toolbar a {
     background: none; border: none; color: var(--fg-muted); cursor: pointer;
-    font-size: 0.8rem; padding: 0.2rem 0; transition: color 0.15s;
+    font-size: 0.875rem; padding: 0.2rem 0; transition: color 0.15s;
   }
   .toolbar button:hover, .toolbar a:hover { color: var(--accent); text-decoration: underline; }
   .prop {
@@ -157,67 +262,111 @@
     margin-bottom: 0.35rem; transition: border-color 0.2s;
   }
   .prop[open] { border-color: var(--border-active); border-left-width: 2px; }
+  .prop.search-match,
+  .prop-leaf.search-match {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent-dim);
+  }
+  .prop.search-ancestor,
+  .prop-leaf.search-ancestor {
+    border-color: var(--border-active);
+  }
   .prop > summary {
     padding: 0.5rem 0.75rem; cursor: pointer;
-    font-size: 0.85rem; background: var(--bg-surface); border-radius: 6px;
-    list-style: none; display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.85rem; background: var(--surface-background); border-radius: 6px;
+    list-style: none; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
     transition: background 0.15s;
   }
+  .prop.search-match > summary,
+  .prop-leaf.search-match { background: var(--surface-accent-background); }
   .prop > summary::-webkit-details-marker { display: none; }
-  .prop > summary::before { content: "\25B8"; color: var(--fg-muted); font-size: 0.7rem; }
+  .prop > summary::before { content: "\25B8"; color: var(--fg); font-size: 0.8rem; }
   .prop[open] > summary::before { content: "\25BE"; color: var(--accent); }
-  .prop > summary:hover { background: var(--bg-hover); }
-  .prop-content { padding: 0.5rem 0.75rem 0.75rem; padding-left: 1.5rem; }
+  .prop > summary:hover { background: var(--surface-hover-background); }
+  .prop-content { padding: 0.5rem 0.75rem 0.75rem; padding-left: 1.5rem; min-width: 0; }
   .prop-leaf {
     padding: 0.5rem 0.75rem;
-    font-size: 0.85rem; display: flex; align-items: flex-start; gap: 0.5rem;
+    font-size: 0.85rem; display: flex; align-items: flex-start; gap: 0.5rem; flex-wrap: wrap;
     border: 1px solid var(--border); border-radius: 6px;
-    margin-bottom: 0.35rem; background: var(--bg-surface);
+    margin-bottom: 0.35rem; background: var(--surface-background);
   }
   .prop-leaf .prop-name { min-width: 0; }
   .prop-name {
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
-    color: var(--accent); font-weight: 600; white-space: nowrap;
+    color: var(--accent); font-weight: 600; min-width: 0;
+    overflow-wrap: anywhere; white-space: normal;
   }
   .type-badge {
     background: var(--accent-dim); color: var(--accent);
-    font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.4rem;
+    font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem;
     border-radius: 8px; white-space: nowrap;
   }
   .required-badge {
     background: var(--required-bg); color: var(--required-fg);
-    font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.4rem;
+    font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem;
     border-radius: 8px; white-space: nowrap;
   }
-  .prop-desc { color: var(--fg-muted); font-size: 0.82rem; margin-top: 0.25rem; }
+  .prop-desc { color: var(--fg-muted); font-size: 0.9rem; margin-top: 0.25rem; overflow-wrap: anywhere; }
   .prop-constraints {
-    color: var(--fg-muted); font-size: 0.75rem; margin-top: 0.2rem;
+    color: var(--fg-muted); font-size: 0.875rem; margin-top: 0.2rem;
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
   }
   .prop-children { margin-top: 0.5rem; }
-  .leaf-desc { color: var(--fg-muted); font-size: 0.82rem; flex: 1; min-width: 0; }
+  .leaf-desc { color: var(--fg-muted); font-size: 0.9rem; flex: 1 1 12rem; min-width: min(100%, 12rem); overflow-wrap: anywhere; }
   .leaf-constraints {
-    color: var(--fg-muted); font-size: 0.75rem; margin-top: 0.15rem;
+    color: var(--fg-muted); font-size: 0.875rem; margin-top: 0.15rem;
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
+  }
+  .schema-constraint { max-width: 100%; min-width: 0; }
+  .schema-constraint code {
+    white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+  }
+  .schema-constraint-label { font-weight: 700; color: var(--fg-muted); }
+  .schema-constraint-value { color: var(--fg-muted); }
+  .schema-constraint-long > summary {
+    cursor: pointer; display: flex; align-items: baseline; gap: 0.35rem;
+    min-width: 0;
+  }
+  .schema-constraint-long > summary code { min-width: 0; }
+  .schema-constraint-long[open] .schema-constraint-preview { display: none; }
+  .schema-constraint-full {
+    display: block; margin-top: 0.25rem; padding-left: 0.75rem;
+  }
+  @media (max-width: 640px) {
+    .leaf-desc,
+    .leaf-constraints {
+      flex: 0 0 100%;
+    }
+    .prop-content {
+      padding-left: 0.75rem;
+    }
   }
 </style>
 <script>if(localStorage.getItem('theme')==='light')document.documentElement.className='light';</script>
 </head>
 <body data-base-path="/iac">
-<div class="flare"></div>
-<div class="nav-row">
+<a class="skip-nav" href="#search">Skip to search</a>
+<main id="main">
+<nav class="nav-row" aria-label="Page navigation">
   <a href="/iac/" class="back-link">← Back to index <kbd>Esc</kbd></a>
-  <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode">☀/☾</button>
-</div>
-<div class="meta-cards">
-  <div class="meta-card"><div class="label">Kind</div><div class="value">Podmonitor</div></div>
-  <div class="meta-card"><div class="label">Group</div><div class="value">monitoring.coreos.com</div></div>
-  <div class="meta-card"><div class="label">Version</div><div class="value">v1</div></div>
-</div>
+  <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode" aria-label="Light mode" aria-pressed="false">☀/☾</button>
+</nav>
+<header>
+  <h1 class="schema-title">PodMonitor</h1>
+  <p class="schema-title-group">monitoring.coreos.com / v1</p>
+</header>
 <div class="yaml-block">apiVersion: monitoring.coreos.com/v1
-kind: Podmonitor
+kind: PodMonitor
 metadata:
   name: example</div>
+<div class="search-row">
+  <div class="search-input-wrap">
+    <input type="search" class="search-box" placeholder="Search schema fields...  ( / to focus, Esc to clear )" id="search" autocomplete="off" spellcheck="false" aria-label="Search schema fields" aria-controls="properties" aria-describedby="search-status">
+    <div class="search-ghost" id="search-ghost" aria-hidden="true"><span class="search-ghost-prefix" id="search-ghost-prefix"></span><span class="search-ghost-suffix" id="search-ghost-suffix"></span></div>
+    <button type="button" class="search-clear" id="search-clear" aria-label="Clear search" title="Clear search" hidden></button>
+  </div>
+  <div class="search-status" id="search-status" data-empty-message="Tip: use .spec.attachMetadata for path-only search" role="status" aria-live="polite" aria-atomic="true"></div>
+</div>
 <div class="toolbar">
   <div class="toolbar-left">
     <button id="expand-all">Expand all</button>
@@ -229,7 +378,10 @@ metadata:
   </div>
 </div>
 <div id="properties">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="apiVersion" data-path-key="|apiVersion|" data-parent-path="" data-name="apiVersion" data-text="APIVersion defines the versioned schema of this representation of an object.
+Servers should convert recognized schemas to the latest internal value, and
+may reject unrecognized values.
+More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources">
   <span class="prop-name">apiVersion</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">APIVersion defines the versioned schema of this representation of an object.
@@ -238,7 +390,11 @@ may reject unrecognized values.
 More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="kind" data-path-key="|kind|" data-parent-path="" data-name="kind" data-text="Kind is a string value representing the REST resource this object represents.
+Servers may infer this from the endpoint the client submits requests to.
+Cannot be updated.
+In CamelCase.
+More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds">
   <span class="prop-name">kind</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Kind is a string value representing the REST resource this object represents.
@@ -248,20 +404,23 @@ In CamelCase.
 More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="metadata" data-path-key="|metadata|" data-parent-path="" data-name="metadata" data-text="">
   <span class="prop-name">metadata</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec" data-path-key="|spec|" data-parent-path="" data-name="spec" data-text="spec defines the specification of desired Pod selection for target discovery by Prometheus.">
 <summary>
   <span class="prop-name">spec</span>
   <span class="type-badge">object</span> <span class="required-badge">required</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">spec defines the specification of desired Pod selection for target discovery by Prometheus.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.attachMetadata" data-path-key="|spec|attachMetadata|" data-parent-path="spec" data-name="attachMetadata" data-text="attachMetadata defines additional metadata which is added to the
+discovered targets.
+
+It requires Prometheus &gt;= v2.35.0.">
 <summary>
   <span class="prop-name">attachMetadata</span>
   <span class="type-badge">object</span>
@@ -271,7 +430,11 @@ discovered targets.
 
 It requires Prometheus &gt;= v2.35.0.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.attachMetadata.node" data-path-key="|spec|attachMetadata|node|" data-parent-path="spec.attachMetadata" data-name="node" data-text="node when set to true, Prometheus attaches node metadata to the discovered
+targets.
+
+The Prometheus service account must have the `list` and `watch`
+permissions on the `Nodes` objects.">
   <span class="prop-name">node</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">node when set to true, Prometheus attaches node metadata to the discovered
@@ -284,31 +447,48 @@ permissions on the `Nodes` objects.
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.bodySizeLimit" data-path-key="|spec|bodySizeLimit|" data-parent-path="spec" data-name="bodySizeLimit" data-text="bodySizeLimit when defined specifies a job level limit on the size
+of uncompressed response body that will be accepted by Prometheus.
+
+It requires Prometheus &gt;= v2.28.0. pattern: (^0|([0-9]*[.])?[0-9]&#43;((K|M|G|T|E|P)i?)?B)$">
   <span class="prop-name">bodySizeLimit</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">bodySizeLimit when defined specifies a job level limit on the size
 of uncompressed response body that will be accepted by Prometheus.
 
-It requires Prometheus &gt;= v2.28.0.<div class="leaf-constraints">pattern: (^0|([0-9]*[.])?[0-9]+((K|M|G|T|E|P)i?)?B)$</div>
+It requires Prometheus &gt;= v2.28.0.<div class="leaf-constraints">
+<div class="schema-constraint" title="pattern: (^0|([0-9]*[.])?[0-9]&#43;((K|M|G|T|E|P)i?)?B)$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">(^0|([0-9]*[.])?[0-9]&#43;((K|M|G|T|E|P)i?)?B)$</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.convertClassicHistogramsToNHCB" data-path-key="|spec|convertClassicHistogramsToNHCB|" data-parent-path="spec" data-name="convertClassicHistogramsToNHCB" data-text="convertClassicHistogramsToNHCB defines whether to convert all scraped classic histograms into a native histogram with custom buckets.
+It requires Prometheus &gt;= v3.0.0.">
   <span class="prop-name">convertClassicHistogramsToNHCB</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">convertClassicHistogramsToNHCB defines whether to convert all scraped classic histograms into a native histogram with custom buckets.
 It requires Prometheus &gt;= v3.0.0.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.fallbackScrapeProtocol" data-path-key="|spec|fallbackScrapeProtocol|" data-parent-path="spec" data-name="fallbackScrapeProtocol" data-text="fallbackScrapeProtocol defines the protocol to use if a scrape returns blank, unparseable, or otherwise invalid Content-Type.
+
+It requires Prometheus &gt;= v3.0.0. enum: PrometheusProto, OpenMetricsText0.0.1, OpenMetricsText1.0.0, PrometheusText0.0.4, PrometheusText1.0.0">
   <span class="prop-name">fallbackScrapeProtocol</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">fallbackScrapeProtocol defines the protocol to use if a scrape returns blank, unparseable, or otherwise invalid Content-Type.
 
-It requires Prometheus &gt;= v3.0.0.<div class="leaf-constraints">enum: PrometheusProto, OpenMetricsText0.0.1, OpenMetricsText1.0.0, PrometheusText0.0.4, PrometheusText1.0.0</div>
+It requires Prometheus &gt;= v3.0.0.<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: PrometheusProto, OpenMetricsText0.0.1, OpenMetricsText1.0.0, PrometheusText0.0.4, PrometheusText1.0.0"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">PrometheusProto, OpenMetricsText0.0.1, OpenMetricsText1.0.0, PrometheusText0.0.4, PrometheusText1.0.0</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.jobLabel" data-path-key="|spec|jobLabel|" data-parent-path="spec" data-name="jobLabel" data-text="jobLabel defines the label to use to retrieve the job name from.
+`jobLabel` selects the label from the associated Kubernetes `Pod`
+object which will be used as the `job` label for all metrics.
+
+For example if `jobLabel` is set to `foo` and the Kubernetes `Pod`
+object is labeled with `foo: bar`, then Prometheus adds the `job=&#34;bar&#34;`
+label to all ingested metrics.
+
+If the value of this field is empty, the `job` label of the metrics
+defaults to the namespace and name of the PodMonitor object (e.g. `&lt;namespace&gt;/&lt;name&gt;`).">
   <span class="prop-name">jobLabel</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">jobLabel defines the label to use to retrieve the job name from.
@@ -323,40 +503,54 @@ If the value of this field is empty, the `job` label of the metrics
 defaults to the namespace and name of the PodMonitor object (e.g. `&lt;namespace&gt;/&lt;name&gt;`).
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.keepDroppedTargets" data-path-key="|spec|keepDroppedTargets|" data-parent-path="spec" data-name="keepDroppedTargets" data-text="keepDroppedTargets defines the per-scrape limit on the number of targets dropped by relabeling
+that will be kept in memory. 0 means no limit.
+
+It requires Prometheus &gt;= v2.47.0. format: int64">
   <span class="prop-name">keepDroppedTargets</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">keepDroppedTargets defines the per-scrape limit on the number of targets dropped by relabeling
 that will be kept in memory. 0 means no limit.
 
-It requires Prometheus &gt;= v2.47.0.<div class="leaf-constraints">format: int64</div>
+It requires Prometheus &gt;= v2.47.0.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.labelLimit" data-path-key="|spec|labelLimit|" data-parent-path="spec" data-name="labelLimit" data-text="labelLimit defines the per-scrape limit on number of labels that will be accepted for a sample.
+
+It requires Prometheus &gt;= v2.27.0. format: int64">
   <span class="prop-name">labelLimit</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">labelLimit defines the per-scrape limit on number of labels that will be accepted for a sample.
 
-It requires Prometheus &gt;= v2.27.0.<div class="leaf-constraints">format: int64</div>
+It requires Prometheus &gt;= v2.27.0.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.labelNameLengthLimit" data-path-key="|spec|labelNameLengthLimit|" data-parent-path="spec" data-name="labelNameLengthLimit" data-text="labelNameLengthLimit defines the per-scrape limit on length of labels name that will be accepted for a sample.
+
+It requires Prometheus &gt;= v2.27.0. format: int64">
   <span class="prop-name">labelNameLengthLimit</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">labelNameLengthLimit defines the per-scrape limit on length of labels name that will be accepted for a sample.
 
-It requires Prometheus &gt;= v2.27.0.<div class="leaf-constraints">format: int64</div>
+It requires Prometheus &gt;= v2.27.0.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.labelValueLengthLimit" data-path-key="|spec|labelValueLengthLimit|" data-parent-path="spec" data-name="labelValueLengthLimit" data-text="labelValueLengthLimit defines the per-scrape limit on length of labels value that will be accepted for a sample.
+
+It requires Prometheus &gt;= v2.27.0. format: int64">
   <span class="prop-name">labelValueLengthLimit</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">labelValueLengthLimit defines the per-scrape limit on length of labels value that will be accepted for a sample.
 
-It requires Prometheus &gt;= v2.27.0.<div class="leaf-constraints">format: int64</div>
+It requires Prometheus &gt;= v2.27.0.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.namespaceSelector" data-path-key="|spec|namespaceSelector|" data-parent-path="spec" data-name="namespaceSelector" data-text="namespaceSelector defines in which namespace(s) Prometheus should discover the pods.
+By default, the pods are discovered in the same namespace as the `PodMonitor` object but it is possible to select pods across different/all namespaces.">
 <summary>
   <span class="prop-name">namespaceSelector</span>
   <span class="type-badge">object</span>
@@ -364,14 +558,15 @@ It requires Prometheus &gt;= v2.27.0.<div class="leaf-constraints">format: int64
 <div class="prop-content"><div class="prop-desc">namespaceSelector defines in which namespace(s) Prometheus should discover the pods.
 By default, the pods are discovered in the same namespace as the `PodMonitor` object but it is possible to select pods across different/all namespaces.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.namespaceSelector.any" data-path-key="|spec|namespaceSelector|any|" data-parent-path="spec.namespaceSelector" data-name="any" data-text="any defines the boolean describing whether all namespaces are selected in contrast to a
+list restricting them.">
   <span class="prop-name">any</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">any defines the boolean describing whether all namespaces are selected in contrast to a
 list restricting them.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.namespaceSelector.matchNames" data-path-key="|spec|namespaceSelector|matchNames|" data-parent-path="spec.namespaceSelector" data-name="matchNames" data-text="matchNames defines the list of namespace names to select from.">
   <span class="prop-name">matchNames</span>
   <span class="type-badge">[]string</span>
   <div class="leaf-desc">matchNames defines the list of namespace names to select from.
@@ -380,30 +575,39 @@ list restricting them.
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.nativeHistogramBucketLimit" data-path-key="|spec|nativeHistogramBucketLimit|" data-parent-path="spec" data-name="nativeHistogramBucketLimit" data-text="nativeHistogramBucketLimit defines ff there are more than this many buckets in a native histogram,
+buckets will be merged to stay within the limit.
+It requires Prometheus &gt;= v2.45.0. format: int64">
   <span class="prop-name">nativeHistogramBucketLimit</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">nativeHistogramBucketLimit defines ff there are more than this many buckets in a native histogram,
 buckets will be merged to stay within the limit.
-It requires Prometheus &gt;= v2.45.0.<div class="leaf-constraints">format: int64</div>
+It requires Prometheus &gt;= v2.45.0.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.nativeHistogramMinBucketFactor" data-path-key="|spec|nativeHistogramMinBucketFactor|" data-parent-path="spec" data-name="nativeHistogramMinBucketFactor" data-text="nativeHistogramMinBucketFactor defines if the growth factor of one bucket to the next is smaller than this,
+buckets will be merged to increase the factor sufficiently.
+It requires Prometheus &gt;= v2.50.0. string pattern: ^(\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))(([KMGTPE]i)|[numkMGTPE]|([eE](\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))))?$">
   <span class="prop-name">nativeHistogramMinBucketFactor</span>
-  <span class="type-badge">object</span>
+  <span class="type-badge">string | integer</span>
   <div class="leaf-desc">nativeHistogramMinBucketFactor defines if the growth factor of one bucket to the next is smaller than this,
 buckets will be merged to increase the factor sufficiently.
-It requires Prometheus &gt;= v2.50.0.<div class="leaf-constraints">pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$</div>
+It requires Prometheus &gt;= v2.50.0.<div class="leaf-constraints">
+<div class="schema-constraint" title="string pattern: ^(\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))(([KMGTPE]i)|[numkMGTPE]|([eE](\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))))?$"><span class="schema-constraint-label">string pattern:</span> <code class="schema-constraint-value">^(\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))(([KMGTPE]i)|[numkMGTPE]|([eE](\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))))?$</code></div></div>
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints" data-path-key="|spec|podMetricsEndpoints|" data-parent-path="spec" data-name="podMetricsEndpoints" data-text="podMetricsEndpoints defines how to scrape metrics from the selected pods.">
 <summary>
   <span class="prop-name">podMetricsEndpoints</span>
   <span class="type-badge">[]object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">podMetricsEndpoints defines how to scrape metrics from the selected pods.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].authorization" data-path-key="|spec|podMetricsEndpoints[]|authorization|" data-parent-path="spec.podMetricsEndpoints" data-name="authorization" data-text="authorization configures the Authorization header credentials used by
+the client.
+
+Cannot be set at the same time as `basicAuth`, `bearerTokenSecret` or `oauth2`.">
 <summary>
   <span class="prop-name">authorization</span>
   <span class="type-badge">object</span>
@@ -413,20 +617,24 @@ the client.
 
 Cannot be set at the same time as `basicAuth`, `bearerTokenSecret` or `oauth2`.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].authorization.credentials" data-path-key="|spec|podMetricsEndpoints[]|authorization|credentials|" data-parent-path="spec.podMetricsEndpoints[].authorization" data-name="credentials" data-text="credentials defines a key of a Secret in the namespace that contains the credentials for authentication.">
 <summary>
   <span class="prop-name">credentials</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">credentials defines a key of a Secret in the namespace that contains the credentials for authentication.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].authorization.credentials.key" data-path-key="|spec|podMetricsEndpoints[]|authorization|credentials|key|" data-parent-path="spec.podMetricsEndpoints[].authorization.credentials" data-name="key" data-text="The key of the secret to select from.  Must be a valid secret key.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">The key of the secret to select from.  Must be a valid secret key.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].authorization.credentials.name" data-path-key="|spec|podMetricsEndpoints[]|authorization|credentials|name|" data-parent-path="spec.podMetricsEndpoints[].authorization.credentials" data-name="name" data-text="Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Name of the referent.
@@ -436,7 +644,7 @@ almost certainly wrong.
 More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].authorization.credentials.optional" data-path-key="|spec|podMetricsEndpoints[]|authorization|credentials|optional|" data-parent-path="spec.podMetricsEndpoints[].authorization.credentials" data-name="optional" data-text="Specify whether the Secret or its key must be defined">
   <span class="prop-name">optional</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">Specify whether the Secret or its key must be defined
@@ -445,7 +653,11 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].authorization.type" data-path-key="|spec|podMetricsEndpoints[]|authorization|type|" data-parent-path="spec.podMetricsEndpoints[].authorization" data-name="type" data-text="type defines the authentication type. The value is case-insensitive.
+
+&#34;Basic&#34; is not a supported value.
+
+Default: &#34;Bearer&#34;">
   <span class="prop-name">type</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">type defines the authentication type. The value is case-insensitive.
@@ -458,7 +670,10 @@ Default: &#34;Bearer&#34;
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].basicAuth" data-path-key="|spec|podMetricsEndpoints[]|basicAuth|" data-parent-path="spec.podMetricsEndpoints" data-name="basicAuth" data-text="basicAuth defines the Basic Authentication credentials used by the
+client.
+
+Cannot be set at the same time as `authorization`, `bearerTokenSecret` or `oauth2`.">
 <summary>
   <span class="prop-name">basicAuth</span>
   <span class="type-badge">object</span>
@@ -468,7 +683,8 @@ client.
 
 Cannot be set at the same time as `authorization`, `bearerTokenSecret` or `oauth2`.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].basicAuth.password" data-path-key="|spec|podMetricsEndpoints[]|basicAuth|password|" data-parent-path="spec.podMetricsEndpoints[].basicAuth" data-name="password" data-text="password defines a key of a Secret containing the password for
+authentication.">
 <summary>
   <span class="prop-name">password</span>
   <span class="type-badge">object</span>
@@ -476,13 +692,17 @@ Cannot be set at the same time as `authorization`, `bearerTokenSecret` or `oauth
 <div class="prop-content"><div class="prop-desc">password defines a key of a Secret containing the password for
 authentication.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].basicAuth.password.key" data-path-key="|spec|podMetricsEndpoints[]|basicAuth|password|key|" data-parent-path="spec.podMetricsEndpoints[].basicAuth.password" data-name="key" data-text="The key of the secret to select from.  Must be a valid secret key.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">The key of the secret to select from.  Must be a valid secret key.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].basicAuth.password.name" data-path-key="|spec|podMetricsEndpoints[]|basicAuth|password|name|" data-parent-path="spec.podMetricsEndpoints[].basicAuth.password" data-name="name" data-text="Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Name of the referent.
@@ -492,7 +712,7 @@ almost certainly wrong.
 More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].basicAuth.password.optional" data-path-key="|spec|podMetricsEndpoints[]|basicAuth|password|optional|" data-parent-path="spec.podMetricsEndpoints[].basicAuth.password" data-name="optional" data-text="Specify whether the Secret or its key must be defined">
   <span class="prop-name">optional</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">Specify whether the Secret or its key must be defined
@@ -501,7 +721,8 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].basicAuth.username" data-path-key="|spec|podMetricsEndpoints[]|basicAuth|username|" data-parent-path="spec.podMetricsEndpoints[].basicAuth" data-name="username" data-text="username defines a key of a Secret containing the username for
+authentication.">
 <summary>
   <span class="prop-name">username</span>
   <span class="type-badge">object</span>
@@ -509,13 +730,17 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
 <div class="prop-content"><div class="prop-desc">username defines a key of a Secret containing the username for
 authentication.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].basicAuth.username.key" data-path-key="|spec|podMetricsEndpoints[]|basicAuth|username|key|" data-parent-path="spec.podMetricsEndpoints[].basicAuth.username" data-name="key" data-text="The key of the secret to select from.  Must be a valid secret key.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">The key of the secret to select from.  Must be a valid secret key.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].basicAuth.username.name" data-path-key="|spec|podMetricsEndpoints[]|basicAuth|username|name|" data-parent-path="spec.podMetricsEndpoints[].basicAuth.username" data-name="name" data-text="Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Name of the referent.
@@ -525,7 +750,7 @@ almost certainly wrong.
 More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].basicAuth.username.optional" data-path-key="|spec|podMetricsEndpoints[]|basicAuth|username|optional|" data-parent-path="spec.podMetricsEndpoints[].basicAuth.username" data-name="optional" data-text="Specify whether the Secret or its key must be defined">
   <span class="prop-name">optional</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">Specify whether the Secret or its key must be defined
@@ -537,7 +762,14 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].bearerTokenSecret" data-path-key="|spec|podMetricsEndpoints[]|bearerTokenSecret|" data-parent-path="spec.podMetricsEndpoints" data-name="bearerTokenSecret" data-text="bearerTokenSecret defines a key of a Secret containing the bearer token
+used by the client for authentication. The secret needs to be in the
+same namespace as the custom resource and readable by the Prometheus
+Operator.
+
+Cannot be set at the same time as `authorization`, `basicAuth` or `oauth2`.
+
+Deprecated: use `authorization` instead.">
 <summary>
   <span class="prop-name">bearerTokenSecret</span>
   <span class="type-badge">object</span>
@@ -551,13 +783,17 @@ Cannot be set at the same time as `authorization`, `basicAuth` or `oauth2`.
 
 Deprecated: use `authorization` instead.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].bearerTokenSecret.key" data-path-key="|spec|podMetricsEndpoints[]|bearerTokenSecret|key|" data-parent-path="spec.podMetricsEndpoints[].bearerTokenSecret" data-name="key" data-text="The key of the secret to select from.  Must be a valid secret key.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">The key of the secret to select from.  Must be a valid secret key.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].bearerTokenSecret.name" data-path-key="|spec|podMetricsEndpoints[]|bearerTokenSecret|name|" data-parent-path="spec.podMetricsEndpoints[].bearerTokenSecret" data-name="name" data-text="Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Name of the referent.
@@ -567,7 +803,7 @@ almost certainly wrong.
 More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].bearerTokenSecret.optional" data-path-key="|spec|podMetricsEndpoints[]|bearerTokenSecret|optional|" data-parent-path="spec.podMetricsEndpoints[].bearerTokenSecret" data-name="optional" data-text="Specify whether the Secret or its key must be defined">
   <span class="prop-name">optional</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">Specify whether the Secret or its key must be defined
@@ -576,13 +812,18 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].enableHttp2" data-path-key="|spec|podMetricsEndpoints[]|enableHttp2|" data-parent-path="spec.podMetricsEndpoints" data-name="enableHttp2" data-text="enableHttp2 can be used to disable HTTP2.">
   <span class="prop-name">enableHttp2</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">enableHttp2 can be used to disable HTTP2.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].filterRunning" data-path-key="|spec|podMetricsEndpoints[]|filterRunning|" data-parent-path="spec.podMetricsEndpoints" data-name="filterRunning" data-text="filterRunning when true, the pods which are not running (e.g. either in Failed or
+Succeeded state) are dropped during the target discovery.
+
+If unset, the filtering is enabled.
+
+More info: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-phase">
   <span class="prop-name">filterRunning</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">filterRunning when true, the pods which are not running (e.g. either in Failed or
@@ -593,36 +834,43 @@ If unset, the filtering is enabled.
 More info: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-phase
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].followRedirects" data-path-key="|spec|podMetricsEndpoints[]|followRedirects|" data-parent-path="spec.podMetricsEndpoints" data-name="followRedirects" data-text="followRedirects defines whether the client should follow HTTP 3xx
+redirects.">
   <span class="prop-name">followRedirects</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">followRedirects defines whether the client should follow HTTP 3xx
 redirects.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].honorLabels" data-path-key="|spec|podMetricsEndpoints[]|honorLabels|" data-parent-path="spec.podMetricsEndpoints" data-name="honorLabels" data-text="honorLabels when true preserves the metric&#39;s labels when they collide
+with the target&#39;s labels.">
   <span class="prop-name">honorLabels</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">honorLabels when true preserves the metric&#39;s labels when they collide
 with the target&#39;s labels.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].honorTimestamps" data-path-key="|spec|podMetricsEndpoints[]|honorTimestamps|" data-parent-path="spec.podMetricsEndpoints" data-name="honorTimestamps" data-text="honorTimestamps defines whether Prometheus preserves the timestamps
+when exposed by the target.">
   <span class="prop-name">honorTimestamps</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">honorTimestamps defines whether Prometheus preserves the timestamps
 when exposed by the target.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].interval" data-path-key="|spec|podMetricsEndpoints[]|interval|" data-parent-path="spec.podMetricsEndpoints" data-name="interval" data-text="interval at which Prometheus scrapes the metrics from the target.
+
+If empty, Prometheus uses the global scrape interval. pattern: ^(0|(([0-9]&#43;)y)?(([0-9]&#43;)w)?(([0-9]&#43;)d)?(([0-9]&#43;)h)?(([0-9]&#43;)m)?(([0-9]&#43;)s)?(([0-9]&#43;)ms)?)$">
   <span class="prop-name">interval</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">interval at which Prometheus scrapes the metrics from the target.
 
-If empty, Prometheus uses the global scrape interval.<div class="leaf-constraints">pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$</div>
+If empty, Prometheus uses the global scrape interval.<div class="leaf-constraints">
+<div class="schema-constraint" title="pattern: ^(0|(([0-9]&#43;)y)?(([0-9]&#43;)w)?(([0-9]&#43;)d)?(([0-9]&#43;)h)?(([0-9]&#43;)m)?(([0-9]&#43;)s)?(([0-9]&#43;)ms)?)$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^(0|(([0-9]&#43;)y)?(([0-9]&#43;)w)?(([0-9]&#43;)d)?(([0-9]&#43;)h)?(([0-9]&#43;)m)?(([0-9]&#43;)s)?(([0-9]&#43;)ms)?)$</code></div></div>
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].metricRelabelings" data-path-key="|spec|podMetricsEndpoints[]|metricRelabelings|" data-parent-path="spec.podMetricsEndpoints" data-name="metricRelabelings" data-text="metricRelabelings defines the relabeling rules to apply to the
+samples before ingestion.">
 <summary>
   <span class="prop-name">metricRelabelings</span>
   <span class="type-badge">[]object</span>
@@ -630,7 +878,12 @@ If empty, Prometheus uses the global scrape interval.<div class="leaf-constraint
 <div class="prop-content"><div class="prop-desc">metricRelabelings defines the relabeling rules to apply to the
 samples before ingestion.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].metricRelabelings[].action" data-path-key="|spec|podMetricsEndpoints[]|metricRelabelings[]|action|" data-parent-path="spec.podMetricsEndpoints[].metricRelabelings" data-name="action" data-text="action to perform based on the regex matching.
+
+`Uppercase` and `Lowercase` actions require Prometheus &gt;= v2.36.0.
+`DropEqual` and `KeepEqual` actions require Prometheus &gt;= v2.41.0.
+
+Default: &#34;Replace&#34; enum: replace, Replace, keep, Keep, drop, Drop, hashmod, HashMod, labelmap, LabelMap, labeldrop, LabelDrop, labelkeep, LabelKeep, lowercase, Lowercase, uppercase, Uppercase, keepequal, KeepEqual, dropequal, DropEqual">
   <span class="prop-name">action</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">action to perform based on the regex matching.
@@ -638,24 +891,34 @@ samples before ingestion.</div>
 `Uppercase` and `Lowercase` actions require Prometheus &gt;= v2.36.0.
 `DropEqual` and `KeepEqual` actions require Prometheus &gt;= v2.41.0.
 
-Default: &#34;Replace&#34;<div class="leaf-constraints">enum: replace, Replace, keep, Keep, drop, Drop, hashmod, HashMod, labelmap, LabelMap, labeldrop, LabelDrop, labelkeep, LabelKeep, lowercase, Lowercase, uppercase, Uppercase, keepequal, KeepEqual, dropequal, DropEqual</div>
+Default: &#34;Replace&#34;<div class="leaf-constraints">
+<details class="schema-constraint schema-constraint-long" title="enum: replace, Replace, keep, Keep, drop, Drop, hashmod, HashMod, labelmap, LabelMap, labeldrop, LabelDrop, labelkeep, LabelKeep, lowercase, Lowercase, uppercase, Uppercase, keepequal, KeepEqual, dropequal, DropEqual">
+  <summary><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value schema-constraint-preview">replace, Replace, keep, Keep, drop, Drop, hashmod, HashMod, labelmap, LabelMap, labeldrop, LabelDrop, labelkeep, LabelKe...</code></summary>
+  <code class="schema-constraint-value schema-constraint-full">replace, Replace, keep, Keep, drop, Drop, hashmod, HashMod, labelmap, LabelMap, labeldrop, LabelDrop, labelkeep, LabelKeep, lowercase, Lowercase, uppercase, Uppercase, keepequal, KeepEqual, dropequal, DropEqual</code>
+</details></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].metricRelabelings[].modulus" data-path-key="|spec|podMetricsEndpoints[]|metricRelabelings[]|modulus|" data-parent-path="spec.podMetricsEndpoints[].metricRelabelings" data-name="modulus" data-text="modulus to take of the hash of the source label values.
+
+Only applicable when the action is `HashMod`. format: int64">
   <span class="prop-name">modulus</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">modulus to take of the hash of the source label values.
 
-Only applicable when the action is `HashMod`.<div class="leaf-constraints">format: int64</div>
+Only applicable when the action is `HashMod`.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].metricRelabelings[].regex" data-path-key="|spec|podMetricsEndpoints[]|metricRelabelings[]|regex|" data-parent-path="spec.podMetricsEndpoints[].metricRelabelings" data-name="regex" data-text="regex defines the regular expression against which the extracted value is matched.">
   <span class="prop-name">regex</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">regex defines the regular expression against which the extracted value is matched.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].metricRelabelings[].replacement" data-path-key="|spec|podMetricsEndpoints[]|metricRelabelings[]|replacement|" data-parent-path="spec.podMetricsEndpoints[].metricRelabelings" data-name="replacement" data-text="replacement value against which a Replace action is performed if the
+regular expression matches.
+
+Regex capture groups are available.">
   <span class="prop-name">replacement</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">replacement value against which a Replace action is performed if the
@@ -664,13 +927,15 @@ regular expression matches.
 Regex capture groups are available.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].metricRelabelings[].separator" data-path-key="|spec|podMetricsEndpoints[]|metricRelabelings[]|separator|" data-parent-path="spec.podMetricsEndpoints[].metricRelabelings" data-name="separator" data-text="separator defines the string between concatenated SourceLabels.">
   <span class="prop-name">separator</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">separator defines the string between concatenated SourceLabels.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].metricRelabelings[].sourceLabels" data-path-key="|spec|podMetricsEndpoints[]|metricRelabelings[]|sourceLabels|" data-parent-path="spec.podMetricsEndpoints[].metricRelabelings" data-name="sourceLabels" data-text="sourceLabels defines the source labels select values from existing labels. Their content is
+concatenated using the configured Separator and matched against the
+configured regular expression.">
   <span class="prop-name">sourceLabels</span>
   <span class="type-badge">[]string</span>
   <div class="leaf-desc">sourceLabels defines the source labels select values from existing labels. Their content is
@@ -678,7 +943,12 @@ concatenated using the configured Separator and matched against the
 configured regular expression.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].metricRelabelings[].targetLabel" data-path-key="|spec|podMetricsEndpoints[]|metricRelabelings[]|targetLabel|" data-parent-path="spec.podMetricsEndpoints[].metricRelabelings" data-name="targetLabel" data-text="targetLabel defines the label to which the resulting string is written in a replacement.
+
+It is mandatory for `Replace`, `HashMod`, `Lowercase`, `Uppercase`,
+`KeepEqual` and `DropEqual` actions.
+
+Regex capture groups are available.">
   <span class="prop-name">targetLabel</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">targetLabel defines the label to which the resulting string is written in a replacement.
@@ -692,7 +962,11 @@ Regex capture groups are available.
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].noProxy" data-path-key="|spec|podMetricsEndpoints[]|noProxy|" data-parent-path="spec.podMetricsEndpoints" data-name="noProxy" data-text="noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
+that should be excluded from proxying. IP and domain names can
+contain port numbers.
+
+It requires Prometheus &gt;= v2.43.0, Alertmanager &gt;= v0.25.0 or Thanos &gt;= v0.32.0.">
   <span class="prop-name">noProxy</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -702,7 +976,11 @@ contain port numbers.
 It requires Prometheus &gt;= v2.43.0, Alertmanager &gt;= v0.25.0 or Thanos &gt;= v0.32.0.
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2" data-path-key="|spec|podMetricsEndpoints[]|oauth2|" data-parent-path="spec.podMetricsEndpoints" data-name="oauth2" data-text="oauth2 defines the OAuth2 settings used by the client.
+
+It requires Prometheus &gt;= 2.27.0.
+
+Cannot be set at the same time as `authorization`, `basicAuth` or `bearerTokenSecret`.">
 <summary>
   <span class="prop-name">oauth2</span>
   <span class="type-badge">object</span>
@@ -713,7 +991,8 @@ It requires Prometheus &gt;= 2.27.0.
 
 Cannot be set at the same time as `authorization`, `basicAuth` or `bearerTokenSecret`.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.clientId" data-path-key="|spec|podMetricsEndpoints[]|oauth2|clientId|" data-parent-path="spec.podMetricsEndpoints[].oauth2" data-name="clientId" data-text="clientId defines a key of a Secret or ConfigMap containing the
+OAuth2 client&#39;s ID.">
 <summary>
   <span class="prop-name">clientId</span>
   <span class="type-badge">object</span> <span class="required-badge">required</span>
@@ -721,20 +1000,24 @@ Cannot be set at the same time as `authorization`, `basicAuth` or `bearerTokenSe
 <div class="prop-content"><div class="prop-desc">clientId defines a key of a Secret or ConfigMap containing the
 OAuth2 client&#39;s ID.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.clientId.configMap" data-path-key="|spec|podMetricsEndpoints[]|oauth2|clientId|configMap|" data-parent-path="spec.podMetricsEndpoints[].oauth2.clientId" data-name="configMap" data-text="configMap defines the ConfigMap containing data to use for the targets.">
 <summary>
   <span class="prop-name">configMap</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.clientId.configMap.key" data-path-key="|spec|podMetricsEndpoints[]|oauth2|clientId|configMap|key|" data-parent-path="spec.podMetricsEndpoints[].oauth2.clientId.configMap" data-name="key" data-text="The key to select.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">The key to select.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.clientId.configMap.name" data-path-key="|spec|podMetricsEndpoints[]|oauth2|clientId|configMap|name|" data-parent-path="spec.podMetricsEndpoints[].oauth2.clientId.configMap" data-name="name" data-text="Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Name of the referent.
@@ -744,7 +1027,7 @@ almost certainly wrong.
 More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.clientId.configMap.optional" data-path-key="|spec|podMetricsEndpoints[]|oauth2|clientId|configMap|optional|" data-parent-path="spec.podMetricsEndpoints[].oauth2.clientId.configMap" data-name="optional" data-text="Specify whether the ConfigMap or its key must be defined">
   <span class="prop-name">optional</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">Specify whether the ConfigMap or its key must be defined
@@ -753,20 +1036,24 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.clientId.secret" data-path-key="|spec|podMetricsEndpoints[]|oauth2|clientId|secret|" data-parent-path="spec.podMetricsEndpoints[].oauth2.clientId" data-name="secret" data-text="secret defines the Secret containing data to use for the targets.">
 <summary>
   <span class="prop-name">secret</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">secret defines the Secret containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.clientId.secret.key" data-path-key="|spec|podMetricsEndpoints[]|oauth2|clientId|secret|key|" data-parent-path="spec.podMetricsEndpoints[].oauth2.clientId.secret" data-name="key" data-text="The key of the secret to select from.  Must be a valid secret key.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">The key of the secret to select from.  Must be a valid secret key.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.clientId.secret.name" data-path-key="|spec|podMetricsEndpoints[]|oauth2|clientId|secret|name|" data-parent-path="spec.podMetricsEndpoints[].oauth2.clientId.secret" data-name="name" data-text="Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Name of the referent.
@@ -776,7 +1063,7 @@ almost certainly wrong.
 More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.clientId.secret.optional" data-path-key="|spec|podMetricsEndpoints[]|oauth2|clientId|secret|optional|" data-parent-path="spec.podMetricsEndpoints[].oauth2.clientId.secret" data-name="optional" data-text="Specify whether the Secret or its key must be defined">
   <span class="prop-name">optional</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">Specify whether the Secret or its key must be defined
@@ -788,7 +1075,8 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.clientSecret" data-path-key="|spec|podMetricsEndpoints[]|oauth2|clientSecret|" data-parent-path="spec.podMetricsEndpoints[].oauth2" data-name="clientSecret" data-text="clientSecret defines a key of a Secret containing the OAuth2
+client&#39;s secret.">
 <summary>
   <span class="prop-name">clientSecret</span>
   <span class="type-badge">object</span> <span class="required-badge">required</span>
@@ -796,13 +1084,17 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
 <div class="prop-content"><div class="prop-desc">clientSecret defines a key of a Secret containing the OAuth2
 client&#39;s secret.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.clientSecret.key" data-path-key="|spec|podMetricsEndpoints[]|oauth2|clientSecret|key|" data-parent-path="spec.podMetricsEndpoints[].oauth2.clientSecret" data-name="key" data-text="The key of the secret to select from.  Must be a valid secret key.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">The key of the secret to select from.  Must be a valid secret key.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.clientSecret.name" data-path-key="|spec|podMetricsEndpoints[]|oauth2|clientSecret|name|" data-parent-path="spec.podMetricsEndpoints[].oauth2.clientSecret" data-name="name" data-text="Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Name of the referent.
@@ -812,7 +1104,7 @@ almost certainly wrong.
 More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.clientSecret.optional" data-path-key="|spec|podMetricsEndpoints[]|oauth2|clientSecret|optional|" data-parent-path="spec.podMetricsEndpoints[].oauth2.clientSecret" data-name="optional" data-text="Specify whether the Secret or its key must be defined">
   <span class="prop-name">optional</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">Specify whether the Secret or its key must be defined
@@ -821,14 +1113,19 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.endpointParams" data-path-key="|spec|podMetricsEndpoints[]|oauth2|endpointParams|" data-parent-path="spec.podMetricsEndpoints[].oauth2" data-name="endpointParams" data-text="endpointParams configures the HTTP parameters to append to the token
+URL.">
   <span class="prop-name">endpointParams</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">endpointParams configures the HTTP parameters to append to the token
 URL.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.noProxy" data-path-key="|spec|podMetricsEndpoints[]|oauth2|noProxy|" data-parent-path="spec.podMetricsEndpoints[].oauth2" data-name="noProxy" data-text="noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
+that should be excluded from proxying. IP and domain names can
+contain port numbers.
+
+It requires Prometheus &gt;= v2.43.0, Alertmanager &gt;= v0.25.0 or Thanos &gt;= v0.32.0.">
   <span class="prop-name">noProxy</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">noProxy defines a comma-separated string that can contain IPs, CIDR notation, domain names
@@ -838,7 +1135,10 @@ contain port numbers.
 It requires Prometheus &gt;= v2.43.0, Alertmanager &gt;= v0.25.0 or Thanos &gt;= v0.32.0.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.proxyConnectHeader" data-path-key="|spec|podMetricsEndpoints[]|oauth2|proxyConnectHeader|" data-parent-path="spec.podMetricsEndpoints[].oauth2" data-name="proxyConnectHeader" data-text="proxyConnectHeader optionally specifies headers to send to
+proxies during CONNECT requests.
+
+It requires Prometheus &gt;= v2.43.0, Alertmanager &gt;= v0.25.0 or Thanos &gt;= v0.32.0.">
   <span class="prop-name">proxyConnectHeader</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">proxyConnectHeader optionally specifies headers to send to
@@ -847,7 +1147,9 @@ proxies during CONNECT requests.
 It requires Prometheus &gt;= v2.43.0, Alertmanager &gt;= v0.25.0 or Thanos &gt;= v0.32.0.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.proxyFromEnvironment" data-path-key="|spec|podMetricsEndpoints[]|oauth2|proxyFromEnvironment|" data-parent-path="spec.podMetricsEndpoints[].oauth2" data-name="proxyFromEnvironment" data-text="proxyFromEnvironment defines whether to use the proxy configuration defined by environment variables (HTTP_PROXY, HTTPS_PROXY, and NO_PROXY).
+
+It requires Prometheus &gt;= v2.43.0, Alertmanager &gt;= v0.25.0 or Thanos &gt;= v0.32.0.">
   <span class="prop-name">proxyFromEnvironment</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">proxyFromEnvironment defines whether to use the proxy configuration defined by environment variables (HTTP_PROXY, HTTPS_PROXY, and NO_PROXY).
@@ -855,19 +1157,21 @@ It requires Prometheus &gt;= v2.43.0, Alertmanager &gt;= v0.25.0 or Thanos &gt;=
 It requires Prometheus &gt;= v2.43.0, Alertmanager &gt;= v0.25.0 or Thanos &gt;= v0.32.0.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.proxyUrl" data-path-key="|spec|podMetricsEndpoints[]|oauth2|proxyUrl|" data-parent-path="spec.podMetricsEndpoints[].oauth2" data-name="proxyUrl" data-text="proxyUrl defines the HTTP proxy server to use. pattern: ^(http|https|socks5)://.&#43;$">
   <span class="prop-name">proxyUrl</span>
   <span class="type-badge">string</span>
-  <div class="leaf-desc">proxyUrl defines the HTTP proxy server to use.<div class="leaf-constraints">pattern: ^(http|https|socks5)://.+$</div>
+  <div class="leaf-desc">proxyUrl defines the HTTP proxy server to use.<div class="leaf-constraints">
+<div class="schema-constraint" title="pattern: ^(http|https|socks5)://.&#43;$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^(http|https|socks5)://.&#43;$</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.scopes" data-path-key="|spec|podMetricsEndpoints[]|oauth2|scopes|" data-parent-path="spec.podMetricsEndpoints[].oauth2" data-name="scopes" data-text="scopes defines the OAuth2 scopes used for the token request.">
   <span class="prop-name">scopes</span>
   <span class="type-badge">[]string</span>
   <div class="leaf-desc">scopes defines the OAuth2 scopes used for the token request.
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|" data-parent-path="spec.podMetricsEndpoints[].oauth2" data-name="tlsConfig" data-text="tlsConfig defines the TLS configuration to use when connecting to the OAuth2 server.
+It requires Prometheus &gt;= v2.43.0.">
 <summary>
   <span class="prop-name">tlsConfig</span>
   <span class="type-badge">object</span>
@@ -875,27 +1179,31 @@ It requires Prometheus &gt;= v2.43.0, Alertmanager &gt;= v0.25.0 or Thanos &gt;=
 <div class="prop-content"><div class="prop-desc">tlsConfig defines the TLS configuration to use when connecting to the OAuth2 server.
 It requires Prometheus &gt;= v2.43.0.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|ca|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig" data-name="ca" data-text="ca defines the Certificate authority used when verifying server certificates.">
 <summary>
   <span class="prop-name">ca</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">ca defines the Certificate authority used when verifying server certificates.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca.configMap" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|ca|configMap|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca" data-name="configMap" data-text="configMap defines the ConfigMap containing data to use for the targets.">
 <summary>
   <span class="prop-name">configMap</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca.configMap.key" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|ca|configMap|key|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca.configMap" data-name="key" data-text="The key to select.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">The key to select.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca.configMap.name" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|ca|configMap|name|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca.configMap" data-name="name" data-text="Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Name of the referent.
@@ -905,7 +1213,7 @@ almost certainly wrong.
 More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca.configMap.optional" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|ca|configMap|optional|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca.configMap" data-name="optional" data-text="Specify whether the ConfigMap or its key must be defined">
   <span class="prop-name">optional</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">Specify whether the ConfigMap or its key must be defined
@@ -914,20 +1222,24 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca.secret" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|ca|secret|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca" data-name="secret" data-text="secret defines the Secret containing data to use for the targets.">
 <summary>
   <span class="prop-name">secret</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">secret defines the Secret containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca.secret.key" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|ca|secret|key|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca.secret" data-name="key" data-text="The key of the secret to select from.  Must be a valid secret key.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">The key of the secret to select from.  Must be a valid secret key.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca.secret.name" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|ca|secret|name|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca.secret" data-name="name" data-text="Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Name of the referent.
@@ -937,7 +1249,7 @@ almost certainly wrong.
 More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca.secret.optional" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|ca|secret|optional|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca.secret" data-name="optional" data-text="Specify whether the Secret or its key must be defined">
   <span class="prop-name">optional</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">Specify whether the Secret or its key must be defined
@@ -949,27 +1261,31 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|cert|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig" data-name="cert" data-text="cert defines the Client certificate to present when doing client-authentication.">
 <summary>
   <span class="prop-name">cert</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">cert defines the Client certificate to present when doing client-authentication.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert.configMap" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|cert|configMap|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert" data-name="configMap" data-text="configMap defines the ConfigMap containing data to use for the targets.">
 <summary>
   <span class="prop-name">configMap</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert.configMap.key" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|cert|configMap|key|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert.configMap" data-name="key" data-text="The key to select.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">The key to select.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert.configMap.name" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|cert|configMap|name|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert.configMap" data-name="name" data-text="Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Name of the referent.
@@ -979,7 +1295,7 @@ almost certainly wrong.
 More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert.configMap.optional" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|cert|configMap|optional|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert.configMap" data-name="optional" data-text="Specify whether the ConfigMap or its key must be defined">
   <span class="prop-name">optional</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">Specify whether the ConfigMap or its key must be defined
@@ -988,20 +1304,24 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert.secret" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|cert|secret|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert" data-name="secret" data-text="secret defines the Secret containing data to use for the targets.">
 <summary>
   <span class="prop-name">secret</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">secret defines the Secret containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert.secret.key" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|cert|secret|key|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert.secret" data-name="key" data-text="The key of the secret to select from.  Must be a valid secret key.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">The key of the secret to select from.  Must be a valid secret key.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert.secret.name" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|cert|secret|name|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert.secret" data-name="name" data-text="Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Name of the referent.
@@ -1011,7 +1331,7 @@ almost certainly wrong.
 More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert.secret.optional" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|cert|secret|optional|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert.secret" data-name="optional" data-text="Specify whether the Secret or its key must be defined">
   <span class="prop-name">optional</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">Specify whether the Secret or its key must be defined
@@ -1023,26 +1343,30 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.insecureSkipVerify" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|insecureSkipVerify|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig" data-name="insecureSkipVerify" data-text="insecureSkipVerify defines how to disable target certificate validation.">
   <span class="prop-name">insecureSkipVerify</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">insecureSkipVerify defines how to disable target certificate validation.
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.keySecret" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|keySecret|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig" data-name="keySecret" data-text="keySecret defines the Secret containing the client key file for the targets.">
 <summary>
   <span class="prop-name">keySecret</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">keySecret defines the Secret containing the client key file for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.keySecret.key" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|keySecret|key|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.keySecret" data-name="key" data-text="The key of the secret to select from.  Must be a valid secret key.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">The key of the secret to select from.  Must be a valid secret key.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.keySecret.name" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|keySecret|name|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.keySecret" data-name="name" data-text="Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Name of the referent.
@@ -1052,7 +1376,7 @@ almost certainly wrong.
 More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.keySecret.optional" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|keySecret|optional|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.keySecret" data-name="optional" data-text="Specify whether the Secret or its key must be defined">
   <span class="prop-name">optional</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">Specify whether the Secret or its key must be defined
@@ -1061,23 +1385,29 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.maxVersion" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|maxVersion|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig" data-name="maxVersion" data-text="maxVersion defines the maximum acceptable TLS version.
+
+It requires Prometheus &gt;= v2.41.0 or Thanos &gt;= v0.31.0. enum: TLS10, TLS11, TLS12, TLS13">
   <span class="prop-name">maxVersion</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">maxVersion defines the maximum acceptable TLS version.
 
-It requires Prometheus &gt;= v2.41.0 or Thanos &gt;= v0.31.0.<div class="leaf-constraints">enum: TLS10, TLS11, TLS12, TLS13</div>
+It requires Prometheus &gt;= v2.41.0 or Thanos &gt;= v0.31.0.<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: TLS10, TLS11, TLS12, TLS13"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">TLS10, TLS11, TLS12, TLS13</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.minVersion" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|minVersion|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig" data-name="minVersion" data-text="minVersion defines the minimum acceptable TLS version.
+
+It requires Prometheus &gt;= v2.35.0 or Thanos &gt;= v0.28.0. enum: TLS10, TLS11, TLS12, TLS13">
   <span class="prop-name">minVersion</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">minVersion defines the minimum acceptable TLS version.
 
-It requires Prometheus &gt;= v2.35.0 or Thanos &gt;= v0.28.0.<div class="leaf-constraints">enum: TLS10, TLS11, TLS12, TLS13</div>
+It requires Prometheus &gt;= v2.35.0 or Thanos &gt;= v0.28.0.<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: TLS10, TLS11, TLS12, TLS13"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">TLS10, TLS11, TLS12, TLS13</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.serverName" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|serverName|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig" data-name="serverName" data-text="serverName is used to verify the hostname for the targets.">
   <span class="prop-name">serverName</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">serverName is used to verify the hostname for the targets.
@@ -1086,22 +1416,25 @@ It requires Prometheus &gt;= v2.35.0 or Thanos &gt;= v0.28.0.<div class="leaf-co
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tokenUrl" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tokenUrl|" data-parent-path="spec.podMetricsEndpoints[].oauth2" data-name="tokenUrl" data-text="tokenUrl defines the URL to fetch the token from. minLength: 1">
   <span class="prop-name">tokenUrl</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">tokenUrl defines the URL to fetch the token from.<div class="leaf-constraints">minLength: 1</div>
+  <div class="leaf-desc">tokenUrl defines the URL to fetch the token from.<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div>
   </div>
 </div>
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].params" data-path-key="|spec|podMetricsEndpoints[]|params|" data-parent-path="spec.podMetricsEndpoints" data-name="params" data-text="params define optional HTTP URL parameters.">
   <span class="prop-name">params</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">params define optional HTTP URL parameters.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].path" data-path-key="|spec|podMetricsEndpoints[]|path|" data-parent-path="spec.podMetricsEndpoints" data-name="path" data-text="path defines the HTTP path from which to scrape for metrics.
+
+If empty, Prometheus uses the default value (e.g. `/metrics`).">
   <span class="prop-name">path</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">path defines the HTTP path from which to scrape for metrics.
@@ -1109,7 +1442,16 @@ It requires Prometheus &gt;= v2.35.0 or Thanos &gt;= v0.28.0.<div class="leaf-co
 If empty, Prometheus uses the default value (e.g. `/metrics`).
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].port" data-path-key="|spec|podMetricsEndpoints[]|port|" data-parent-path="spec.podMetricsEndpoints" data-name="port" data-text="port defines the `Pod` port name which exposes the endpoint.
+
+If the pod doesn&#39;t expose a port with the same name, it will result
+in no targets being discovered.
+
+If a `Pod` has multiple `Port`s with the same name (which is not
+recommended), one target instance per unique port number will be
+generated.
+
+It takes precedence over the `portNumber` and `targetPort` fields.">
   <span class="prop-name">port</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">port defines the `Pod` port name which exposes the endpoint.
@@ -1124,7 +1466,18 @@ generated.
 It takes precedence over the `portNumber` and `targetPort` fields.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].portNumber" data-path-key="|spec|podMetricsEndpoints[]|portNumber|" data-parent-path="spec.podMetricsEndpoints" data-name="portNumber" data-text="portNumber defines the `Pod` port number which exposes the endpoint.
+
+The `Pod` must declare the specified `Port` in its spec or the
+target will be dropped by Prometheus.
+
+This cannot be used to enable scraping of an undeclared port.
+To scrape targets on a port which isn&#39;t exposed, you need to use
+relabeling to override the `__address__` label (but beware of
+duplicate targets if the `Pod` has other declared ports).
+
+In practice Prometheus will select targets for which the
+matches the target&#39;s __meta_kubernetes_pod_container_port_number. format: int32 minimum: 1 maximum: 65535">
   <span class="prop-name">portNumber</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">portNumber defines the `Pod` port number which exposes the endpoint.
@@ -1138,10 +1491,16 @@ relabeling to override the `__address__` label (but beware of
 duplicate targets if the `Pod` has other declared ports).
 
 In practice Prometheus will select targets for which the
-matches the target&#39;s __meta_kubernetes_pod_container_port_number.<div class="leaf-constraints">format: int32</div><div class="leaf-constraints">minimum: 1</div><div class="leaf-constraints">maximum: 65535</div>
+matches the target&#39;s __meta_kubernetes_pod_container_port_number.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minimum: 1"><span class="schema-constraint-label">minimum:</span> <code class="schema-constraint-value">1</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maximum: 65535"><span class="schema-constraint-label">maximum:</span> <code class="schema-constraint-value">65535</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].proxyConnectHeader" data-path-key="|spec|podMetricsEndpoints[]|proxyConnectHeader|" data-parent-path="spec.podMetricsEndpoints" data-name="proxyConnectHeader" data-text="proxyConnectHeader optionally specifies headers to send to
+proxies during CONNECT requests.
+
+It requires Prometheus &gt;= v2.43.0, Alertmanager &gt;= v0.25.0 or Thanos &gt;= v0.32.0.">
   <span class="prop-name">proxyConnectHeader</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">proxyConnectHeader optionally specifies headers to send to
@@ -1150,7 +1509,9 @@ proxies during CONNECT requests.
 It requires Prometheus &gt;= v2.43.0, Alertmanager &gt;= v0.25.0 or Thanos &gt;= v0.32.0.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].proxyFromEnvironment" data-path-key="|spec|podMetricsEndpoints[]|proxyFromEnvironment|" data-parent-path="spec.podMetricsEndpoints" data-name="proxyFromEnvironment" data-text="proxyFromEnvironment defines whether to use the proxy configuration defined by environment variables (HTTP_PROXY, HTTPS_PROXY, and NO_PROXY).
+
+It requires Prometheus &gt;= v2.43.0, Alertmanager &gt;= v0.25.0 or Thanos &gt;= v0.32.0.">
   <span class="prop-name">proxyFromEnvironment</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">proxyFromEnvironment defines whether to use the proxy configuration defined by environment variables (HTTP_PROXY, HTTPS_PROXY, and NO_PROXY).
@@ -1158,13 +1519,21 @@ It requires Prometheus &gt;= v2.43.0, Alertmanager &gt;= v0.25.0 or Thanos &gt;=
 It requires Prometheus &gt;= v2.43.0, Alertmanager &gt;= v0.25.0 or Thanos &gt;= v0.32.0.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].proxyUrl" data-path-key="|spec|podMetricsEndpoints[]|proxyUrl|" data-parent-path="spec.podMetricsEndpoints" data-name="proxyUrl" data-text="proxyUrl defines the HTTP proxy server to use. pattern: ^(http|https|socks5)://.&#43;$">
   <span class="prop-name">proxyUrl</span>
   <span class="type-badge">string</span>
-  <div class="leaf-desc">proxyUrl defines the HTTP proxy server to use.<div class="leaf-constraints">pattern: ^(http|https|socks5)://.+$</div>
+  <div class="leaf-desc">proxyUrl defines the HTTP proxy server to use.<div class="leaf-constraints">
+<div class="schema-constraint" title="pattern: ^(http|https|socks5)://.&#43;$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^(http|https|socks5)://.&#43;$</code></div></div>
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].relabelings" data-path-key="|spec|podMetricsEndpoints[]|relabelings|" data-parent-path="spec.podMetricsEndpoints" data-name="relabelings" data-text="relabelings defines the relabeling rules to apply the target&#39;s
+metadata labels.
+
+The Operator automatically adds relabelings for a few standard Kubernetes fields.
+
+The original scrape job&#39;s name is available via the `__tmp_prometheus_job_name` label.
+
+More info: https://prometheus.io/docs/prometheus/latest/configuration/configuration/#relabel_config">
 <summary>
   <span class="prop-name">relabelings</span>
   <span class="type-badge">[]object</span>
@@ -1178,7 +1547,12 @@ The original scrape job&#39;s name is available via the `__tmp_prometheus_job_na
 
 More info: https://prometheus.io/docs/prometheus/latest/configuration/configuration/#relabel_config</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].relabelings[].action" data-path-key="|spec|podMetricsEndpoints[]|relabelings[]|action|" data-parent-path="spec.podMetricsEndpoints[].relabelings" data-name="action" data-text="action to perform based on the regex matching.
+
+`Uppercase` and `Lowercase` actions require Prometheus &gt;= v2.36.0.
+`DropEqual` and `KeepEqual` actions require Prometheus &gt;= v2.41.0.
+
+Default: &#34;Replace&#34; enum: replace, Replace, keep, Keep, drop, Drop, hashmod, HashMod, labelmap, LabelMap, labeldrop, LabelDrop, labelkeep, LabelKeep, lowercase, Lowercase, uppercase, Uppercase, keepequal, KeepEqual, dropequal, DropEqual">
   <span class="prop-name">action</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">action to perform based on the regex matching.
@@ -1186,24 +1560,34 @@ More info: https://prometheus.io/docs/prometheus/latest/configuration/configurat
 `Uppercase` and `Lowercase` actions require Prometheus &gt;= v2.36.0.
 `DropEqual` and `KeepEqual` actions require Prometheus &gt;= v2.41.0.
 
-Default: &#34;Replace&#34;<div class="leaf-constraints">enum: replace, Replace, keep, Keep, drop, Drop, hashmod, HashMod, labelmap, LabelMap, labeldrop, LabelDrop, labelkeep, LabelKeep, lowercase, Lowercase, uppercase, Uppercase, keepequal, KeepEqual, dropequal, DropEqual</div>
+Default: &#34;Replace&#34;<div class="leaf-constraints">
+<details class="schema-constraint schema-constraint-long" title="enum: replace, Replace, keep, Keep, drop, Drop, hashmod, HashMod, labelmap, LabelMap, labeldrop, LabelDrop, labelkeep, LabelKeep, lowercase, Lowercase, uppercase, Uppercase, keepequal, KeepEqual, dropequal, DropEqual">
+  <summary><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value schema-constraint-preview">replace, Replace, keep, Keep, drop, Drop, hashmod, HashMod, labelmap, LabelMap, labeldrop, LabelDrop, labelkeep, LabelKe...</code></summary>
+  <code class="schema-constraint-value schema-constraint-full">replace, Replace, keep, Keep, drop, Drop, hashmod, HashMod, labelmap, LabelMap, labeldrop, LabelDrop, labelkeep, LabelKeep, lowercase, Lowercase, uppercase, Uppercase, keepequal, KeepEqual, dropequal, DropEqual</code>
+</details></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].relabelings[].modulus" data-path-key="|spec|podMetricsEndpoints[]|relabelings[]|modulus|" data-parent-path="spec.podMetricsEndpoints[].relabelings" data-name="modulus" data-text="modulus to take of the hash of the source label values.
+
+Only applicable when the action is `HashMod`. format: int64">
   <span class="prop-name">modulus</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">modulus to take of the hash of the source label values.
 
-Only applicable when the action is `HashMod`.<div class="leaf-constraints">format: int64</div>
+Only applicable when the action is `HashMod`.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].relabelings[].regex" data-path-key="|spec|podMetricsEndpoints[]|relabelings[]|regex|" data-parent-path="spec.podMetricsEndpoints[].relabelings" data-name="regex" data-text="regex defines the regular expression against which the extracted value is matched.">
   <span class="prop-name">regex</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">regex defines the regular expression against which the extracted value is matched.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].relabelings[].replacement" data-path-key="|spec|podMetricsEndpoints[]|relabelings[]|replacement|" data-parent-path="spec.podMetricsEndpoints[].relabelings" data-name="replacement" data-text="replacement value against which a Replace action is performed if the
+regular expression matches.
+
+Regex capture groups are available.">
   <span class="prop-name">replacement</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">replacement value against which a Replace action is performed if the
@@ -1212,13 +1596,15 @@ regular expression matches.
 Regex capture groups are available.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].relabelings[].separator" data-path-key="|spec|podMetricsEndpoints[]|relabelings[]|separator|" data-parent-path="spec.podMetricsEndpoints[].relabelings" data-name="separator" data-text="separator defines the string between concatenated SourceLabels.">
   <span class="prop-name">separator</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">separator defines the string between concatenated SourceLabels.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].relabelings[].sourceLabels" data-path-key="|spec|podMetricsEndpoints[]|relabelings[]|sourceLabels|" data-parent-path="spec.podMetricsEndpoints[].relabelings" data-name="sourceLabels" data-text="sourceLabels defines the source labels select values from existing labels. Their content is
+concatenated using the configured Separator and matched against the
+configured regular expression.">
   <span class="prop-name">sourceLabels</span>
   <span class="type-badge">[]string</span>
   <div class="leaf-desc">sourceLabels defines the source labels select values from existing labels. Their content is
@@ -1226,7 +1612,12 @@ concatenated using the configured Separator and matched against the
 configured regular expression.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].relabelings[].targetLabel" data-path-key="|spec|podMetricsEndpoints[]|relabelings[]|targetLabel|" data-parent-path="spec.podMetricsEndpoints[].relabelings" data-name="targetLabel" data-text="targetLabel defines the label to which the resulting string is written in a replacement.
+
+It is mandatory for `Replace`, `HashMod`, `Lowercase`, `Uppercase`,
+`KeepEqual` and `DropEqual` actions.
+
+Regex capture groups are available.">
   <span class="prop-name">targetLabel</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">targetLabel defines the label to which the resulting string is written in a replacement.
@@ -1240,59 +1631,72 @@ Regex capture groups are available.
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].scheme" data-path-key="|spec|podMetricsEndpoints[]|scheme|" data-parent-path="spec.podMetricsEndpoints" data-name="scheme" data-text="scheme defines the HTTP scheme to use for scraping. enum: http, https, HTTP, HTTPS">
   <span class="prop-name">scheme</span>
   <span class="type-badge">string</span>
-  <div class="leaf-desc">scheme defines the HTTP scheme to use for scraping.<div class="leaf-constraints">enum: http, https, HTTP, HTTPS</div>
+  <div class="leaf-desc">scheme defines the HTTP scheme to use for scraping.<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: http, https, HTTP, HTTPS"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">http, https, HTTP, HTTPS</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].scrapeTimeout" data-path-key="|spec|podMetricsEndpoints[]|scrapeTimeout|" data-parent-path="spec.podMetricsEndpoints" data-name="scrapeTimeout" data-text="scrapeTimeout defines the timeout after which Prometheus considers the scrape to be failed.
+
+If empty, Prometheus uses the global scrape timeout unless it is less
+than the target&#39;s scrape interval value in which the latter is used.
+The value cannot be greater than the scrape interval otherwise the operator will reject the resource. pattern: ^(0|(([0-9]&#43;)y)?(([0-9]&#43;)w)?(([0-9]&#43;)d)?(([0-9]&#43;)h)?(([0-9]&#43;)m)?(([0-9]&#43;)s)?(([0-9]&#43;)ms)?)$">
   <span class="prop-name">scrapeTimeout</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">scrapeTimeout defines the timeout after which Prometheus considers the scrape to be failed.
 
 If empty, Prometheus uses the global scrape timeout unless it is less
 than the target&#39;s scrape interval value in which the latter is used.
-The value cannot be greater than the scrape interval otherwise the operator will reject the resource.<div class="leaf-constraints">pattern: ^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$</div>
+The value cannot be greater than the scrape interval otherwise the operator will reject the resource.<div class="leaf-constraints">
+<div class="schema-constraint" title="pattern: ^(0|(([0-9]&#43;)y)?(([0-9]&#43;)w)?(([0-9]&#43;)d)?(([0-9]&#43;)h)?(([0-9]&#43;)m)?(([0-9]&#43;)s)?(([0-9]&#43;)ms)?)$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^(0|(([0-9]&#43;)y)?(([0-9]&#43;)w)?(([0-9]&#43;)d)?(([0-9]&#43;)h)?(([0-9]&#43;)m)?(([0-9]&#43;)s)?(([0-9]&#43;)ms)?)$</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].targetPort" data-path-key="|spec|podMetricsEndpoints[]|targetPort|" data-parent-path="spec.podMetricsEndpoints" data-name="targetPort" data-text="targetPort defines the name or number of the target port of the `Pod` object behind the Service, the
+port must be specified with container port property.
+
+Deprecated: use &#39;port&#39; or &#39;portNumber&#39; instead.">
   <span class="prop-name">targetPort</span>
-  <span class="type-badge">object</span>
+  <span class="type-badge">string | integer</span>
   <div class="leaf-desc">targetPort defines the name or number of the target port of the `Pod` object behind the Service, the
 port must be specified with container port property.
 
 Deprecated: use &#39;port&#39; or &#39;portNumber&#39; instead.
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|" data-parent-path="spec.podMetricsEndpoints" data-name="tlsConfig" data-text="tlsConfig defines the TLS configuration used by the client.">
 <summary>
   <span class="prop-name">tlsConfig</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">tlsConfig defines the TLS configuration used by the client.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.ca" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|ca|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig" data-name="ca" data-text="ca defines the Certificate authority used when verifying server certificates.">
 <summary>
   <span class="prop-name">ca</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">ca defines the Certificate authority used when verifying server certificates.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.ca.configMap" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|ca|configMap|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.ca" data-name="configMap" data-text="configMap defines the ConfigMap containing data to use for the targets.">
 <summary>
   <span class="prop-name">configMap</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.ca.configMap.key" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|ca|configMap|key|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.ca.configMap" data-name="key" data-text="The key to select.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">The key to select.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.ca.configMap.name" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|ca|configMap|name|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.ca.configMap" data-name="name" data-text="Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Name of the referent.
@@ -1302,7 +1706,7 @@ almost certainly wrong.
 More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.ca.configMap.optional" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|ca|configMap|optional|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.ca.configMap" data-name="optional" data-text="Specify whether the ConfigMap or its key must be defined">
   <span class="prop-name">optional</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">Specify whether the ConfigMap or its key must be defined
@@ -1311,20 +1715,24 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.ca.secret" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|ca|secret|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.ca" data-name="secret" data-text="secret defines the Secret containing data to use for the targets.">
 <summary>
   <span class="prop-name">secret</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">secret defines the Secret containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.ca.secret.key" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|ca|secret|key|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.ca.secret" data-name="key" data-text="The key of the secret to select from.  Must be a valid secret key.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">The key of the secret to select from.  Must be a valid secret key.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.ca.secret.name" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|ca|secret|name|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.ca.secret" data-name="name" data-text="Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Name of the referent.
@@ -1334,7 +1742,7 @@ almost certainly wrong.
 More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.ca.secret.optional" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|ca|secret|optional|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.ca.secret" data-name="optional" data-text="Specify whether the Secret or its key must be defined">
   <span class="prop-name">optional</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">Specify whether the Secret or its key must be defined
@@ -1346,27 +1754,31 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.cert" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|cert|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig" data-name="cert" data-text="cert defines the Client certificate to present when doing client-authentication.">
 <summary>
   <span class="prop-name">cert</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">cert defines the Client certificate to present when doing client-authentication.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.cert.configMap" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|cert|configMap|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.cert" data-name="configMap" data-text="configMap defines the ConfigMap containing data to use for the targets.">
 <summary>
   <span class="prop-name">configMap</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.cert.configMap.key" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|cert|configMap|key|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.cert.configMap" data-name="key" data-text="The key to select.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">The key to select.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.cert.configMap.name" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|cert|configMap|name|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.cert.configMap" data-name="name" data-text="Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Name of the referent.
@@ -1376,7 +1788,7 @@ almost certainly wrong.
 More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.cert.configMap.optional" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|cert|configMap|optional|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.cert.configMap" data-name="optional" data-text="Specify whether the ConfigMap or its key must be defined">
   <span class="prop-name">optional</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">Specify whether the ConfigMap or its key must be defined
@@ -1385,20 +1797,24 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.cert.secret" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|cert|secret|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.cert" data-name="secret" data-text="secret defines the Secret containing data to use for the targets.">
 <summary>
   <span class="prop-name">secret</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">secret defines the Secret containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.cert.secret.key" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|cert|secret|key|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.cert.secret" data-name="key" data-text="The key of the secret to select from.  Must be a valid secret key.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">The key of the secret to select from.  Must be a valid secret key.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.cert.secret.name" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|cert|secret|name|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.cert.secret" data-name="name" data-text="Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Name of the referent.
@@ -1408,7 +1824,7 @@ almost certainly wrong.
 More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.cert.secret.optional" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|cert|secret|optional|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.cert.secret" data-name="optional" data-text="Specify whether the Secret or its key must be defined">
   <span class="prop-name">optional</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">Specify whether the Secret or its key must be defined
@@ -1420,26 +1836,30 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.insecureSkipVerify" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|insecureSkipVerify|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig" data-name="insecureSkipVerify" data-text="insecureSkipVerify defines how to disable target certificate validation.">
   <span class="prop-name">insecureSkipVerify</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">insecureSkipVerify defines how to disable target certificate validation.
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.keySecret" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|keySecret|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig" data-name="keySecret" data-text="keySecret defines the Secret containing the client key file for the targets.">
 <summary>
   <span class="prop-name">keySecret</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">keySecret defines the Secret containing the client key file for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.keySecret.key" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|keySecret|key|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.keySecret" data-name="key" data-text="The key of the secret to select from.  Must be a valid secret key.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">The key of the secret to select from.  Must be a valid secret key.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.keySecret.name" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|keySecret|name|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.keySecret" data-name="name" data-text="Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Name of the referent.
@@ -1449,7 +1869,7 @@ almost certainly wrong.
 More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.keySecret.optional" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|keySecret|optional|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.keySecret" data-name="optional" data-text="Specify whether the Secret or its key must be defined">
   <span class="prop-name">optional</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">Specify whether the Secret or its key must be defined
@@ -1458,23 +1878,29 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.maxVersion" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|maxVersion|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig" data-name="maxVersion" data-text="maxVersion defines the maximum acceptable TLS version.
+
+It requires Prometheus &gt;= v2.41.0 or Thanos &gt;= v0.31.0. enum: TLS10, TLS11, TLS12, TLS13">
   <span class="prop-name">maxVersion</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">maxVersion defines the maximum acceptable TLS version.
 
-It requires Prometheus &gt;= v2.41.0 or Thanos &gt;= v0.31.0.<div class="leaf-constraints">enum: TLS10, TLS11, TLS12, TLS13</div>
+It requires Prometheus &gt;= v2.41.0 or Thanos &gt;= v0.31.0.<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: TLS10, TLS11, TLS12, TLS13"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">TLS10, TLS11, TLS12, TLS13</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.minVersion" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|minVersion|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig" data-name="minVersion" data-text="minVersion defines the minimum acceptable TLS version.
+
+It requires Prometheus &gt;= v2.35.0 or Thanos &gt;= v0.28.0. enum: TLS10, TLS11, TLS12, TLS13">
   <span class="prop-name">minVersion</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">minVersion defines the minimum acceptable TLS version.
 
-It requires Prometheus &gt;= v2.35.0 or Thanos &gt;= v0.28.0.<div class="leaf-constraints">enum: TLS10, TLS11, TLS12, TLS13</div>
+It requires Prometheus &gt;= v2.35.0 or Thanos &gt;= v0.28.0.<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: TLS10, TLS11, TLS12, TLS13"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">TLS10, TLS11, TLS12, TLS13</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.serverName" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|serverName|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig" data-name="serverName" data-text="serverName is used to verify the hostname for the targets.">
   <span class="prop-name">serverName</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">serverName is used to verify the hostname for the targets.
@@ -1483,7 +1909,11 @@ It requires Prometheus &gt;= v2.35.0 or Thanos &gt;= v0.28.0.<div class="leaf-co
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].trackTimestampsStaleness" data-path-key="|spec|podMetricsEndpoints[]|trackTimestampsStaleness|" data-parent-path="spec.podMetricsEndpoints" data-name="trackTimestampsStaleness" data-text="trackTimestampsStaleness defines whether Prometheus tracks staleness of
+the metrics that have an explicit timestamp present in scraped data.
+Has no effect if `honorTimestamps` is false.
+
+It requires Prometheus &gt;= v2.48.0.">
   <span class="prop-name">trackTimestampsStaleness</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">trackTimestampsStaleness defines whether Prometheus tracks staleness of
@@ -1496,27 +1926,34 @@ It requires Prometheus &gt;= v2.48.0.
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.podTargetLabels" data-path-key="|spec|podTargetLabels|" data-parent-path="spec" data-name="podTargetLabels" data-text="podTargetLabels defines the labels which are transferred from the
+associated Kubernetes `Pod` object onto the ingested metrics.">
   <span class="prop-name">podTargetLabels</span>
   <span class="type-badge">[]string</span>
   <div class="leaf-desc">podTargetLabels defines the labels which are transferred from the
 associated Kubernetes `Pod` object onto the ingested metrics.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.sampleLimit" data-path-key="|spec|sampleLimit|" data-parent-path="spec" data-name="sampleLimit" data-text="sampleLimit defines a per-scrape limit on the number of scraped samples
+that will be accepted. format: int64">
   <span class="prop-name">sampleLimit</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">sampleLimit defines a per-scrape limit on the number of scraped samples
-that will be accepted.<div class="leaf-constraints">format: int64</div>
+that will be accepted.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.scrapeClass" data-path-key="|spec|scrapeClass|" data-parent-path="spec" data-name="scrapeClass" data-text="scrapeClass defines the scrape class to apply. minLength: 1">
   <span class="prop-name">scrapeClass</span>
   <span class="type-badge">string</span>
-  <div class="leaf-desc">scrapeClass defines the scrape class to apply.<div class="leaf-constraints">minLength: 1</div>
+  <div class="leaf-desc">scrapeClass defines the scrape class to apply.<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.scrapeClassicHistograms" data-path-key="|spec|scrapeClassicHistograms|" data-parent-path="spec" data-name="scrapeClassicHistograms" data-text="scrapeClassicHistograms defines whether to scrape a classic histogram that is also exposed as a native histogram.
+It requires Prometheus &gt;= v2.45.0.
+
+Notice: `scrapeClassicHistograms` corresponds to the `always_scrape_classic_histograms` field in the Prometheus configuration.">
   <span class="prop-name">scrapeClassicHistograms</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">scrapeClassicHistograms defines whether to scrape a classic histogram that is also exposed as a native histogram.
@@ -1525,14 +1962,20 @@ It requires Prometheus &gt;= v2.45.0.
 Notice: `scrapeClassicHistograms` corresponds to the `always_scrape_classic_histograms` field in the Prometheus configuration.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.scrapeNativeHistograms" data-path-key="|spec|scrapeNativeHistograms|" data-parent-path="spec" data-name="scrapeNativeHistograms" data-text="scrapeNativeHistograms defines whether to enable scraping of native histograms.
+It requires Prometheus &gt;= v3.8.0.">
   <span class="prop-name">scrapeNativeHistograms</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">scrapeNativeHistograms defines whether to enable scraping of native histograms.
 It requires Prometheus &gt;= v3.8.0.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.scrapeProtocols" data-path-key="|spec|scrapeProtocols|" data-parent-path="spec" data-name="scrapeProtocols" data-text="scrapeProtocols defines the protocols to negotiate during a scrape. It tells clients the
+protocols supported by Prometheus in order of preference (from most to least preferred).
+
+If unset, Prometheus uses its default value.
+
+It requires Prometheus &gt;= v2.49.0.">
   <span class="prop-name">scrapeProtocols</span>
   <span class="type-badge">[]string</span>
   <div class="leaf-desc">scrapeProtocols defines the protocols to negotiate during a scrape. It tells clients the
@@ -1543,34 +1986,38 @@ If unset, Prometheus uses its default value.
 It requires Prometheus &gt;= v2.49.0.
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.selector" data-path-key="|spec|selector|" data-parent-path="spec" data-name="selector" data-text="selector defines the label selector to select the Kubernetes `Pod` objects to scrape metrics from.">
 <summary>
   <span class="prop-name">selector</span>
   <span class="type-badge">object</span> <span class="required-badge">required</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">selector defines the label selector to select the Kubernetes `Pod` objects to scrape metrics from.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.selector.matchExpressions" data-path-key="|spec|selector|matchExpressions|" data-parent-path="spec.selector" data-name="matchExpressions" data-text="matchExpressions is a list of label selector requirements. The requirements are ANDed.">
 <summary>
   <span class="prop-name">matchExpressions</span>
   <span class="type-badge">[]object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">matchExpressions is a list of label selector requirements. The requirements are ANDed.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.selector.matchExpressions[].key" data-path-key="|spec|selector|matchExpressions[]|key|" data-parent-path="spec.selector.matchExpressions" data-name="key" data-text="key is the label key that the selector applies to.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">key is the label key that the selector applies to.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.selector.matchExpressions[].operator" data-path-key="|spec|selector|matchExpressions[]|operator|" data-parent-path="spec.selector.matchExpressions" data-name="operator" data-text="operator represents a key&#39;s relationship to a set of values.
+Valid operators are In, NotIn, Exists and DoesNotExist.">
   <span class="prop-name">operator</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">operator represents a key&#39;s relationship to a set of values.
 Valid operators are In, NotIn, Exists and DoesNotExist.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.selector.matchExpressions[].values" data-path-key="|spec|selector|matchExpressions[]|values|" data-parent-path="spec.selector.matchExpressions" data-name="values" data-text="values is an array of string values. If the operator is In or NotIn,
+the values array must be non-empty. If the operator is Exists or DoesNotExist,
+the values array must be empty. This array is replaced during a strategic
+merge patch.">
   <span class="prop-name">values</span>
   <span class="type-badge">[]string</span>
   <div class="leaf-desc">values is an array of string values. If the operator is In or NotIn,
@@ -1582,7 +2029,9 @@ merge patch.
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.selector.matchLabels" data-path-key="|spec|selector|matchLabels|" data-parent-path="spec.selector" data-name="matchLabels" data-text="matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels
+map is equivalent to an element of matchExpressions, whose key field is &#34;key&#34;, the
+operator is &#34;In&#34;, and the values array contains only &#34;value&#34;. The requirements are ANDed.">
   <span class="prop-name">matchLabels</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels
@@ -1593,7 +2042,12 @@ operator is &#34;In&#34;, and the values array contains only &#34;value&#34;. Th
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.selectorMechanism" data-path-key="|spec|selectorMechanism|" data-parent-path="spec" data-name="selectorMechanism" data-text="selectorMechanism defines the mechanism used to select the endpoints to scrape.
+By default, the selection process relies on relabel configurations to filter the discovered targets.
+Alternatively, you can opt in for role selectors, which may offer better efficiency in large clusters.
+Which strategy is best for your use case needs to be carefully evaluated.
+
+It requires Prometheus &gt;= v2.17.0. enum: RelabelConfig, RoleSelector">
   <span class="prop-name">selectorMechanism</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">selectorMechanism defines the mechanism used to select the endpoints to scrape.
@@ -1601,20 +2055,28 @@ By default, the selection process relies on relabel configurations to filter the
 Alternatively, you can opt in for role selectors, which may offer better efficiency in large clusters.
 Which strategy is best for your use case needs to be carefully evaluated.
 
-It requires Prometheus &gt;= v2.17.0.<div class="leaf-constraints">enum: RelabelConfig, RoleSelector</div>
+It requires Prometheus &gt;= v2.17.0.<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: RelabelConfig, RoleSelector"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">RelabelConfig, RoleSelector</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.targetLimit" data-path-key="|spec|targetLimit|" data-parent-path="spec" data-name="targetLimit" data-text="targetLimit defines a limit on the number of scraped targets that will
+be accepted. format: int64">
   <span class="prop-name">targetLimit</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">targetLimit defines a limit on the number of scraped targets that will
-be accepted.<div class="leaf-constraints">format: int64</div>
+be accepted.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status" data-path-key="|status|" data-parent-path="" data-name="status" data-text="status defines the status subresource. It is under active development and is updated only when the
+&#34;StatusForConfigurationResources&#34; feature gate is enabled.
+
+Most recent observed status of the PodMonitor. Read-only.
+More info:
+https://github.com/kubernetes/community/blob/master/contributors/devel/sig-architecture/api-conventions.md#spec-and-status">
 <summary>
   <span class="prop-name">status</span>
   <span class="type-badge">object</span>
@@ -1626,85 +2088,98 @@ Most recent observed status of the PodMonitor. Read-only.
 More info:
 https://github.com/kubernetes/community/blob/master/contributors/devel/sig-architecture/api-conventions.md#spec-and-status</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.bindings" data-path-key="|status|bindings|" data-parent-path="status" data-name="bindings" data-text="bindings defines the list of workload resources (Prometheus, PrometheusAgent, ThanosRuler or Alertmanager) which select the configuration resource.">
 <summary>
   <span class="prop-name">bindings</span>
   <span class="type-badge">[]object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">bindings defines the list of workload resources (Prometheus, PrometheusAgent, ThanosRuler or Alertmanager) which select the configuration resource.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.bindings[].conditions" data-path-key="|status|bindings[]|conditions|" data-parent-path="status.bindings" data-name="conditions" data-text="conditions defines the current state of the configuration resource when bound to the referenced Workload object.">
 <summary>
   <span class="prop-name">conditions</span>
   <span class="type-badge">[]object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">conditions defines the current state of the configuration resource when bound to the referenced Workload object.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.bindings[].conditions[].lastTransitionTime" data-path-key="|status|bindings[]|conditions[]|lastTransitionTime|" data-parent-path="status.bindings[].conditions" data-name="lastTransitionTime" data-text="lastTransitionTime defines the time of the last update to the current status property. format: date-time">
   <span class="prop-name">lastTransitionTime</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">lastTransitionTime defines the time of the last update to the current status property.<div class="leaf-constraints">format: date-time</div>
+  <div class="leaf-desc">lastTransitionTime defines the time of the last update to the current status property.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: date-time"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">date-time</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.bindings[].conditions[].message" data-path-key="|status|bindings[]|conditions[]|message|" data-parent-path="status.bindings[].conditions" data-name="message" data-text="message defines the human-readable message indicating details for the condition&#39;s last transition.">
   <span class="prop-name">message</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">message defines the human-readable message indicating details for the condition&#39;s last transition.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.bindings[].conditions[].observedGeneration" data-path-key="|status|bindings[]|conditions[]|observedGeneration|" data-parent-path="status.bindings[].conditions" data-name="observedGeneration" data-text="observedGeneration defines the .metadata.generation that the
+condition was set based upon. For instance, if `.metadata.generation` is
+currently 12, but the `.status.conditions[].observedGeneration` is 9, the
+condition is out of date with respect to the current state of the object. format: int64">
   <span class="prop-name">observedGeneration</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">observedGeneration defines the .metadata.generation that the
 condition was set based upon. For instance, if `.metadata.generation` is
 currently 12, but the `.status.conditions[].observedGeneration` is 9, the
-condition is out of date with respect to the current state of the object.<div class="leaf-constraints">format: int64</div>
+condition is out of date with respect to the current state of the object.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.bindings[].conditions[].reason" data-path-key="|status|bindings[]|conditions[]|reason|" data-parent-path="status.bindings[].conditions" data-name="reason" data-text="reason for the condition&#39;s last transition.">
   <span class="prop-name">reason</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">reason for the condition&#39;s last transition.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.bindings[].conditions[].status" data-path-key="|status|bindings[]|conditions[]|status|" data-parent-path="status.bindings[].conditions" data-name="status" data-text="status of the condition. minLength: 1">
   <span class="prop-name">status</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">status of the condition.<div class="leaf-constraints">minLength: 1</div>
+  <div class="leaf-desc">status of the condition.<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.bindings[].conditions[].type" data-path-key="|status|bindings[]|conditions[]|type|" data-parent-path="status.bindings[].conditions" data-name="type" data-text="type of the condition being reported.
+Currently, only &#34;Accepted&#34; is supported. enum: Accepted minLength: 1">
   <span class="prop-name">type</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">type of the condition being reported.
-Currently, only &#34;Accepted&#34; is supported.<div class="leaf-constraints">enum: Accepted</div><div class="leaf-constraints">minLength: 1</div>
+Currently, only &#34;Accepted&#34; is supported.<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: Accepted"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">Accepted</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div>
   </div>
 </div>
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.bindings[].group" data-path-key="|status|bindings[]|group|" data-parent-path="status.bindings" data-name="group" data-text="group defines the group of the referenced resource. enum: monitoring.coreos.com">
   <span class="prop-name">group</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">group defines the group of the referenced resource.<div class="leaf-constraints">enum: monitoring.coreos.com</div>
+  <div class="leaf-desc">group defines the group of the referenced resource.<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: monitoring.coreos.com"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">monitoring.coreos.com</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.bindings[].name" data-path-key="|status|bindings[]|name|" data-parent-path="status.bindings" data-name="name" data-text="name defines the name of the referenced object. minLength: 1">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">name defines the name of the referenced object.<div class="leaf-constraints">minLength: 1</div>
+  <div class="leaf-desc">name defines the name of the referenced object.<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.bindings[].namespace" data-path-key="|status|bindings[]|namespace|" data-parent-path="status.bindings" data-name="namespace" data-text="namespace defines the namespace of the referenced object. minLength: 1">
   <span class="prop-name">namespace</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">namespace defines the namespace of the referenced object.<div class="leaf-constraints">minLength: 1</div>
+  <div class="leaf-desc">namespace defines the namespace of the referenced object.<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.bindings[].resource" data-path-key="|status|bindings[]|resource|" data-parent-path="status.bindings" data-name="resource" data-text="resource defines the type of resource being referenced (e.g. Prometheus, PrometheusAgent, ThanosRuler or Alertmanager). enum: prometheuses, prometheusagents, thanosrulers, alertmanagers">
   <span class="prop-name">resource</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">resource defines the type of resource being referenced (e.g. Prometheus, PrometheusAgent, ThanosRuler or Alertmanager).<div class="leaf-constraints">enum: prometheuses, prometheusagents, thanosrulers, alertmanagers</div>
+  <div class="leaf-desc">resource defines the type of resource being referenced (e.g. Prometheus, PrometheusAgent, ThanosRuler or Alertmanager).<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: prometheuses, prometheusagents, thanosrulers, alertmanagers"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">prometheuses, prometheusagents, thanosrulers, alertmanagers</code></div></div>
   </div>
 </div>
   </div>
@@ -1714,43 +2189,458 @@ Currently, only &#34;Accepted&#34; is supported.<div class="leaf-constraints">en
 </div>
 </details>
 </div>
-<div class="copied-toast" id="toast">Copied!</div>
+<p class="no-results" id="no-results" data-no-results-message="No matches. Try .spec.attachMetadata for an exact path">No matches. Try .spec.attachMetadata for an exact path</p>
+</main>
+<div class="copied-toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <footer>
-  Generated by <a href="https://github.com/sholdee/crd-schema-publisher">crd-schema-publisher</a>
+  Generated by <a href="https://sholdee.github.io/crd-schema-publisher/">crd-schema-publisher</a>
 </footer>
+<button class="back-to-top" id="back-to-top" title="Back to top" aria-label="Back to top">&#8593;</button>
+<script src="/iac/schema-search.js"></script>
 <script>
+function hasHashSearchQuery(){
+  return (location.hash || '').indexOf('#q=') === 0;
+}
+function readHashSearchQuery(){
+  var hash = location.hash || '';
+  if (hasHashSearchQuery()) {
+    try {
+      return decodeURIComponent(hash.slice(3));
+    } catch (err) {
+      return '';
+    }
+  }
+  return '';
+}
+function writeHashSearchQuery(q){
+  history.replaceState(null, '', q ? '#q=' + encodeURIComponent(q) : location.pathname);
+}
+function scrollToTop(){
+  var behavior = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  window.scrollTo({top: 0, behavior: behavior});
+}
 (function(){
+  var btt = document.getElementById('back-to-top');
+  if (!btt) return;
+  window.addEventListener('scroll', function(){
+    btt.classList.toggle('visible', window.scrollY > 300);
+  }, {passive: true});
+  btt.addEventListener('click', function(){
+    scrollToTop();
+  });
+})();
+var copyToastTimer;
+function showCopyToast(message){
+  var toast = document.getElementById('toast');
+  if (!toast) return;
+  clearTimeout(copyToastTimer);
+  toast.textContent = message;
+  toast.classList.add('show');
+  copyToastTimer = setTimeout(function(){
+    toast.classList.remove('show');
+    toast.textContent = '';
+  }, 1500);
+}
+function copyURLWithToast(url){
+  if (typeof navigator === 'undefined' || !navigator.clipboard || !navigator.clipboard.writeText) {
+    showCopyToast('Copy unavailable');
+    return Promise.resolve(false);
+  }
+  return navigator.clipboard.writeText(url).then(function(){
+    showCopyToast('Copied!');
+    return true;
+  }).catch(function(){
+    showCopyToast('Copy failed');
+    return false;
+  });
+}
+(function(){
+  var input = document.getElementById('search');
+  var searchClear = document.getElementById('search-clear');
+  var searchGhost = document.getElementById('search-ghost');
+  var searchGhostPrefix = document.getElementById('search-ghost-prefix');
+  var searchGhostSuffix = document.getElementById('search-ghost-suffix');
+  var searchStatus = document.getElementById('search-status');
+  var noResults = document.getElementById('no-results');
   var props = document.querySelectorAll('.prop');
+  var rows = Array.prototype.slice.call(document.querySelectorAll('[data-prop-row]'));
+  var learnedPathSearchStorageKey = 'crd-schema-publisher:path-search-learned';
+  var completionCandidates = [];
+  var completionIndex = -1;
+  var rowByPath = {};
+  rows.forEach(function(row){
+    rowByPath[row.dataset.path] = row;
+  });
+
+  function visibleRows() {
+    return rows.filter(function(row){ return row.style.display !== 'none'; });
+  }
+
+  function setSearchStatus(message, hasResults) {
+    searchStatus.textContent = message;
+    searchStatus.classList.toggle('has-results', !!hasResults);
+  }
+
+  function updateSearchClear() {
+    searchClear.hidden = !input.value;
+  }
+
+  function hasLearnedPathSearch() {
+    try {
+      return localStorage.getItem(learnedPathSearchStorageKey) === '1';
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function markPathSearchLearned(rawQuery) {
+    var query = (rawQuery || '').trim();
+    if (query.indexOf('.') !== 0) {
+      return;
+    }
+    var queryState = splitPathSegments(query);
+    if (queryState.segments.length < 2) {
+      return;
+    }
+    try {
+      localStorage.setItem(learnedPathSearchStorageKey, '1');
+    } catch (err) {
+      
+    }
+  }
+
+  function currentSuggestions() {
+    return rows.map(function(row){ return row.dataset.path || ''; });
+  }
+
+  function selectedCompletion() {
+    if (completionIndex < 0 || completionIndex >= completionCandidates.length) {
+      return '';
+    }
+    return completionCandidates[completionIndex];
+  }
+
+  function bestCompletionForQuery(query) {
+    return bestCompletionForPaths(query, currentSuggestions());
+  }
+
+  function updateGhostSuggestion(rawQuery) {
+    var completion = selectedCompletion() || bestCompletionForQuery(rawQuery);
+    var suffix = ghostSuffixForCompletion(input.value, completion);
+    var prefix = ghostPrefixForCompletion(input.value, completion);
+    searchGhost.hidden = !suffix;
+    searchGhostPrefix.textContent = suffix ? prefix : '';
+    searchGhostSuffix.textContent = suffix;
+  }
+
+  function clearSearchState() {
+    rows.forEach(function(row){
+      row.style.display = '';
+      row.classList.remove('search-match', 'search-ancestor');
+      if (row.tagName === 'DETAILS') {
+        row.removeAttribute('open');
+      }
+    });
+    noResults.style.display = 'none';
+    setSearchStatus(hasLearnedPathSearch() ? '' : (searchStatus.dataset.emptyMessage || ''), false);
+    searchGhost.hidden = true;
+    searchGhostPrefix.textContent = '';
+    searchGhostSuffix.textContent = '';
+    completionCandidates = [];
+    completionIndex = -1;
+    updateSearchClear();
+  }
+
+  document.getElementById('copy-url').addEventListener('click', function(){
+    copyURLWithToast(location.origin + this.dataset.url);
+  });
+
+  var schemaSearch = window.SchemaSearch;
+  if (!schemaSearch) {
+    clearSearchState();
+    input.value = '';
+    input.disabled = true;
+    input.placeholder = 'Schema search unavailable';
+    setSearchStatus('Search unavailable', false);
+    if (window.console && console.warn) {
+      console.warn('schema-search.js failed to load; schema search disabled');
+    }
+    document.getElementById('expand-all').addEventListener('click', function(){
+      props.forEach(function(p){ p.setAttribute('open',''); });
+    });
+    document.getElementById('collapse-all').addEventListener('click', function(){
+      props.forEach(function(p){ p.removeAttribute('open'); });
+    });
+    document.addEventListener('keydown', function(e){
+      if (e.key !== 'Escape') {
+        return;
+      }
+      e.preventDefault();
+      var hadOpen = false;
+      visibleRows().forEach(function(row){
+        if (row.tagName === 'DETAILS' && row.hasAttribute('open')) {
+          hadOpen = true;
+          row.removeAttribute('open');
+        }
+      });
+      if (hadOpen) {
+        return;
+      }
+      if (document.activeElement && document.activeElement !== document.body) {
+        document.activeElement.blur();
+        return;
+      }
+      location.href = document.body.dataset.basePath + '/';
+    });
+    return;
+  }
+
+  var bestCompletionForPaths = schemaSearch.bestCompletionForPaths;
+  var completionCandidatesForPaths = schemaSearch.completionCandidatesForPaths;
+  var ghostPrefixForCompletion = schemaSearch.ghostPrefixForCompletion;
+  var ghostSuffixForCompletion = schemaSearch.ghostSuffixForCompletion;
+  var dotAdvanceForPathSearch = schemaSearch.dotAdvanceForPathSearch;
+  var isPathLikeQuery = schemaSearch.isPathLikeQuery;
+  var matchesPathQuery = schemaSearch.matchesPathQuery;
+  var splitPathSegments = schemaSearch.splitPathSegments;
+  var trimPathSearch = schemaSearch.trimPathSearch;
+
+  function addAncestorPaths(path, visiblePaths, openPaths) {
+    var current = path;
+    var directMatch = true;
+    while (current) {
+      visiblePaths[current] = true;
+      if (!directMatch) {
+        openPaths[current] = true;
+      }
+      var row = rowByPath[current];
+      if (!row || !row.dataset.parentPath) {
+        break;
+      }
+      current = row.dataset.parentPath;
+      directMatch = false;
+    }
+  }
+
+  function applySearch(rawQuery) {
+    updateSearchClear();
+    var trimmedQuery = rawQuery.trim();
+    var query = trimmedQuery.toLowerCase();
+    if (!query) {
+      clearSearchState();
+      writeHashSearchQuery('');
+      return;
+    }
+
+    var pathOnly = query.indexOf('.') === 0;
+    if (pathOnly) {
+      query = query.slice(1);
+    }
+    if (pathOnly && !query) {
+      clearSearchState();
+      writeHashSearchQuery('');
+      return;
+    }
+
+    markPathSearchLearned(rawQuery);
+
+    completionCandidates = completionCandidatesForPaths(rawQuery.trim(), currentSuggestions());
+    completionIndex = -1;
+
+    var directMatches = {};
+    var visiblePaths = {};
+    var openPaths = {};
+    rows.forEach(function(row){
+      var path = (row.dataset.path || '').toLowerCase();
+      var name = (row.dataset.name || '').toLowerCase();
+      var text = (row.dataset.text || '').toLowerCase();
+      var pathMatch = query.indexOf('.') !== -1
+        ? matchesPathQuery(path, trimmedQuery)
+        : path.indexOf(query) !== -1;
+      var matched = pathOnly
+        ? matchesPathQuery(path, trimmedQuery)
+        : pathMatch || name.indexOf(query) !== -1 || text.indexOf(query) !== -1;
+      if (!matched) {
+        return;
+      }
+      directMatches[row.dataset.path] = true;
+      addAncestorPaths(row.dataset.path, visiblePaths, openPaths);
+    });
+
+    var selectedRow = rows.find(function(row){ return !!directMatches[row.dataset.path]; });
+    if (selectedRow && selectedRow.tagName === 'DETAILS') {
+      openPaths[selectedRow.dataset.path] = true;
+    }
+
+    var matchCount = Object.keys(directMatches).length;
+    rows.forEach(function(row){
+      var path = row.dataset.path;
+      var visible = !!visiblePaths[path];
+      var open = !!openPaths[path];
+      row.style.display = visible ? '' : 'none';
+      row.classList.toggle('search-match', !!directMatches[path]);
+      row.classList.toggle('search-ancestor', visible && !directMatches[path]);
+      if (row.tagName === 'DETAILS') {
+        if (open) {
+          row.setAttribute('open', '');
+        } else {
+          row.removeAttribute('open');
+        }
+      }
+    });
+
+    noResults.style.display = matchCount ? 'none' : 'block';
+    noResults.textContent = noResults.dataset.noResultsMessage || 'No matches';
+    setSearchStatus(matchCount ? matchCount + ' matches' : 'No matches', matchCount > 0);
+    updateGhostSuggestion(rawQuery.trim());
+    writeHashSearchQuery(rawQuery.trim());
+  }
+
   document.getElementById('expand-all').addEventListener('click', function(){
+    if (input.value) {
+      visibleRows().forEach(function(row){
+        if (row.tagName === 'DETAILS') row.setAttribute('open', '');
+      });
+      return;
+    }
     props.forEach(function(p){ p.setAttribute('open',''); });
   });
   document.getElementById('collapse-all').addEventListener('click', function(){
+    if (input.value) {
+      applySearch(input.value);
+      return;
+    }
     props.forEach(function(p){ p.removeAttribute('open'); });
   });
-  var toast = document.getElementById('toast');
-  var toastTimer;
-  document.addEventListener('keydown', function(e){
-    if (e.key === 'Escape') {
+  input.addEventListener('input', function(){
+    applySearch(this.value);
+  });
+  searchClear.addEventListener('mousedown', function(e){
+    e.preventDefault();
+  });
+  searchClear.addEventListener('click', function(){
+    input.value = '';
+    applySearch('');
+    input.focus();
+  });
+  function caretAtInputEnd(){
+    return input.selectionStart === input.value.length && input.selectionEnd === input.value.length;
+  }
+  function cycleCompletionKey(e, delta){
+    if (document.activeElement !== input) {
+      return;
+    }
+    if (completionCandidates.length) {
       e.preventDefault();
-      if (document.activeElement && document.activeElement !== document.body) {
-        document.activeElement.blur();
+      if (completionIndex < 0) {
+        completionIndex = delta > 0 ? 0 : completionCandidates.length - 1;
+      } else {
+        completionIndex = (completionIndex + delta + completionCandidates.length) % completionCandidates.length;
       }
-      location.href = document.body.dataset.basePath + '/';
+      updateGhostSuggestion(input.value);
+    }
+  }
+  function acceptCompletionKey(e){
+    if (document.activeElement !== input || !caretAtInputEnd()) {
+      return;
+    }
+    var completion = selectedCompletion() || bestCompletionForQuery(input.value);
+    if (completion) {
+      e.preventDefault();
+      input.value = completion;
+      applySearch(completion);
+    }
+  }
+  function dotAdvanceKey(e){
+    if (document.activeElement !== input || e.ctrlKey || e.metaKey || e.altKey) {
+      return;
+    }
+    if (!isPathLikeQuery(input.value, currentSuggestions())) {
+      return;
+    }
+    if (caretAtInputEnd()) {
+      e.preventDefault();
+      var dotAdvance = dotAdvanceForPathSearch(input.value, currentSuggestions());
+      if (dotAdvance) {
+        input.value = dotAdvance;
+        applySearch(dotAdvance);
+      }
+    }
+  }
+  function focusSearchKey(e){
+    if (e.ctrlKey || e.metaKey || document.activeElement === input) {
+      return;
+    }
+    e.preventDefault();
+    input.focus();
+  }
+  function escapeKey(e){
+    e.preventDefault();
+    if (input.value) {
+      var trimmed = trimPathSearch(input.value);
+      if (trimmed !== input.value) {
+        input.value = trimmed;
+        applySearch(trimmed);
+      } else {
+        input.value = '';
+        applySearch('');
+        input.blur();
+      }
+      return;
+    }
+    var hadOpen = false;
+    visibleRows().forEach(function(row){
+      if (row.tagName === 'DETAILS' && row.hasAttribute('open')) {
+        hadOpen = true;
+        row.removeAttribute('open');
+      }
+    });
+    if (hadOpen) {
+      return;
+    }
+    if (document.activeElement && document.activeElement !== document.body) {
+      document.activeElement.blur();
+      return;
+    }
+    location.href = document.body.dataset.basePath + '/';
+  }
+  var searchKeyHandlers = {
+    ArrowDown: function(e){ cycleCompletionKey(e, 1); },
+    ArrowUp: function(e){ cycleCompletionKey(e, -1); },
+    Tab: acceptCompletionKey,
+    ArrowRight: acceptCompletionKey,
+    '.': dotAdvanceKey,
+    '/': focusSearchKey,
+    Escape: escapeKey,
+  };
+  document.addEventListener('keydown', function(e){
+    var handler = Object.prototype.hasOwnProperty.call(searchKeyHandlers, e.key) ? searchKeyHandlers[e.key] : null;
+    if (handler) {
+      handler(e);
     }
   });
-  document.getElementById('copy-url').addEventListener('click', function(){
-    var url = location.origin + this.dataset.url;
-    navigator.clipboard.writeText(url).then(function(){
-      clearTimeout(toastTimer);
-      toast.classList.add('show');
-      toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 1500);
-    });
-  });
+  (function(){
+    clearSearchState();
+    var query = readHashSearchQuery();
+    if (!query) return;
+    input.value = query;
+    applySearch(query);
+  })();
 })();
+function updateThemeToggle(){
+  var toggle = document.getElementById('theme-toggle');
+  if (!toggle) return;
+  var light = document.documentElement.classList.contains('light');
+  toggle.setAttribute('aria-pressed', light ? 'true' : 'false');
+  toggle.setAttribute('aria-label', 'Light mode');
+  toggle.setAttribute('title', 'Toggle light/dark mode');
+}
 function toggleTheme(){
   document.documentElement.classList.toggle('light');
   localStorage.setItem('theme', document.documentElement.classList.contains('light') ? 'light' : 'dark');
+  updateThemeToggle();
 }
+updateThemeToggle();
 </script>
 </body>
 </html>

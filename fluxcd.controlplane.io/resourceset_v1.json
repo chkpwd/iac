@@ -100,7 +100,13 @@
               "kind",
               "name"
             ],
-            "type": "object"
+            "type": "object",
+            "x-kubernetes-validations": [
+              {
+                "message": "ready must be set when readyExpr is set",
+                "rule": "!has(self.readyExpr) || has(self.ready)"
+              }
+            ]
           },
           "type": [
             "array",
@@ -111,6 +117,13 @@
           "additionalProperties": false,
           "description": "InputStrategy defines how the inputs are combined when multiple\ninput provider objects are used. Defaults to flattening all inputs\nfrom all providers into a single list of input sets.",
           "properties": {
+            "includeEmptyProviders": {
+              "description": "IncludeEmptyProviders controls how input providers that export no\ninputs are treated. Only applies when Name is Permute. When true, if\nany provider has zero inputs the resulting permutation set is empty\n(mathematically correct Cartesian product behavior). When false or\nunset (default), providers with zero inputs are silently skipped and\nthe remaining providers still permute among themselves.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
             "name": {
               "description": "Name defines how the inputs are combined when multiple\ninput provider objects are used. Supported values are:\n- Flatten: all inputs sets from all input provider objects are\n  flattened into a single list of input sets.\n- Permute: all inputs sets from all input provider objects are\n  combined using a Cartesian product, resulting in a list of input sets\n  that contains every possible combination of input values.\n  For example, if provider A has inputs [{x: 1}, {x: 2}] and provider B has\n  inputs [{y: \"a\"}, {y: \"b\"}], the resulting input sets will be:\n  [{x: 1, y: \"a\"}, {x: 1, y: \"b\"}, {x: 2, y: \"a\"}, {x: 2, y: \"b\"}].\n  This strategy can lead to a large number of input sets and should be\n  used with caution. Users should use filtering features from\n  ResourceSetInputProvider to limit the amount of exported inputs.",
               "enum": [
@@ -126,6 +139,12 @@
           "type": [
             "object",
             "null"
+          ],
+          "x-kubernetes-validations": [
+            {
+              "message": "includeEmptyProviders only applies when name is Permute",
+              "rule": "!has(self.includeEmptyProviders) || self.name == 'Permute'"
+            }
           ]
         },
         "inputs": {
@@ -255,6 +274,7 @@
         "resources": {
           "description": "Resources contains the list of Kubernetes resources to reconcile.",
           "items": {
+            "type": "object",
             "x-kubernetes-preserve-unknown-fields": true
           },
           "type": [
@@ -276,6 +296,69 @@
             "null"
           ]
         },
+        "steps": {
+          "description": "Steps contains an ordered list of named steps to reconcile in sequence.\nEach step's resources are applied and health-checked before the next\nstep starts. Mutually exclusive with Resources and ResourcesTemplate.",
+          "items": {
+            "additionalProperties": false,
+            "description": "ResourceSetStep defines a named step in the ResourceSet reconciliation\nsequence. The step's resources are applied and health-checked before\nthe next step starts.",
+            "properties": {
+              "name": {
+                "description": "Name of the step, must be unique within the ResourceSet.",
+                "maxLength": 63,
+                "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+                "type": "string"
+              },
+              "resources": {
+                "description": "Resources contains the list of Kubernetes resources to reconcile.",
+                "items": {
+                  "type": "object",
+                  "x-kubernetes-preserve-unknown-fields": true
+                },
+                "type": [
+                  "array",
+                  "null"
+                ]
+              },
+              "resourcesTemplate": {
+                "description": "ResourcesTemplate is a Go template that generates the list of\nKubernetes resources to reconcile. The template is rendered\nas multi-document YAML, the resources should be separated by '---'.\nWhen both Resources and ResourcesTemplate are set, the resulting\nobjects are merged and deduplicated, with the ones from Resources taking precedence.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "timeout": {
+                "description": "Timeout is the maximum time to wait for the step's resources to\nbecome ready. When not set, the ResourceSet reconciliation\ntimeout is used.",
+                "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "type": "object",
+            "x-kubernetes-validations": [
+              {
+                "message": "at least one of resources or resourcesTemplate must be set",
+                "rule": "has(self.resources) || has(self.resourcesTemplate)"
+              }
+            ]
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-kubernetes-validations": [
+            {
+              "message": "step names must be unique",
+              "rule": "self.all(s, self.exists_one(t, t.name == s.name))"
+            }
+          ]
+        },
         "wait": {
           "description": "Wait instructs the controller to check the health\nof all the reconciled resources.",
           "type": [
@@ -287,6 +370,16 @@
       "type": [
         "object",
         "null"
+      ],
+      "x-kubernetes-validations": [
+        {
+          "message": "steps is mutually exclusive with resources and resourcesTemplate",
+          "rule": "!has(self.steps) || (!has(self.resources) \u0026\u0026 !has(self.resourcesTemplate))"
+        },
+        {
+          "message": "at least one of steps, resources or resourcesTemplate must be set",
+          "rule": "has(self.steps) || has(self.resources) || has(self.resourcesTemplate)"
+        }
       ]
     },
     "status": {
@@ -349,6 +442,16 @@
               "type"
             ],
             "type": "object"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "externalChecksumRefs": {
+          "description": "ExternalChecksumRefs lists the ConfigMap and Secret references\ndiscovered in checksumFrom annotations on the last reconciliation\nthat point to objects not rendered by this ResourceSet. Each entry\nhas the form \"Kind/namespace/name\". It is used to trigger a\nreconciliation when one of the referenced objects changes.",
+          "items": {
+            "type": "string"
           },
           "type": [
             "array",

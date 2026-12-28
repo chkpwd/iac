@@ -65,7 +65,7 @@
               "properties": {
                 "keyGeneration": {
                   "description": "KeyGeneration specifies the desired CephX key generation. This is used when KeyRotationPolicy\nis KeyGeneration and ignored for other policies. If this is set to greater than the current\nkey generation, relevant keys will be rotated, and the generation value will be updated to\nthis new value (generation values are not necessarily incremental, though that is the\nintended use case). If this is set to less than or equal to the current key generation, keys\nare not rotated.",
-                  "format": "int32",
+                  "format": "int64",
                   "maximum": 4294967295,
                   "minimum": 0,
                   "type": [
@@ -90,11 +90,30 @@
                     "string",
                     "null"
                   ]
+                },
+                "keyType": {
+                  "description": "KeyType specifies the desired CephX key cipher type.\nIf unspecified, Ceph's default will be used.\nIf KeyRotationPolicy is Disabled or unspecified (default), modifying this value will never\ninitiate key rotation.\nIf KeyRotationPolicy is set to an enabled value (any other value), modifying this may\ninitiate key rotation.",
+                  "enum": [
+                    "aes",
+                    "aes256k"
+                  ],
+                  "maxLength": 7,
+                  "minLength": 3,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "type": [
                 "object",
                 "null"
+              ],
+              "x-kubernetes-validations": [
+                {
+                  "message": "keyGeneration cannot be removed once set",
+                  "rule": "!has(oldSelf.keyGeneration) || has(self.keyGeneration)"
+                }
               ]
             }
           },
@@ -110,7 +129,6 @@
       "type": "object"
     },
     "status": {
-      "additionalProperties": false,
       "description": "Status represents the status of a Ceph Client",
       "properties": {
         "cephx": {
@@ -128,6 +146,15 @@
               "format": "int32",
               "type": [
                 "integer",
+                "null"
+              ]
+            },
+            "keyType": {
+              "description": "KeyType identifies the CephX key type for the current generation's keys, if known.\nIf unknown, the value will be empty.",
+              "maxLength": 7,
+              "minLength": 3,
+              "type": [
+                "string",
                 "null"
               ]
             }
@@ -156,7 +183,7 @@
           ]
         },
         "phase": {
-          "description": "ConditionType represent a resource's status",
+          "description": "ConditionType represents a resource's status",
           "type": [
             "string",
             "null"

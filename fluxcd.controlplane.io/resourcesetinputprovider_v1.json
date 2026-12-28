@@ -111,6 +111,7 @@
             "limit": {
               "default": 100,
               "description": "Limit specifies the maximum number of input sets to return.\nWhen not set, the default limit is 100.",
+              "maximum": 10000,
               "type": [
                 "integer",
                 "null"
@@ -191,8 +192,154 @@
             "null"
           ]
         },
+        "selectors": {
+          "description": "Selectors specifies label selectors used to discover ExternalArtifact objects.\nRequired when spec.type is 'ExternalArtifact' and must not be set otherwise.",
+          "items": {
+            "additionalProperties": false,
+            "description": "ExternalArtifactSelector defines a selector for discovering ExternalArtifact objects.",
+            "properties": {
+              "matchExpressions": {
+                "description": "matchExpressions is a list of label selector requirements. The requirements are ANDed.",
+                "items": {
+                  "additionalProperties": false,
+                  "description": "A label selector requirement is a selector that contains values, a key, and an operator that\nrelates the key and values.",
+                  "properties": {
+                    "key": {
+                      "description": "key is the label key that the selector applies to.",
+                      "type": "string"
+                    },
+                    "operator": {
+                      "description": "operator represents a key's relationship to a set of values.\nValid operators are In, NotIn, Exists and DoesNotExist.",
+                      "type": "string"
+                    },
+                    "values": {
+                      "description": "values is an array of string values. If the operator is In or NotIn,\nthe values array must be non-empty. If the operator is Exists or DoesNotExist,\nthe values array must be empty. This array is replaced during a strategic\nmerge patch.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "x-kubernetes-list-type": "atomic"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "operator"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "x-kubernetes-list-type": "atomic"
+              },
+              "matchLabels": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels\nmap is equivalent to an element of matchExpressions, whose key field is \"key\", the\noperator is \"In\", and the values array contains only \"value\". The requirements are ANDed.",
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "name": {
+                "description": "Name selects a single ExternalArtifact by metadata.name.\nThis field is mutually exclusive with matchLabels and matchExpressions.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "namespace": {
+                "description": "Namespace scopes ExternalArtifact discovery.\nWhen empty, ExternalArtifacts are listed in the ResourceSetInputProvider namespace.\nWhen set to \"*\", ExternalArtifacts are listed across all namespaces by\nomitting the namespace option from List().\nOtherwise, ExternalArtifacts are listed only in the specified namespace.\nThis field is mutually exclusive with NamespaceSelector.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "namespaceSelector": {
+                "additionalProperties": false,
+                "description": "NamespaceSelector selects the namespaces where ExternalArtifacts are\ndiscovered based on their labels. An empty selector matches all\nnamespaces. When both Namespace and NamespaceSelector are empty,\nExternalArtifacts are listed in the ResourceSetInputProvider namespace.\nThis field is mutually exclusive with Namespace.",
+                "properties": {
+                  "matchExpressions": {
+                    "description": "matchExpressions is a list of label selector requirements. The requirements are ANDed.",
+                    "items": {
+                      "additionalProperties": false,
+                      "description": "A label selector requirement is a selector that contains values, a key, and an operator that\nrelates the key and values.",
+                      "properties": {
+                        "key": {
+                          "description": "key is the label key that the selector applies to.",
+                          "type": "string"
+                        },
+                        "operator": {
+                          "description": "operator represents a key's relationship to a set of values.\nValid operators are In, NotIn, Exists and DoesNotExist.",
+                          "type": "string"
+                        },
+                        "values": {
+                          "description": "values is an array of string values. If the operator is In or NotIn,\nthe values array must be non-empty. If the operator is Exists or DoesNotExist,\nthe values array must be empty. This array is replaced during a strategic\nmerge patch.",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": [
+                            "array",
+                            "null"
+                          ],
+                          "x-kubernetes-list-type": "atomic"
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "operator"
+                      ],
+                      "type": "object"
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "x-kubernetes-list-type": "atomic"
+                  },
+                  "matchLabels": {
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels\nmap is equivalent to an element of matchExpressions, whose key field is \"key\", the\noperator is \"In\", and the values array contains only \"value\". The requirements are ANDed.",
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  }
+                },
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "x-kubernetes-map-type": "atomic"
+              }
+            },
+            "type": "object",
+            "x-kubernetes-map-type": "atomic",
+            "x-kubernetes-validations": [
+              {
+                "message": "name is mutually exclusive with matchLabels and matchExpressions",
+                "rule": "!has(self.name) || (!has(self.matchLabels) \u0026\u0026 !has(self.matchExpressions))"
+              },
+              {
+                "message": "namespace and namespaceSelector are mutually exclusive",
+                "rule": "!(has(self.__namespace__) \u0026\u0026 has(self.namespaceSelector))"
+              }
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "serviceAccountName": {
-          "description": "ServiceAccountName specifies the name of the Kubernetes ServiceAccount\nused for authentication with AWS, Azure or GCP services through\nworkload identity federation features. If not specified, the\nauthentication for these cloud providers will use the ServiceAccount\nof the operator (or any other environment authentication configuration).",
+          "description": "ServiceAccountName specifies the name of the Kubernetes ServiceAccount\nused for authentication with external services using object identity.\nIf not specified, the default object identity ServiceAccount configured\nwith the --default-object-identity-service-account flag or the\nDEFAULT_OBJECT_IDENTITY_SERVICE_ACCOUNT environment variable is used.\nThis field can also be set for the ExternalArtifact type, where it is\nused only for impersonation and its annotations are ignored.\nFor a complete guide to the ServiceAccount annotations used for\nobject identity, including the spiffe credential provider, see:\nhttps://fluxcd.io/flux/integrations/object-identity/",
           "type": [
             "string",
             "null"
@@ -232,6 +379,9 @@
             "AzureDevOpsBranch",
             "AzureDevOpsTag",
             "AzureDevOpsPullRequest",
+            "AWSCodeCommitBranch",
+            "AWSCodeCommitTag",
+            "AWSCodeCommitPullRequest",
             "GiteaBranch",
             "GiteaTag",
             "GiteaPullRequest",
@@ -239,7 +389,8 @@
             "ACRArtifactTag",
             "ECRArtifactTag",
             "GARArtifactTag",
-            "ExternalService"
+            "ExternalService",
+            "ExternalArtifact"
           ],
           "type": "string"
         },
@@ -265,20 +416,32 @@
           "rule": "self.type != 'Static' || !has(self.url)"
         },
         {
-          "message": "spec.url must not be empty when spec.type is not 'Static'",
-          "rule": "self.type == 'Static' || has(self.url)"
+          "message": "spec.url must be empty when spec.type is 'ExternalArtifact'",
+          "rule": "self.type != 'ExternalArtifact' || !has(self.url)"
+        },
+        {
+          "message": "spec.url must not be empty when spec.type is not 'Static' or 'ExternalArtifact'",
+          "rule": "self.type == 'Static' || self.type == 'ExternalArtifact' || has(self.url)"
         },
         {
           "message": "spec.url must start with 'http://' or 'https://' when spec.type is a Git provider",
           "rule": "!self.type.startsWith('Git') || self.url.startsWith('http')"
         },
         {
-          "message": "spec.url must start with 'http://' or 'https://' when spec.type is a Git provider",
-          "rule": "!self.type.startsWith('AzureDevOps') || self.url.startsWith('http')"
+          "message": "spec.url must start with 'http://' or 'https://' when spec.type is an AzureDevOps provider",
+          "rule": "!self.type.startsWith('AzureDevOps') || self.url.startsWith('http://') || self.url.startsWith('https://')"
+        },
+        {
+          "message": "spec.url must start with 'https://' when spec.type is a AWSCodeCommit provider",
+          "rule": "!self.type.startsWith('AWSCodeCommit') || self.url.startsWith('https://')"
         },
         {
           "message": "spec.url must start with 'oci://' when spec.type is an OCI provider",
           "rule": "!self.type.endsWith('ArtifactTag') || self.url.startsWith('oci')"
+        },
+        {
+          "message": "spec.url must include the repository path after the registry host when spec.type is an OCI provider",
+          "rule": "!self.type.endsWith('ArtifactTag') || !self.url.startsWith('oci://') || self.url.substring(6).contains('/')"
         },
         {
           "message": "spec.url must start with 'http://' or 'https://' when spec.type is 'ExternalService'",
@@ -293,16 +456,24 @@
           "rule": "self.type != 'ExternalService' || !self.url.startsWith('http://') || (has(self.insecure) \u0026\u0026 self.insecure)"
         },
         {
-          "message": "cannot specify spec.serviceAccountName when spec.type is not one of AzureDevOps* or *ArtifactTag",
-          "rule": "!has(self.serviceAccountName) || self.type.startsWith('AzureDevOps') || self.type.endsWith('ArtifactTag')"
+          "message": "cannot specify spec.serviceAccountName when spec.type is not one of AzureDevOps*, AWSCodeCommit*, *ArtifactTag or ExternalArtifact",
+          "rule": "!has(self.serviceAccountName) || self.type.startsWith('AzureDevOps') || self.type.startsWith('AWSCodeCommit') || self.type.endsWith('ArtifactTag') || self.type == 'ExternalArtifact'"
         },
         {
-          "message": "cannot specify spec.certSecretRef when spec.type is one of Static, AzureDevOps*, ACRArtifactTag, ECRArtifactTag or GARArtifactTag",
-          "rule": "!has(self.certSecretRef) || !(self.url == 'Static' || self.type.startsWith('AzureDevOps') || (self.type.endsWith('ArtifactTag') \u0026\u0026 self.type != 'OCIArtifactTag'))"
+          "message": "cannot specify spec.certSecretRef when spec.type is one of Static, ExternalArtifact, AzureDevOps*, AWSCodeCommit*, ACRArtifactTag, ECRArtifactTag or GARArtifactTag",
+          "rule": "!has(self.certSecretRef) || !(self.type == 'Static' || self.type == 'ExternalArtifact' || self.type.startsWith('AzureDevOps') || self.type.startsWith('AWSCodeCommit') || (self.type.endsWith('ArtifactTag') \u0026\u0026 self.type != 'OCIArtifactTag'))"
         },
         {
-          "message": "cannot specify spec.secretRef when spec.type is one of Static, ACRArtifactTag, ECRArtifactTag or GARArtifactTag",
-          "rule": "!has(self.secretRef) || !(self.url == 'Static' || (self.type.endsWith('ArtifactTag') \u0026\u0026 self.type != 'OCIArtifactTag'))"
+          "message": "cannot specify spec.secretRef when spec.type is one of Static, ExternalArtifact, AWSCodeCommit*, ACRArtifactTag, ECRArtifactTag or GARArtifactTag",
+          "rule": "!has(self.secretRef) || !(self.type == 'Static' || self.type == 'ExternalArtifact' || self.type.startsWith('AWSCodeCommit') || (self.type.endsWith('ArtifactTag') \u0026\u0026 self.type != 'OCIArtifactTag'))"
+        },
+        {
+          "message": "spec.selectors must be set when spec.type is 'ExternalArtifact'",
+          "rule": "self.type != 'ExternalArtifact' || (has(self.selectors) \u0026\u0026 size(self.selectors) \u003e 0)"
+        },
+        {
+          "message": "spec.selectors must not be set when spec.type is not 'ExternalArtifact'",
+          "rule": "self.type == 'ExternalArtifact' || !has(self.selectors)"
         }
       ]
     },

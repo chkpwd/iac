@@ -1,0 +1,268 @@
+{
+  "description": "VirtualMachineSnapshot defines the operation of snapshotting a VM",
+  "properties": {
+    "apiVersion": {
+      "description": "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "kind": {
+      "description": "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "metadata": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "spec": {
+      "additionalProperties": false,
+      "description": "VirtualMachineSnapshotSpec is the spec for a VirtualMachineSnapshot resource",
+      "properties": {
+        "deletionPolicy": {
+          "description": "DeletionPolicy defines that to do with VirtualMachineSnapshot\nwhen VirtualMachineSnapshot is deleted",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "failureDeadline": {
+          "description": "This time represents the number of seconds we permit the vm snapshot\nto take. In case we pass this deadline we mark this snapshot\nas failed.\nDefaults to DefaultFailureDeadline - 5min",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "additionalProperties": false,
+          "description": "TypedLocalObjectReference contains enough information to let you locate the\ntyped referenced object inside the same namespace.",
+          "properties": {
+            "apiGroup": {
+              "description": "APIGroup is the group for the resource being referenced.\nIf APIGroup is not specified, the specified Kind must be in the core API group.\nFor any other third-party types, APIGroup is required.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "kind": {
+              "description": "Kind is the type of resource being referenced",
+              "type": "string"
+            },
+            "name": {
+              "description": "Name is the name of resource being referenced",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "name"
+          ],
+          "type": "object",
+          "x-kubernetes-map-type": "atomic"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "type": "object"
+    },
+    "status": {
+      "additionalProperties": false,
+      "description": "VirtualMachineSnapshotStatus is the status for a VirtualMachineSnapshot resource",
+      "properties": {
+        "conditions": {
+          "items": {
+            "additionalProperties": false,
+            "description": "Condition defines conditions",
+            "properties": {
+              "lastProbeTime": {
+                "format": "date-time",
+                "nullable": true,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lastTransitionTime": {
+                "format": "date-time",
+                "nullable": true,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "type": "string"
+              },
+              "type": {
+                "description": "ConditionType is the const type for Conditions",
+                "type": "string"
+              }
+            },
+            "required": [
+              "status",
+              "type"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-kubernetes-list-type": "atomic"
+        },
+        "creationTime": {
+          "format": "date-time",
+          "nullable": true,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error": {
+          "additionalProperties": false,
+          "description": "Error is the last error encountered during the snapshot/restore",
+          "properties": {
+            "message": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "time": {
+              "format": "date-time",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "indications": {
+          "description": "Deprecated: Use SourceIndications instead. This field will be removed in a future version.",
+          "items": {
+            "description": "Indication is a way to indicate the state of the vm when taking the snapshot",
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-kubernetes-list-type": "set"
+        },
+        "phase": {
+          "description": "VirtualMachineSnapshotPhase is the current phase of the VirtualMachineSnapshot",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "readyToUse": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "snapshotVolumes": {
+          "additionalProperties": false,
+          "description": "SnapshotVolumesLists includes the list of volumes which were included in the snapshot and volumes which were excluded from the snapshot",
+          "properties": {
+            "excludedVolumes": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ],
+              "x-kubernetes-list-type": "set"
+            },
+            "includedVolumes": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ],
+              "x-kubernetes-list-type": "set"
+            }
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "sourceIndications": {
+          "items": {
+            "additionalProperties": false,
+            "description": "SourceIndication provides an indication of the source VM with its description message",
+            "properties": {
+              "indication": {
+                "description": "Indication is the indication type",
+                "type": "string"
+              },
+              "message": {
+                "description": "Message provides a description message of the indication",
+                "type": "string"
+              }
+            },
+            "required": [
+              "indication",
+              "message"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-kubernetes-list-type": "atomic"
+        },
+        "sourceUID": {
+          "description": "UID is a type that holds unique ID values, including UUIDs.  Because we\ndon't ONLY use UUIDs, this is an alias to string.  Being a type captures\nintent and helps make sure that UIDs and names do not get conflated.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "virtualMachineSnapshotContentName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "spec"
+  ],
+  "type": "object"
+}

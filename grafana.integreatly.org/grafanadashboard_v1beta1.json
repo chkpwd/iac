@@ -38,7 +38,7 @@
           "description": "model from configmap",
           "properties": {
             "key": {
-              "description": "The key to select.",
+              "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
               "type": "string"
             },
             "name": {
@@ -107,7 +107,7 @@
                 "description": "Selects a key of a ConfigMap.",
                 "properties": {
                   "key": {
-                    "description": "The key to select.",
+                    "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                     "type": "string"
                   },
                   "name": {
@@ -200,7 +200,7 @@
                     "description": "Selects a key of a ConfigMap.",
                     "properties": {
                       "key": {
-                        "description": "The key to select.",
+                        "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                         "type": "string"
                       },
                       "name": {
@@ -435,6 +435,194 @@
             "null"
           ]
         },
+        "oci": {
+          "additionalProperties": false,
+          "description": "model from an OCI artifact (e.g. ghcr.io/team/dashboards:v1)",
+          "properties": {
+            "insecurePlainHTTP": {
+              "description": "InsecurePlainHTTP switches the registry connection to plain HTTP (non-TLS) instead of HTTPS.\nIntended for in-cluster or test registries; HTTPS registries with self-signed\ncertificates are not supported. Default false.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "path": {
+              "description": "Path is the path of the file to extract from the artifact.",
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            "pullSecretRef": {
+              "additionalProperties": false,
+              "description": "PullSecretRef references a kubernetes.io/dockerconfigjson Secret in the same namespace as the CR.\nIf omitted, anonymous pull is attempted.",
+              "properties": {
+                "name": {
+                  "default": "",
+                  "description": "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": [
+                "object",
+                "null"
+              ],
+              "x-kubernetes-map-type": "atomic"
+            },
+            "reference": {
+              "description": "Reference is the full OCI artifact reference including a tag or digest,\ne.g. \"ghcr.io/team/dashboards:v1.4.7\" or\n\"ghcr.io/team/dashboards@sha256:abc123...\". Prefer a digest for\nreproducible deployments.",
+              "maxLength": 512,
+              "minLength": 3,
+              "pattern": "^[^:@]+(:[^:@/]+|@sha256:[a-fA-F0-9]{64})$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "path",
+            "reference"
+          ],
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "patch": {
+          "additionalProperties": false,
+          "description": "Patch the contents of the dashboard JSON using jq scripts.\nThis is applied to a resolved dashboard, after variable substitution.",
+          "properties": {
+            "env": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "valueFrom": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "configMapKeyRef": {
+                        "additionalProperties": false,
+                        "description": "Selects a key of a ConfigMap.",
+                        "properties": {
+                          "key": {
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
+                            "type": "string"
+                          },
+                          "name": {
+                            "default": "",
+                            "description": "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "optional": {
+                            "description": "Specify whether the ConfigMap or its key must be defined",
+                            "type": [
+                              "boolean",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key"
+                        ],
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "x-kubernetes-map-type": "atomic"
+                      },
+                      "grafanaRef": {
+                        "additionalProperties": false,
+                        "description": "ObjectFieldSelector selects an APIVersioned field of an object.",
+                        "properties": {
+                          "apiVersion": {
+                            "description": "Version of the schema the FieldPath is written in terms of, defaults to \"v1\".",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "fieldPath": {
+                            "description": "Path of the field to select in the specified API version.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "fieldPath"
+                        ],
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "x-kubernetes-map-type": "atomic"
+                      },
+                      "secretKeyRef": {
+                        "additionalProperties": false,
+                        "description": "Selects a key of a Secret.",
+                        "properties": {
+                          "key": {
+                            "description": "The key of the secret to select from.  Must be a valid secret key.",
+                            "type": "string"
+                          },
+                          "name": {
+                            "default": "",
+                            "description": "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "optional": {
+                            "description": "Specify whether the Secret or its key must be defined",
+                            "type": [
+                              "boolean",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key"
+                        ],
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "x-kubernetes-map-type": "atomic"
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "name",
+                  "valueFrom"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "scripts": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "scripts"
+          ],
+          "type": [
+            "object",
+            "null"
+          ]
+        },
         "plugins": {
           "description": "plugins",
           "items": {
@@ -458,6 +646,63 @@
           "type": [
             "array",
             "null"
+          ]
+        },
+        "publicSharing": {
+          "additionalProperties": false,
+          "description": "Allows configuration of sharing the dashboard publicly",
+          "properties": {
+            "accessToken": {
+              "description": "Optional. Unique access token. If empty it will generate a new access token per instance.",
+              "maxLength": 36,
+              "minLength": 36,
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-kubernetes-validations": [
+                {
+                  "message": "spec.publicDashboard.accessToken is immutable",
+                  "rule": "self == oldSelf"
+                },
+                {
+                  "message": "spec.publicDashboard.accessToken must be a valid uuid",
+                  "rule": "!format.uuid().validate(self).hasValue()"
+                }
+              ]
+            },
+            "annotationsEnabled": {
+              "description": "Optional. When set to true, shows annotations. The default value is false.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "enabled": {
+              "default": true,
+              "description": "Optional. Set to false to disable sharing, the public dashboard is still created. The default value is true.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "timeSelectionEnabled": {
+              "description": "Optional. when set to true, the time picker is enabled in the shared dashboard. The default value is false.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "type": [
+            "object",
+            "null"
+          ],
+          "x-kubernetes-validations": [
+            {
+              "message": "spec.publicDashboard.accessToken is immutable",
+              "rule": "((!has(oldSelf.accessToken) \u0026\u0026 !has(self.accessToken)) || (has(oldSelf.accessToken) \u0026\u0026 has(self.accessToken)))"
+            }
           ]
         },
         "resyncPeriod": {
@@ -580,6 +825,33 @@
           },
           "type": [
             "object",
+            "null"
+          ]
+        },
+        "variables": {
+          "description": "overrides the default (current) value of named template variables in the dashboard model.\nVariables that are not present in the model are ignored.",
+          "items": {
+            "additionalProperties": false,
+            "description": "GrafanaContentVariable overrides the default (current) value of a named template\nvariable (templating.list[]) in the resolved dashboard model.",
+            "properties": {
+              "name": {
+                "description": "Name of the template variable to override, matching templating.list[].name in the model.",
+                "minLength": 1,
+                "type": "string"
+              },
+              "value": {
+                "description": "Value is the new default value. For datasource variables this is the datasource UID or\nname; for query, custom, constant and textbox variables it is the selected value.\nMulti-value (multi-select) variables are collapsed to this single value.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "value"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "array",
             "null"
           ]
         }
@@ -709,6 +981,13 @@
         "lastResync": {
           "description": "Last time the resource was synchronized with Grafana instances",
           "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "publicSharingPath": {
+          "description": "The resulting path where a public sharing config is available",
           "type": [
             "string",
             "null"

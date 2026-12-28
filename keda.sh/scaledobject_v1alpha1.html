@@ -3,40 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Scaledobject v1alpha1 — keda.sh</title>
+<title>ScaledObject v1alpha1 — keda.sh</title>
 <link rel="icon" type="image/svg+xml" href="/iac/favicon.svg">
 <style>
   :root {
     --bg: #09090b;
     --bg-surface: rgba(24, 24, 27, 0.6);
     --bg-hover: rgba(24, 24, 27, 0.8);
+    --surface-background: linear-gradient(var(--bg-surface), var(--bg-surface)), var(--bg);
+    --surface-hover-background: linear-gradient(var(--bg-hover), var(--bg-hover)), var(--bg);
+    --surface-accent-background: linear-gradient(var(--accent-dim), var(--accent-dim)), var(--bg);
     --fg: #fafafa;
-    --fg-muted: #a1a1aa;
+    --fg-muted: #b0b3bc;
     --accent: #6bc1fe;
     --accent-dim: rgba(107, 193, 254, 0.15);
     --border: rgba(255, 255, 255, 0.1);
     --border-active: #6bc1fe;
     --stat-fg: #fafafa;
-    --required-bg: rgba(251, 191, 36, 0.15);
-    --required-fg: #fbbf24;
-    --stripes-dark: repeating-linear-gradient(100deg, #000 0%, #000 7%, transparent 10%, transparent 12%, #000 16%);
-    --rainbow: repeating-linear-gradient(100deg, #fff 10%, #fff 16%, #fff 22%, #fff 30%);
+    --required-bg: rgba(251, 191, 36, 0.25);
+    --required-fg: #f59e0b;
   }
   .light {
     --bg: #f5f7fa;
     --bg-surface: #ffffff;
     --bg-hover: #edf0f4;
     --fg: #18181b;
-    --fg-muted: #6b7785;
+    --fg-muted: #374151;
     --accent: #2563b0;
     --accent-dim: rgba(37, 99, 176, 0.08);
     --border: #d8dde4;
     --border-active: #2563b0;
     --stat-fg: #18181b;
-    --required-bg: rgba(217, 119, 6, 0.1);
-    --required-fg: #b45309;
-    --stripes-dark: none;
-    --rainbow: none;
+    --required-bg: rgba(217, 119, 6, 0.15);
+    --required-fg: #92400e;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -72,84 +71,190 @@
     mask-image: linear-gradient(to bottom, black 0%, rgba(0,0,0,0.35) 45%, transparent 80%);
     -webkit-mask-image: linear-gradient(to bottom, black 0%, rgba(0,0,0,0.35) 45%, transparent 80%);
   }
-  .flare {
-    position: fixed; top: 0; right: 0;
-    width: 100vw; height: 450px; z-index: -1;
-    pointer-events: none;
-    background-image: var(--stripes-dark), var(--rainbow);
-    background-size: 300% 200%;
-    background-position: 50% 50%;
-    filter: opacity(50%) saturate(200%);
-    opacity: 0.25;
-    mask-image: radial-gradient(ellipse at 100% 0%, black 40%, transparent 70%);
-    -webkit-mask-image: radial-gradient(ellipse at 100% 0%, black 40%, transparent 70%);
+  .light body::before { display: none; }
+  .skip-nav {
+    position: absolute; left: -999px; top: auto; width: 1px; height: 1px;
+    overflow: hidden; z-index: 100;
   }
-  .flare::after {
-    content: '';
-    position: absolute; inset: 0;
-    background-image: var(--stripes-dark), var(--rainbow);
-    background-size: 200% 100%;
-    background-attachment: fixed;
-    mix-blend-mode: difference;
+  .skip-nav:focus, .skip-nav:active {
+    left: auto; width: auto; height: auto; padding: 0.5rem 1rem;
+    background: var(--accent); color: #09090b;
+    border-radius: 6px; font-weight: 600; text-decoration: none;
+    margin: 0.5rem; outline: 2px solid var(--accent);
   }
-  .light body::before, .light .flare { display: none; }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0;
+    margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0);
+    white-space: nowrap; border: 0;
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+    }
+  }
   .theme-toggle {
     background: none; border: 1px solid var(--border); border-radius: 6px;
-    color: var(--fg-muted); cursor: pointer; padding: 0.35rem 0.6rem; font-size: 0.85rem;
+    color: var(--fg-muted); cursor: pointer; padding: 0.35rem 0.6rem; font-size: 0.9rem;
     transition: border-color 0.2s, color 0.2s;
   }
   .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
   .copied-toast {
     position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
     background: var(--accent); color: #09090b; padding: 0.4rem 1rem;
-    border-radius: 6px; font-size: 0.8rem; font-weight: 600;
+    border-radius: 6px; font-size: 0.875rem; font-weight: 600;
     opacity: 0; transition: opacity 0.2s;
     pointer-events: none; z-index: 10;
   }
   .copied-toast.show { opacity: 1; }
+  .back-to-top {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    background: var(--bg-surface); color: var(--fg-muted);
+    border: 1px solid var(--border); border-radius: 50%;
+    width: 2.5rem; height: 2.5rem; font-size: 1.1rem;
+    cursor: pointer; display: none; align-items: center; justify-content: center;
+    transition: color 0.2s, border-color 0.2s;
+    z-index: 10;
+  }
+  .back-to-top:hover { color: var(--accent); border-color: var(--accent); }
+  .back-to-top.visible { display: flex; }
   footer {
     margin-top: 3rem; padding-top: 1.5rem;
     border-top: 1px solid var(--border);
-    text-align: center; font-size: 0.8rem; color: var(--fg-muted);
+    text-align: center; font-size: 0.875rem; color: var(--fg-muted);
   }
   footer a { color: var(--accent); text-decoration: none; }
   footer a:hover { text-decoration: underline; }
+
+  .search-box {
+    width: 100%; padding: 0.65rem 1rem; font-size: 0.95rem;
+    background: var(--surface-background); color: var(--fg);
+    border: 1px solid var(--border); border-radius: 6px;
+    outline: none; transition: border-color 0.2s;
+  }
+  .search-box::placeholder { color: var(--fg-muted); }
+  .search-box:focus { border-color: var(--accent); }
+  .search-input-wrap {
+    display: grid;
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-background);
+    font: inherit; font-size: 0.95rem; line-height: 1.2;
+    font-family: inherit; font-weight: inherit; letter-spacing: inherit;
+    text-transform: inherit; text-indent: inherit; font-kerning: inherit;
+    transition: border-color 0.2s;
+  }
+  .search-input-wrap:focus-within { border-color: var(--accent); }
+  .search-input-wrap .search-box {
+    grid-area: 1 / 1;
+    position: relative; z-index: 1;
+    background: transparent; border-color: transparent;
+    padding-right: 2.75rem;
+    margin: 0; appearance: none; -webkit-appearance: none;
+    font: inherit; line-height: inherit;
+    font-family: inherit; font-size: inherit; font-weight: inherit; letter-spacing: inherit;
+    text-transform: inherit; text-indent: inherit; font-kerning: inherit;
+    width: 100%;
+  }
+  .search-input-wrap .search-box:focus { border-color: transparent; }
+  .search-input-wrap .search-box::-webkit-search-decoration,
+  .search-input-wrap .search-box::-webkit-search-cancel-button,
+  .search-input-wrap .search-box::-webkit-search-results-button,
+  .search-input-wrap .search-box::-webkit-search-results-decoration { display: none; }
+  .search-clear {
+    position: absolute; right: 0.55rem; top: 50%; transform: translateY(-50%);
+    z-index: 2; width: 1.5rem; height: 1.5rem; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid transparent; border-radius: 999px;
+    background: transparent; color: var(--accent); cursor: pointer;
+    opacity: 0.85; font: inherit; font-size: 0; line-height: 1;
+    transition: background 0.15s, opacity 0.15s;
+  }
+  .search-clear::before,
+  .search-clear::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: 0.7rem; height: 2px; border-radius: 999px;
+    background: currentColor; transform-origin: center;
+  }
+  .search-clear::before { transform: translate(-50%, -50%) rotate(45deg); }
+  .search-clear::after { transform: translate(-50%, -50%) rotate(-45deg); }
+  .search-clear:hover,
+  .search-clear:focus-visible {
+    background: var(--accent-dim); opacity: 1;
+  }
+  .search-clear[hidden] { display: none; }
+  .search-status {
+    color: var(--fg-muted); font-size: 0.875rem;
+    min-height: 1.25rem; overflow-wrap: anywhere;
+  }
+  .search-status.has-results { color: var(--accent); }
+  .no-results {
+    text-align: center; color: var(--fg-muted); padding: 3rem 1rem;
+    font-size: 0.95rem; display: none;
+  }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
   .nav-row {
     display: flex; align-items: center; justify-content: space-between;
     margin-bottom: 1.5rem;
   }
-  .back-link { font-size: 0.85rem; display: flex; align-items: center; gap: 0.4rem; }
+  .schema-title {
+    font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em;
+    margin-bottom: 0.25rem;
+  }
+  .schema-title-group {
+    color: var(--fg-muted); font-size: 0.95rem; margin-bottom: 1.25rem;
+    font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
+  }
+  .back-link { font-size: 0.875rem; display: flex; align-items: center; gap: 0.4rem; }
   .back-link kbd {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 0.6rem; color: var(--fg-muted); background: var(--bg-surface);
+    font-size: 0.75rem; color: var(--fg-muted); background: var(--bg-surface);
     border: 1px solid var(--border); border-radius: 4px;
     padding: 0.1rem 0.35rem; line-height: 1;
   }
-  .meta-cards {
-    display: flex; gap: 0.75rem; margin-bottom: 1.25rem; flex-wrap: wrap;
-  }
-  .meta-card {
-    background: var(--bg-surface); border: 1px solid var(--border);
-    border-radius: 6px; padding: 0.5rem 1rem;
-  }
-  .meta-card .label { font-size: 0.7rem; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.05em; }
-  .meta-card .value { font-size: 1rem; font-weight: 600; }
   .yaml-block {
-    background: var(--bg-surface); border: 1px solid var(--border);
+    background: var(--surface-background); border: 1px solid var(--border);
     border-radius: 6px; padding: 0.75rem 1rem; margin-bottom: 1.5rem;
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
-    font-size: 0.8rem; white-space: pre; overflow-x: auto; color: var(--fg);
+    font-size: 0.875rem; white-space: pre; overflow-x: auto; color: var(--fg);
   }
   .toolbar {
     display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;
     align-items: center; justify-content: space-between;
   }
-  .toolbar-left { display: flex; gap: 0.75rem; }
+  .search-row {
+    width: 100%;
+    display: flex; flex-direction: column; gap: 0.35rem;
+    margin-bottom: 1rem;
+  }
+  .search-ghost {
+    grid-area: 1 / 1;
+    position: absolute; inset: 0;
+    padding: 0 2.75rem 0 1rem; line-height: inherit;
+    display: flex; align-items: center;
+    pointer-events: none; white-space: pre; overflow: hidden;
+    font: inherit; letter-spacing: inherit;
+    font-family: inherit; font-size: inherit; font-weight: inherit;
+    text-transform: inherit; text-indent: inherit; font-kerning: inherit;
+  }
+  .search-ghost-prefix,
+  .search-ghost-suffix {
+    font: inherit; line-height: inherit; letter-spacing: inherit;
+    font-family: inherit; font-size: inherit; font-weight: inherit;
+    text-transform: inherit; text-indent: inherit; font-kerning: inherit;
+  }
+  .search-ghost-prefix { visibility: hidden; }
+  .search-ghost-suffix { color: var(--fg-muted); opacity: 0.75; }
+  .toolbar-groups {
+    display: contents;
+  }
+  .toolbar-left { display: flex; gap: 0.75rem; flex-wrap: wrap; }
   .toolbar button, .toolbar a {
     background: none; border: none; color: var(--fg-muted); cursor: pointer;
-    font-size: 0.8rem; padding: 0.2rem 0; transition: color 0.15s;
+    font-size: 0.875rem; padding: 0.2rem 0; transition: color 0.15s;
   }
   .toolbar button:hover, .toolbar a:hover { color: var(--accent); text-decoration: underline; }
   .prop {
@@ -157,67 +262,111 @@
     margin-bottom: 0.35rem; transition: border-color 0.2s;
   }
   .prop[open] { border-color: var(--border-active); border-left-width: 2px; }
+  .prop.search-match,
+  .prop-leaf.search-match {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent-dim);
+  }
+  .prop.search-ancestor,
+  .prop-leaf.search-ancestor {
+    border-color: var(--border-active);
+  }
   .prop > summary {
     padding: 0.5rem 0.75rem; cursor: pointer;
-    font-size: 0.85rem; background: var(--bg-surface); border-radius: 6px;
-    list-style: none; display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.85rem; background: var(--surface-background); border-radius: 6px;
+    list-style: none; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
     transition: background 0.15s;
   }
+  .prop.search-match > summary,
+  .prop-leaf.search-match { background: var(--surface-accent-background); }
   .prop > summary::-webkit-details-marker { display: none; }
-  .prop > summary::before { content: "\25B8"; color: var(--fg-muted); font-size: 0.7rem; }
+  .prop > summary::before { content: "\25B8"; color: var(--fg); font-size: 0.8rem; }
   .prop[open] > summary::before { content: "\25BE"; color: var(--accent); }
-  .prop > summary:hover { background: var(--bg-hover); }
-  .prop-content { padding: 0.5rem 0.75rem 0.75rem; padding-left: 1.5rem; }
+  .prop > summary:hover { background: var(--surface-hover-background); }
+  .prop-content { padding: 0.5rem 0.75rem 0.75rem; padding-left: 1.5rem; min-width: 0; }
   .prop-leaf {
     padding: 0.5rem 0.75rem;
-    font-size: 0.85rem; display: flex; align-items: flex-start; gap: 0.5rem;
+    font-size: 0.85rem; display: flex; align-items: flex-start; gap: 0.5rem; flex-wrap: wrap;
     border: 1px solid var(--border); border-radius: 6px;
-    margin-bottom: 0.35rem; background: var(--bg-surface);
+    margin-bottom: 0.35rem; background: var(--surface-background);
   }
   .prop-leaf .prop-name { min-width: 0; }
   .prop-name {
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
-    color: var(--accent); font-weight: 600; white-space: nowrap;
+    color: var(--accent); font-weight: 600; min-width: 0;
+    overflow-wrap: anywhere; white-space: normal;
   }
   .type-badge {
     background: var(--accent-dim); color: var(--accent);
-    font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.4rem;
+    font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem;
     border-radius: 8px; white-space: nowrap;
   }
   .required-badge {
     background: var(--required-bg); color: var(--required-fg);
-    font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.4rem;
+    font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem;
     border-radius: 8px; white-space: nowrap;
   }
-  .prop-desc { color: var(--fg-muted); font-size: 0.82rem; margin-top: 0.25rem; }
+  .prop-desc { color: var(--fg-muted); font-size: 0.9rem; margin-top: 0.25rem; overflow-wrap: anywhere; }
   .prop-constraints {
-    color: var(--fg-muted); font-size: 0.75rem; margin-top: 0.2rem;
+    color: var(--fg-muted); font-size: 0.875rem; margin-top: 0.2rem;
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
   }
   .prop-children { margin-top: 0.5rem; }
-  .leaf-desc { color: var(--fg-muted); font-size: 0.82rem; flex: 1; min-width: 0; }
+  .leaf-desc { color: var(--fg-muted); font-size: 0.9rem; flex: 1 1 12rem; min-width: min(100%, 12rem); overflow-wrap: anywhere; }
   .leaf-constraints {
-    color: var(--fg-muted); font-size: 0.75rem; margin-top: 0.15rem;
+    color: var(--fg-muted); font-size: 0.875rem; margin-top: 0.15rem;
     font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
+  }
+  .schema-constraint { max-width: 100%; min-width: 0; }
+  .schema-constraint code {
+    white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+  }
+  .schema-constraint-label { font-weight: 700; color: var(--fg-muted); }
+  .schema-constraint-value { color: var(--fg-muted); }
+  .schema-constraint-long > summary {
+    cursor: pointer; display: flex; align-items: baseline; gap: 0.35rem;
+    min-width: 0;
+  }
+  .schema-constraint-long > summary code { min-width: 0; }
+  .schema-constraint-long[open] .schema-constraint-preview { display: none; }
+  .schema-constraint-full {
+    display: block; margin-top: 0.25rem; padding-left: 0.75rem;
+  }
+  @media (max-width: 640px) {
+    .leaf-desc,
+    .leaf-constraints {
+      flex: 0 0 100%;
+    }
+    .prop-content {
+      padding-left: 0.75rem;
+    }
   }
 </style>
 <script>if(localStorage.getItem('theme')==='light')document.documentElement.className='light';</script>
 </head>
 <body data-base-path="/iac">
-<div class="flare"></div>
-<div class="nav-row">
+<a class="skip-nav" href="#search">Skip to search</a>
+<main id="main">
+<nav class="nav-row" aria-label="Page navigation">
   <a href="/iac/" class="back-link">← Back to index <kbd>Esc</kbd></a>
-  <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode">☀/☾</button>
-</div>
-<div class="meta-cards">
-  <div class="meta-card"><div class="label">Kind</div><div class="value">Scaledobject</div></div>
-  <div class="meta-card"><div class="label">Group</div><div class="value">keda.sh</div></div>
-  <div class="meta-card"><div class="label">Version</div><div class="value">v1alpha1</div></div>
-</div>
+  <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode" aria-label="Light mode" aria-pressed="false">☀/☾</button>
+</nav>
+<header>
+  <h1 class="schema-title">ScaledObject</h1>
+  <p class="schema-title-group">keda.sh / v1alpha1</p>
+</header>
 <div class="yaml-block">apiVersion: keda.sh/v1alpha1
-kind: Scaledobject
+kind: ScaledObject
 metadata:
   name: example</div>
+<div class="search-row">
+  <div class="search-input-wrap">
+    <input type="search" class="search-box" placeholder="Search schema fields...  ( / to focus, Esc to clear )" id="search" autocomplete="off" spellcheck="false" aria-label="Search schema fields" aria-controls="properties" aria-describedby="search-status">
+    <div class="search-ghost" id="search-ghost" aria-hidden="true"><span class="search-ghost-prefix" id="search-ghost-prefix"></span><span class="search-ghost-suffix" id="search-ghost-suffix"></span></div>
+    <button type="button" class="search-clear" id="search-clear" aria-label="Clear search" title="Clear search" hidden></button>
+  </div>
+  <div class="search-status" id="search-status" data-empty-message="Tip: use .spec.advanced for path-only search" role="status" aria-live="polite" aria-atomic="true"></div>
+</div>
 <div class="toolbar">
   <div class="toolbar-left">
     <button id="expand-all">Expand all</button>
@@ -229,7 +378,10 @@ metadata:
   </div>
 </div>
 <div id="properties">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="apiVersion" data-path-key="|apiVersion|" data-parent-path="" data-name="apiVersion" data-text="APIVersion defines the versioned schema of this representation of an object.
+Servers should convert recognized schemas to the latest internal value, and
+may reject unrecognized values.
+More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources">
   <span class="prop-name">apiVersion</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">APIVersion defines the versioned schema of this representation of an object.
@@ -238,7 +390,11 @@ may reject unrecognized values.
 More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="kind" data-path-key="|kind|" data-parent-path="" data-name="kind" data-text="Kind is a string value representing the REST resource this object represents.
+Servers may infer this from the endpoint the client submits requests to.
+Cannot be updated.
+In CamelCase.
+More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds">
   <span class="prop-name">kind</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Kind is a string value representing the REST resource this object represents.
@@ -248,34 +404,35 @@ In CamelCase.
 More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="metadata" data-path-key="|metadata|" data-parent-path="" data-name="metadata" data-text="">
   <span class="prop-name">metadata</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec" data-path-key="|spec|" data-parent-path="" data-name="spec" data-text="ScaledObjectSpec is the spec for a ScaledObject resource">
 <summary>
   <span class="prop-name">spec</span>
   <span class="type-badge">object</span> <span class="required-badge">required</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">ScaledObjectSpec is the spec for a ScaledObject resource</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.advanced" data-path-key="|spec|advanced|" data-parent-path="spec" data-name="advanced" data-text="AdvancedConfig specifies advance scaling options">
 <summary>
   <span class="prop-name">advanced</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">AdvancedConfig specifies advance scaling options</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.advanced.horizontalPodAutoscalerConfig" data-path-key="|spec|advanced|horizontalPodAutoscalerConfig|" data-parent-path="spec.advanced" data-name="horizontalPodAutoscalerConfig" data-text="HorizontalPodAutoscalerConfig specifies horizontal scale config">
 <summary>
   <span class="prop-name">horizontalPodAutoscalerConfig</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">HorizontalPodAutoscalerConfig specifies horizontal scale config</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.advanced.horizontalPodAutoscalerConfig.behavior" data-path-key="|spec|advanced|horizontalPodAutoscalerConfig|behavior|" data-parent-path="spec.advanced.horizontalPodAutoscalerConfig" data-name="behavior" data-text="HorizontalPodAutoscalerBehavior configures the scaling behavior of the target
+in both Up and Down directions (scaleUp and scaleDown fields respectively).">
 <summary>
   <span class="prop-name">behavior</span>
   <span class="type-badge">object</span>
@@ -283,7 +440,10 @@ More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-
 <div class="prop-content"><div class="prop-desc">HorizontalPodAutoscalerBehavior configures the scaling behavior of the target
 in both Up and Down directions (scaleUp and scaleDown fields respectively).</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown" data-path-key="|spec|advanced|horizontalPodAutoscalerConfig|behavior|scaleDown|" data-parent-path="spec.advanced.horizontalPodAutoscalerConfig.behavior" data-name="scaleDown" data-text="scaleDown is scaling policy for scaling Down.
+If not set, the default value is to allow to scale down to minReplicas pods, with a
+300 second stabilization window (i.e., the highest recommendation for
+the last 300sec is used).">
 <summary>
   <span class="prop-name">scaleDown</span>
   <span class="type-badge">object</span>
@@ -293,7 +453,10 @@ If not set, the default value is to allow to scale down to minReplicas pods, wit
 300 second stabilization window (i.e., the highest recommendation for
 the last 300sec is used).</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.policies" data-path-key="|spec|advanced|horizontalPodAutoscalerConfig|behavior|scaleDown|policies|" data-parent-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown" data-name="policies" data-text="policies is a list of potential scaling polices which can be used during scaling.
+If not set, use the default values:
+- For scale up: allow doubling the number of pods, or an absolute change of 4 pods in a 15s window.
+- For scale down: allow all pods to be removed in a 15s window.">
 <summary>
   <span class="prop-name">policies</span>
   <span class="type-badge">[]object</span>
@@ -303,37 +466,47 @@ If not set, use the default values:
 - For scale up: allow doubling the number of pods, or an absolute change of 4 pods in a 15s window.
 - For scale down: allow all pods to be removed in a 15s window.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.policies[].periodSeconds" data-path-key="|spec|advanced|horizontalPodAutoscalerConfig|behavior|scaleDown|policies[]|periodSeconds|" data-parent-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.policies" data-name="periodSeconds" data-text="periodSeconds specifies the window of time for which the policy should hold true.
+PeriodSeconds must be greater than zero and less than or equal to 1800 (30 min). format: int32">
   <span class="prop-name">periodSeconds</span>
   <span class="type-badge">integer</span> <span class="required-badge">required</span>
   <div class="leaf-desc">periodSeconds specifies the window of time for which the policy should hold true.
-PeriodSeconds must be greater than zero and less than or equal to 1800 (30 min).<div class="leaf-constraints">format: int32</div>
+PeriodSeconds must be greater than zero and less than or equal to 1800 (30 min).<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.policies[].type" data-path-key="|spec|advanced|horizontalPodAutoscalerConfig|behavior|scaleDown|policies[]|type|" data-parent-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.policies" data-name="type" data-text="type is used to specify the scaling policy.">
   <span class="prop-name">type</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">type is used to specify the scaling policy.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.policies[].value" data-path-key="|spec|advanced|horizontalPodAutoscalerConfig|behavior|scaleDown|policies[]|value|" data-parent-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.policies" data-name="value" data-text="value contains the amount of change which is permitted by the policy.
+It must be greater than zero format: int32">
   <span class="prop-name">value</span>
   <span class="type-badge">integer</span> <span class="required-badge">required</span>
   <div class="leaf-desc">value contains the amount of change which is permitted by the policy.
-It must be greater than zero<div class="leaf-constraints">format: int32</div>
+It must be greater than zero<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
   </div>
 </div>
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.selectPolicy" data-path-key="|spec|advanced|horizontalPodAutoscalerConfig|behavior|scaleDown|selectPolicy|" data-parent-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown" data-name="selectPolicy" data-text="selectPolicy is used to specify which policy should be used.
+If not set, the default value Max is used.">
   <span class="prop-name">selectPolicy</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">selectPolicy is used to specify which policy should be used.
 If not set, the default value Max is used.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.stabilizationWindowSeconds" data-path-key="|spec|advanced|horizontalPodAutoscalerConfig|behavior|scaleDown|stabilizationWindowSeconds|" data-parent-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown" data-name="stabilizationWindowSeconds" data-text="stabilizationWindowSeconds is the number of seconds for which past recommendations should be
+considered while scaling up or scaling down.
+StabilizationWindowSeconds must be greater than or equal to zero and less than or equal to 3600 (one hour).
+If not set, use the default values:
+- For scale up: 0 (i.e. no stabilization is done).
+- For scale down: 300 (i.e. the stabilization window is 300 seconds long). format: int32 minimum: 0 maximum: 3600">
   <span class="prop-name">stabilizationWindowSeconds</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">stabilizationWindowSeconds is the number of seconds for which past recommendations should be
@@ -341,12 +514,25 @@ considered while scaling up or scaling down.
 StabilizationWindowSeconds must be greater than or equal to zero and less than or equal to 3600 (one hour).
 If not set, use the default values:
 - For scale up: 0 (i.e. no stabilization is done).
-- For scale down: 300 (i.e. the stabilization window is 300 seconds long).<div class="leaf-constraints">format: int32</div><div class="leaf-constraints">minimum: 0</div><div class="leaf-constraints">maximum: 3600</div>
+- For scale down: 300 (i.e. the stabilization window is 300 seconds long).<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minimum: 0"><span class="schema-constraint-label">minimum:</span> <code class="schema-constraint-value">0</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maximum: 3600"><span class="schema-constraint-label">maximum:</span> <code class="schema-constraint-value">3600</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.tolerance" data-path-key="|spec|advanced|horizontalPodAutoscalerConfig|behavior|scaleDown|tolerance|" data-parent-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown" data-name="tolerance" data-text="tolerance is the tolerance on the ratio between the current and desired
+metric value under which no updates are made to the desired number of
+replicas (e.g. 0.01 for 1%). Must be greater than or equal to zero. If not
+set, the default cluster-wide tolerance is applied (by default 10%).
+
+For example, if autoscaling is configured with a memory consumption target of 100Mi,
+and scale-down and scale-up tolerances of 5% and 1% respectively, scaling will be
+triggered when the actual consumption falls below 95Mi or exceeds 101Mi.
+
+This is an alpha field and requires enabling the HPAConfigurableTolerance
+feature gate. string pattern: ^(\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))(([KMGTPE]i)|[numkMGTPE]|([eE](\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))))?$">
   <span class="prop-name">tolerance</span>
-  <span class="type-badge">object</span>
+  <span class="type-badge">string | integer</span>
   <div class="leaf-desc">tolerance is the tolerance on the ratio between the current and desired
 metric value under which no updates are made to the desired number of
 replicas (e.g. 0.01 for 1%). Must be greater than or equal to zero. If not
@@ -357,13 +543,18 @@ and scale-down and scale-up tolerances of 5% and 1% respectively, scaling will b
 triggered when the actual consumption falls below 95Mi or exceeds 101Mi.
 
 This is an alpha field and requires enabling the HPAConfigurableTolerance
-feature gate.<div class="leaf-constraints">pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$</div>
+feature gate.<div class="leaf-constraints">
+<div class="schema-constraint" title="string pattern: ^(\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))(([KMGTPE]i)|[numkMGTPE]|([eE](\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))))?$"><span class="schema-constraint-label">string pattern:</span> <code class="schema-constraint-value">^(\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))(([KMGTPE]i)|[numkMGTPE]|([eE](\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))))?$</code></div></div>
   </div>
 </div>
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp" data-path-key="|spec|advanced|horizontalPodAutoscalerConfig|behavior|scaleUp|" data-parent-path="spec.advanced.horizontalPodAutoscalerConfig.behavior" data-name="scaleUp" data-text="scaleUp is scaling policy for scaling Up.
+If not set, the default value is the higher of:
+  * increase no more than 4 pods per 60 seconds
+  * double the number of pods per 60 seconds
+No stabilization is used.">
 <summary>
   <span class="prop-name">scaleUp</span>
   <span class="type-badge">object</span>
@@ -374,7 +565,10 @@ If not set, the default value is the higher of:
   * double the number of pods per 60 seconds
 No stabilization is used.</div>
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.policies" data-path-key="|spec|advanced|horizontalPodAutoscalerConfig|behavior|scaleUp|policies|" data-parent-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp" data-name="policies" data-text="policies is a list of potential scaling polices which can be used during scaling.
+If not set, use the default values:
+- For scale up: allow doubling the number of pods, or an absolute change of 4 pods in a 15s window.
+- For scale down: allow all pods to be removed in a 15s window.">
 <summary>
   <span class="prop-name">policies</span>
   <span class="type-badge">[]object</span>
@@ -384,37 +578,47 @@ If not set, use the default values:
 - For scale up: allow doubling the number of pods, or an absolute change of 4 pods in a 15s window.
 - For scale down: allow all pods to be removed in a 15s window.</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.policies[].periodSeconds" data-path-key="|spec|advanced|horizontalPodAutoscalerConfig|behavior|scaleUp|policies[]|periodSeconds|" data-parent-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.policies" data-name="periodSeconds" data-text="periodSeconds specifies the window of time for which the policy should hold true.
+PeriodSeconds must be greater than zero and less than or equal to 1800 (30 min). format: int32">
   <span class="prop-name">periodSeconds</span>
   <span class="type-badge">integer</span> <span class="required-badge">required</span>
   <div class="leaf-desc">periodSeconds specifies the window of time for which the policy should hold true.
-PeriodSeconds must be greater than zero and less than or equal to 1800 (30 min).<div class="leaf-constraints">format: int32</div>
+PeriodSeconds must be greater than zero and less than or equal to 1800 (30 min).<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.policies[].type" data-path-key="|spec|advanced|horizontalPodAutoscalerConfig|behavior|scaleUp|policies[]|type|" data-parent-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.policies" data-name="type" data-text="type is used to specify the scaling policy.">
   <span class="prop-name">type</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">type is used to specify the scaling policy.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.policies[].value" data-path-key="|spec|advanced|horizontalPodAutoscalerConfig|behavior|scaleUp|policies[]|value|" data-parent-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.policies" data-name="value" data-text="value contains the amount of change which is permitted by the policy.
+It must be greater than zero format: int32">
   <span class="prop-name">value</span>
   <span class="type-badge">integer</span> <span class="required-badge">required</span>
   <div class="leaf-desc">value contains the amount of change which is permitted by the policy.
-It must be greater than zero<div class="leaf-constraints">format: int32</div>
+It must be greater than zero<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
   </div>
 </div>
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.selectPolicy" data-path-key="|spec|advanced|horizontalPodAutoscalerConfig|behavior|scaleUp|selectPolicy|" data-parent-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp" data-name="selectPolicy" data-text="selectPolicy is used to specify which policy should be used.
+If not set, the default value Max is used.">
   <span class="prop-name">selectPolicy</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">selectPolicy is used to specify which policy should be used.
 If not set, the default value Max is used.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.stabilizationWindowSeconds" data-path-key="|spec|advanced|horizontalPodAutoscalerConfig|behavior|scaleUp|stabilizationWindowSeconds|" data-parent-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp" data-name="stabilizationWindowSeconds" data-text="stabilizationWindowSeconds is the number of seconds for which past recommendations should be
+considered while scaling up or scaling down.
+StabilizationWindowSeconds must be greater than or equal to zero and less than or equal to 3600 (one hour).
+If not set, use the default values:
+- For scale up: 0 (i.e. no stabilization is done).
+- For scale down: 300 (i.e. the stabilization window is 300 seconds long). format: int32 minimum: 0 maximum: 3600">
   <span class="prop-name">stabilizationWindowSeconds</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">stabilizationWindowSeconds is the number of seconds for which past recommendations should be
@@ -422,12 +626,25 @@ considered while scaling up or scaling down.
 StabilizationWindowSeconds must be greater than or equal to zero and less than or equal to 3600 (one hour).
 If not set, use the default values:
 - For scale up: 0 (i.e. no stabilization is done).
-- For scale down: 300 (i.e. the stabilization window is 300 seconds long).<div class="leaf-constraints">format: int32</div><div class="leaf-constraints">minimum: 0</div><div class="leaf-constraints">maximum: 3600</div>
+- For scale down: 300 (i.e. the stabilization window is 300 seconds long).<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minimum: 0"><span class="schema-constraint-label">minimum:</span> <code class="schema-constraint-value">0</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maximum: 3600"><span class="schema-constraint-label">maximum:</span> <code class="schema-constraint-value">3600</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.tolerance" data-path-key="|spec|advanced|horizontalPodAutoscalerConfig|behavior|scaleUp|tolerance|" data-parent-path="spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp" data-name="tolerance" data-text="tolerance is the tolerance on the ratio between the current and desired
+metric value under which no updates are made to the desired number of
+replicas (e.g. 0.01 for 1%). Must be greater than or equal to zero. If not
+set, the default cluster-wide tolerance is applied (by default 10%).
+
+For example, if autoscaling is configured with a memory consumption target of 100Mi,
+and scale-down and scale-up tolerances of 5% and 1% respectively, scaling will be
+triggered when the actual consumption falls below 95Mi or exceeds 101Mi.
+
+This is an alpha field and requires enabling the HPAConfigurableTolerance
+feature gate. string pattern: ^(\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))(([KMGTPE]i)|[numkMGTPE]|([eE](\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))))?$">
   <span class="prop-name">tolerance</span>
-  <span class="type-badge">object</span>
+  <span class="type-badge">string | integer</span>
   <div class="leaf-desc">tolerance is the tolerance on the ratio between the current and desired
 metric value under which no updates are made to the desired number of
 replicas (e.g. 0.01 for 1%). Must be greater than or equal to zero. If not
@@ -438,7 +655,8 @@ and scale-down and scale-up tolerances of 5% and 1% respectively, scaling will b
 triggered when the actual consumption falls below 95Mi or exceeds 101Mi.
 
 This is an alpha field and requires enabling the HPAConfigurableTolerance
-feature gate.<div class="leaf-constraints">pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$</div>
+feature gate.<div class="leaf-constraints">
+<div class="schema-constraint" title="string pattern: ^(\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))(([KMGTPE]i)|[numkMGTPE]|([eE](\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))))?$"><span class="schema-constraint-label">string pattern:</span> <code class="schema-constraint-value">^(\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))(([KMGTPE]i)|[numkMGTPE]|([eE](\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))))?$</code></div></div>
   </div>
 </div>
   </div>
@@ -447,7 +665,7 @@ feature gate.<div class="leaf-constraints">pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.advanced.horizontalPodAutoscalerConfig.name" data-path-key="|spec|advanced|horizontalPodAutoscalerConfig|name|" data-parent-path="spec.advanced.horizontalPodAutoscalerConfig" data-name="name" data-text="">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">
@@ -456,39 +674,41 @@ feature gate.<div class="leaf-constraints">pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.advanced.restoreToOriginalReplicaCount" data-path-key="|spec|advanced|restoreToOriginalReplicaCount|" data-parent-path="spec.advanced" data-name="restoreToOriginalReplicaCount" data-text="">
   <span class="prop-name">restoreToOriginalReplicaCount</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.advanced.scalingModifiers" data-path-key="|spec|advanced|scalingModifiers|" data-parent-path="spec.advanced" data-name="scalingModifiers" data-text="ScalingModifiers describes advanced scaling logic options like formula">
 <summary>
   <span class="prop-name">scalingModifiers</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">ScalingModifiers describes advanced scaling logic options like formula</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.advanced.scalingModifiers.activationTarget" data-path-key="|spec|advanced|scalingModifiers|activationTarget|" data-parent-path="spec.advanced.scalingModifiers" data-name="activationTarget" data-text="">
   <span class="prop-name">activationTarget</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.advanced.scalingModifiers.formula" data-path-key="|spec|advanced|scalingModifiers|formula|" data-parent-path="spec.advanced.scalingModifiers" data-name="formula" data-text="">
   <span class="prop-name">formula</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.advanced.scalingModifiers.metricType" data-path-key="|spec|advanced|scalingModifiers|metricType|" data-parent-path="spec.advanced.scalingModifiers" data-name="metricType" data-text="MetricTargetType specifies the type of metric being targeted, and should be either
+&#34;Value&#34;, &#34;AverageValue&#34;, or &#34;Utilization&#34; enum: AverageValue, Value">
   <span class="prop-name">metricType</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">MetricTargetType specifies the type of metric being targeted, and should be either
-&#34;Value&#34;, &#34;AverageValue&#34;, or &#34;Utilization&#34;<div class="leaf-constraints">enum: AverageValue, Value</div>
+&#34;Value&#34;, &#34;AverageValue&#34;, or &#34;Utilization&#34;<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: AverageValue, Value"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">AverageValue, Value</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.advanced.scalingModifiers.target" data-path-key="|spec|advanced|scalingModifiers|target|" data-parent-path="spec.advanced.scalingModifiers" data-name="target" data-text="">
   <span class="prop-name">target</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">
@@ -500,96 +720,105 @@ feature gate.<div class="leaf-constraints">pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.cooldownPeriod" data-path-key="|spec|cooldownPeriod|" data-parent-path="spec" data-name="cooldownPeriod" data-text="format: int32">
   <span class="prop-name">cooldownPeriod</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int32</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.fallback" data-path-key="|spec|fallback|" data-parent-path="spec" data-name="fallback" data-text="Fallback is the spec for fallback options">
 <summary>
   <span class="prop-name">fallback</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Fallback is the spec for fallback options</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.fallback.behavior" data-path-key="|spec|fallback|behavior|" data-parent-path="spec.fallback" data-name="behavior" data-text="enum: static, currentReplicas, currentReplicasIfHigher, currentReplicasIfLower">
   <span class="prop-name">behavior</span>
   <span class="type-badge">string</span>
-  <div class="leaf-desc"><div class="leaf-constraints">enum: static, currentReplicas, currentReplicasIfHigher, currentReplicasIfLower</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="enum: static, currentReplicas, currentReplicasIfHigher, currentReplicasIfLower"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">static, currentReplicas, currentReplicasIfHigher, currentReplicasIfLower</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.fallback.failureThreshold" data-path-key="|spec|fallback|failureThreshold|" data-parent-path="spec.fallback" data-name="failureThreshold" data-text="format: int32">
   <span class="prop-name">failureThreshold</span>
   <span class="type-badge">integer</span> <span class="required-badge">required</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int32</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.fallback.replicas" data-path-key="|spec|fallback|replicas|" data-parent-path="spec.fallback" data-name="replicas" data-text="format: int32">
   <span class="prop-name">replicas</span>
   <span class="type-badge">integer</span> <span class="required-badge">required</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int32</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
   </div>
 </div>
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.idleReplicaCount" data-path-key="|spec|idleReplicaCount|" data-parent-path="spec" data-name="idleReplicaCount" data-text="format: int32">
   <span class="prop-name">idleReplicaCount</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int32</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.initialCooldownPeriod" data-path-key="|spec|initialCooldownPeriod|" data-parent-path="spec" data-name="initialCooldownPeriod" data-text="format: int32">
   <span class="prop-name">initialCooldownPeriod</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int32</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.maxReplicaCount" data-path-key="|spec|maxReplicaCount|" data-parent-path="spec" data-name="maxReplicaCount" data-text="format: int32">
   <span class="prop-name">maxReplicaCount</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int32</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.minReplicaCount" data-path-key="|spec|minReplicaCount|" data-parent-path="spec" data-name="minReplicaCount" data-text="format: int32">
   <span class="prop-name">minReplicaCount</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int32</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.pollingInterval" data-path-key="|spec|pollingInterval|" data-parent-path="spec" data-name="pollingInterval" data-text="format: int32">
   <span class="prop-name">pollingInterval</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int32</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.scaleTargetRef" data-path-key="|spec|scaleTargetRef|" data-parent-path="spec" data-name="scaleTargetRef" data-text="ScaleTarget holds the reference to the scale target Object">
 <summary>
   <span class="prop-name">scaleTargetRef</span>
   <span class="type-badge">object</span> <span class="required-badge">required</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">ScaleTarget holds the reference to the scale target Object</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.scaleTargetRef.apiVersion" data-path-key="|spec|scaleTargetRef|apiVersion|" data-parent-path="spec.scaleTargetRef" data-name="apiVersion" data-text="">
   <span class="prop-name">apiVersion</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.scaleTargetRef.envSourceContainerName" data-path-key="|spec|scaleTargetRef|envSourceContainerName|" data-parent-path="spec.scaleTargetRef" data-name="envSourceContainerName" data-text="">
   <span class="prop-name">envSourceContainerName</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.scaleTargetRef.kind" data-path-key="|spec|scaleTargetRef|kind|" data-parent-path="spec.scaleTargetRef" data-name="kind" data-text="">
   <span class="prop-name">kind</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.scaleTargetRef.name" data-path-key="|spec|scaleTargetRef|name|" data-parent-path="spec.scaleTargetRef" data-name="name" data-text="">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">
@@ -598,14 +827,15 @@ feature gate.<div class="leaf-constraints">pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.triggers" data-path-key="|spec|triggers|" data-parent-path="spec" data-name="triggers" data-text="">
 <summary>
   <span class="prop-name">triggers</span>
   <span class="type-badge">[]object</span> <span class="required-badge">required</span>
 </summary>
 <div class="prop-content">
   <div class="prop-children">
-<details class="prop">
+<details class="prop" data-prop-row data-path="spec.triggers[].authenticationRef" data-path-key="|spec|triggers[]|authenticationRef|" data-parent-path="spec.triggers" data-name="authenticationRef" data-text="AuthenticationRef points to the TriggerAuthentication or ClusterTriggerAuthentication object that
+is used to authenticate the scaler with the environment">
 <summary>
   <span class="prop-name">authenticationRef</span>
   <span class="type-badge">object</span>
@@ -613,13 +843,13 @@ feature gate.<div class="leaf-constraints">pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)
 <div class="prop-content"><div class="prop-desc">AuthenticationRef points to the TriggerAuthentication or ClusterTriggerAuthentication object that
 is used to authenticate the scaler with the environment</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.triggers[].authenticationRef.kind" data-path-key="|spec|triggers[]|authenticationRef|kind|" data-parent-path="spec.triggers[].authenticationRef" data-name="kind" data-text="Kind of the resource being referred to. Defaults to TriggerAuthentication.">
   <span class="prop-name">kind</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Kind of the resource being referred to. Defaults to TriggerAuthentication.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.triggers[].authenticationRef.name" data-path-key="|spec|triggers[]|authenticationRef|name|" data-parent-path="spec.triggers[].authenticationRef" data-name="name" data-text="">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">
@@ -628,32 +858,33 @@ is used to authenticate the scaler with the environment</div>
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.triggers[].metadata" data-path-key="|spec|triggers[]|metadata|" data-parent-path="spec.triggers" data-name="metadata" data-text="">
   <span class="prop-name">metadata</span>
   <span class="type-badge">object</span> <span class="required-badge">required</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.triggers[].metricType" data-path-key="|spec|triggers[]|metricType|" data-parent-path="spec.triggers" data-name="metricType" data-text="MetricTargetType specifies the type of metric being targeted, and should be either
+&#34;Value&#34;, &#34;AverageValue&#34;, or &#34;Utilization&#34;">
   <span class="prop-name">metricType</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">MetricTargetType specifies the type of metric being targeted, and should be either
 &#34;Value&#34;, &#34;AverageValue&#34;, or &#34;Utilization&#34;
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.triggers[].name" data-path-key="|spec|triggers[]|name|" data-parent-path="spec.triggers" data-name="name" data-text="">
   <span class="prop-name">name</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.triggers[].type" data-path-key="|spec|triggers[]|type|" data-parent-path="spec.triggers" data-name="type" data-text="">
   <span class="prop-name">type</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="spec.triggers[].useCachedMetrics" data-path-key="|spec|triggers[]|useCachedMetrics|" data-parent-path="spec.triggers" data-name="useCachedMetrics" data-text="">
   <span class="prop-name">useCachedMetrics</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">
@@ -665,51 +896,51 @@ is used to authenticate the scaler with the environment</div>
   </div>
 </div>
 </details>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status" data-path-key="|status|" data-parent-path="" data-name="status" data-text="ScaledObjectStatus is the status for a ScaledObject resource">
 <summary>
   <span class="prop-name">status</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">ScaledObjectStatus is the status for a ScaledObject resource</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.authenticationsTypes" data-path-key="|status|authenticationsTypes|" data-parent-path="status" data-name="authenticationsTypes" data-text="">
   <span class="prop-name">authenticationsTypes</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.compositeScalerName" data-path-key="|status|compositeScalerName|" data-parent-path="status" data-name="compositeScalerName" data-text="">
   <span class="prop-name">compositeScalerName</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.conditions" data-path-key="|status|conditions|" data-parent-path="status" data-name="conditions" data-text="Conditions an array representation to store multiple Conditions">
 <summary>
   <span class="prop-name">conditions</span>
   <span class="type-badge">[]object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">Conditions an array representation to store multiple Conditions</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.conditions[].message" data-path-key="|status|conditions[]|message|" data-parent-path="status.conditions" data-name="message" data-text="A human readable message indicating details about the transition.">
   <span class="prop-name">message</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">A human readable message indicating details about the transition.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.conditions[].reason" data-path-key="|status|conditions[]|reason|" data-parent-path="status.conditions" data-name="reason" data-text="The reason for the condition&#39;s last transition.">
   <span class="prop-name">reason</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">The reason for the condition&#39;s last transition.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.conditions[].status" data-path-key="|status|conditions[]|status|" data-parent-path="status.conditions" data-name="status" data-text="Status of the condition, one of True, False, Unknown.">
   <span class="prop-name">status</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">Status of the condition, one of True, False, Unknown.
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.conditions[].type" data-path-key="|status|conditions[]|type|" data-parent-path="status.conditions" data-name="type" data-text="Type of condition">
   <span class="prop-name">type</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">Type of condition
@@ -718,74 +949,77 @@ is used to authenticate the scaler with the environment</div>
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.externalMetricNames" data-path-key="|status|externalMetricNames|" data-parent-path="status" data-name="externalMetricNames" data-text="">
   <span class="prop-name">externalMetricNames</span>
   <span class="type-badge">[]string</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.health" data-path-key="|status|health|" data-parent-path="status" data-name="health" data-text="">
   <span class="prop-name">health</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.hpaName" data-path-key="|status|hpaName|" data-parent-path="status" data-name="hpaName" data-text="">
   <span class="prop-name">hpaName</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.lastActiveTime" data-path-key="|status|lastActiveTime|" data-parent-path="status" data-name="lastActiveTime" data-text="format: date-time">
   <span class="prop-name">lastActiveTime</span>
   <span class="type-badge">string</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: date-time</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: date-time"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">date-time</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.originalReplicaCount" data-path-key="|status|originalReplicaCount|" data-parent-path="status" data-name="originalReplicaCount" data-text="format: int32">
   <span class="prop-name">originalReplicaCount</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int32</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.pausedReplicaCount" data-path-key="|status|pausedReplicaCount|" data-parent-path="status" data-name="pausedReplicaCount" data-text="format: int32">
   <span class="prop-name">pausedReplicaCount</span>
   <span class="type-badge">integer</span>
-  <div class="leaf-desc"><div class="leaf-constraints">format: int32</div>
+  <div class="leaf-desc"><div class="leaf-constraints">
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.resourceMetricNames" data-path-key="|status|resourceMetricNames|" data-parent-path="status" data-name="resourceMetricNames" data-text="">
   <span class="prop-name">resourceMetricNames</span>
   <span class="type-badge">[]string</span>
   <div class="leaf-desc">
   </div>
 </div>
-<details class="prop">
+<details class="prop" data-prop-row data-path="status.scaleTargetGVKR" data-path-key="|status|scaleTargetGVKR|" data-parent-path="status" data-name="scaleTargetGVKR" data-text="GroupVersionKindResource provides unified structure for schema.GroupVersionKind and Resource">
 <summary>
   <span class="prop-name">scaleTargetGVKR</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">GroupVersionKindResource provides unified structure for schema.GroupVersionKind and Resource</div>
   <div class="prop-children">
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.scaleTargetGVKR.group" data-path-key="|status|scaleTargetGVKR|group|" data-parent-path="status.scaleTargetGVKR" data-name="group" data-text="">
   <span class="prop-name">group</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.scaleTargetGVKR.kind" data-path-key="|status|scaleTargetGVKR|kind|" data-parent-path="status.scaleTargetGVKR" data-name="kind" data-text="">
   <span class="prop-name">kind</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.scaleTargetGVKR.resource" data-path-key="|status|scaleTargetGVKR|resource|" data-parent-path="status.scaleTargetGVKR" data-name="resource" data-text="">
   <span class="prop-name">resource</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.scaleTargetGVKR.version" data-path-key="|status|scaleTargetGVKR|version|" data-parent-path="status.scaleTargetGVKR" data-name="version" data-text="">
   <span class="prop-name">version</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">
@@ -794,19 +1028,19 @@ is used to authenticate the scaler with the environment</div>
   </div>
 </div>
 </details>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.scaleTargetKind" data-path-key="|status|scaleTargetKind|" data-parent-path="status" data-name="scaleTargetKind" data-text="">
   <span class="prop-name">scaleTargetKind</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.triggersActivity" data-path-key="|status|triggersActivity|" data-parent-path="status" data-name="triggersActivity" data-text="">
   <span class="prop-name">triggersActivity</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">
   </div>
 </div>
-<div class="prop-leaf">
+<div class="prop-leaf" data-prop-row data-path="status.triggersTypes" data-path-key="|status|triggersTypes|" data-parent-path="status" data-name="triggersTypes" data-text="">
   <span class="prop-name">triggersTypes</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">
@@ -816,43 +1050,458 @@ is used to authenticate the scaler with the environment</div>
 </div>
 </details>
 </div>
-<div class="copied-toast" id="toast">Copied!</div>
+<p class="no-results" id="no-results" data-no-results-message="No matches. Try .spec.advanced for an exact path">No matches. Try .spec.advanced for an exact path</p>
+</main>
+<div class="copied-toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <footer>
-  Generated by <a href="https://github.com/sholdee/crd-schema-publisher">crd-schema-publisher</a>
+  Generated by <a href="https://sholdee.github.io/crd-schema-publisher/">crd-schema-publisher</a>
 </footer>
+<button class="back-to-top" id="back-to-top" title="Back to top" aria-label="Back to top">&#8593;</button>
+<script src="/iac/schema-search.js"></script>
 <script>
+function hasHashSearchQuery(){
+  return (location.hash || '').indexOf('#q=') === 0;
+}
+function readHashSearchQuery(){
+  var hash = location.hash || '';
+  if (hasHashSearchQuery()) {
+    try {
+      return decodeURIComponent(hash.slice(3));
+    } catch (err) {
+      return '';
+    }
+  }
+  return '';
+}
+function writeHashSearchQuery(q){
+  history.replaceState(null, '', q ? '#q=' + encodeURIComponent(q) : location.pathname);
+}
+function scrollToTop(){
+  var behavior = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  window.scrollTo({top: 0, behavior: behavior});
+}
 (function(){
+  var btt = document.getElementById('back-to-top');
+  if (!btt) return;
+  window.addEventListener('scroll', function(){
+    btt.classList.toggle('visible', window.scrollY > 300);
+  }, {passive: true});
+  btt.addEventListener('click', function(){
+    scrollToTop();
+  });
+})();
+var copyToastTimer;
+function showCopyToast(message){
+  var toast = document.getElementById('toast');
+  if (!toast) return;
+  clearTimeout(copyToastTimer);
+  toast.textContent = message;
+  toast.classList.add('show');
+  copyToastTimer = setTimeout(function(){
+    toast.classList.remove('show');
+    toast.textContent = '';
+  }, 1500);
+}
+function copyURLWithToast(url){
+  if (typeof navigator === 'undefined' || !navigator.clipboard || !navigator.clipboard.writeText) {
+    showCopyToast('Copy unavailable');
+    return Promise.resolve(false);
+  }
+  return navigator.clipboard.writeText(url).then(function(){
+    showCopyToast('Copied!');
+    return true;
+  }).catch(function(){
+    showCopyToast('Copy failed');
+    return false;
+  });
+}
+(function(){
+  var input = document.getElementById('search');
+  var searchClear = document.getElementById('search-clear');
+  var searchGhost = document.getElementById('search-ghost');
+  var searchGhostPrefix = document.getElementById('search-ghost-prefix');
+  var searchGhostSuffix = document.getElementById('search-ghost-suffix');
+  var searchStatus = document.getElementById('search-status');
+  var noResults = document.getElementById('no-results');
   var props = document.querySelectorAll('.prop');
+  var rows = Array.prototype.slice.call(document.querySelectorAll('[data-prop-row]'));
+  var learnedPathSearchStorageKey = 'crd-schema-publisher:path-search-learned';
+  var completionCandidates = [];
+  var completionIndex = -1;
+  var rowByPath = {};
+  rows.forEach(function(row){
+    rowByPath[row.dataset.path] = row;
+  });
+
+  function visibleRows() {
+    return rows.filter(function(row){ return row.style.display !== 'none'; });
+  }
+
+  function setSearchStatus(message, hasResults) {
+    searchStatus.textContent = message;
+    searchStatus.classList.toggle('has-results', !!hasResults);
+  }
+
+  function updateSearchClear() {
+    searchClear.hidden = !input.value;
+  }
+
+  function hasLearnedPathSearch() {
+    try {
+      return localStorage.getItem(learnedPathSearchStorageKey) === '1';
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function markPathSearchLearned(rawQuery) {
+    var query = (rawQuery || '').trim();
+    if (query.indexOf('.') !== 0) {
+      return;
+    }
+    var queryState = splitPathSegments(query);
+    if (queryState.segments.length < 2) {
+      return;
+    }
+    try {
+      localStorage.setItem(learnedPathSearchStorageKey, '1');
+    } catch (err) {
+      
+    }
+  }
+
+  function currentSuggestions() {
+    return rows.map(function(row){ return row.dataset.path || ''; });
+  }
+
+  function selectedCompletion() {
+    if (completionIndex < 0 || completionIndex >= completionCandidates.length) {
+      return '';
+    }
+    return completionCandidates[completionIndex];
+  }
+
+  function bestCompletionForQuery(query) {
+    return bestCompletionForPaths(query, currentSuggestions());
+  }
+
+  function updateGhostSuggestion(rawQuery) {
+    var completion = selectedCompletion() || bestCompletionForQuery(rawQuery);
+    var suffix = ghostSuffixForCompletion(input.value, completion);
+    var prefix = ghostPrefixForCompletion(input.value, completion);
+    searchGhost.hidden = !suffix;
+    searchGhostPrefix.textContent = suffix ? prefix : '';
+    searchGhostSuffix.textContent = suffix;
+  }
+
+  function clearSearchState() {
+    rows.forEach(function(row){
+      row.style.display = '';
+      row.classList.remove('search-match', 'search-ancestor');
+      if (row.tagName === 'DETAILS') {
+        row.removeAttribute('open');
+      }
+    });
+    noResults.style.display = 'none';
+    setSearchStatus(hasLearnedPathSearch() ? '' : (searchStatus.dataset.emptyMessage || ''), false);
+    searchGhost.hidden = true;
+    searchGhostPrefix.textContent = '';
+    searchGhostSuffix.textContent = '';
+    completionCandidates = [];
+    completionIndex = -1;
+    updateSearchClear();
+  }
+
+  document.getElementById('copy-url').addEventListener('click', function(){
+    copyURLWithToast(location.origin + this.dataset.url);
+  });
+
+  var schemaSearch = window.SchemaSearch;
+  if (!schemaSearch) {
+    clearSearchState();
+    input.value = '';
+    input.disabled = true;
+    input.placeholder = 'Schema search unavailable';
+    setSearchStatus('Search unavailable', false);
+    if (window.console && console.warn) {
+      console.warn('schema-search.js failed to load; schema search disabled');
+    }
+    document.getElementById('expand-all').addEventListener('click', function(){
+      props.forEach(function(p){ p.setAttribute('open',''); });
+    });
+    document.getElementById('collapse-all').addEventListener('click', function(){
+      props.forEach(function(p){ p.removeAttribute('open'); });
+    });
+    document.addEventListener('keydown', function(e){
+      if (e.key !== 'Escape') {
+        return;
+      }
+      e.preventDefault();
+      var hadOpen = false;
+      visibleRows().forEach(function(row){
+        if (row.tagName === 'DETAILS' && row.hasAttribute('open')) {
+          hadOpen = true;
+          row.removeAttribute('open');
+        }
+      });
+      if (hadOpen) {
+        return;
+      }
+      if (document.activeElement && document.activeElement !== document.body) {
+        document.activeElement.blur();
+        return;
+      }
+      location.href = document.body.dataset.basePath + '/';
+    });
+    return;
+  }
+
+  var bestCompletionForPaths = schemaSearch.bestCompletionForPaths;
+  var completionCandidatesForPaths = schemaSearch.completionCandidatesForPaths;
+  var ghostPrefixForCompletion = schemaSearch.ghostPrefixForCompletion;
+  var ghostSuffixForCompletion = schemaSearch.ghostSuffixForCompletion;
+  var dotAdvanceForPathSearch = schemaSearch.dotAdvanceForPathSearch;
+  var isPathLikeQuery = schemaSearch.isPathLikeQuery;
+  var matchesPathQuery = schemaSearch.matchesPathQuery;
+  var splitPathSegments = schemaSearch.splitPathSegments;
+  var trimPathSearch = schemaSearch.trimPathSearch;
+
+  function addAncestorPaths(path, visiblePaths, openPaths) {
+    var current = path;
+    var directMatch = true;
+    while (current) {
+      visiblePaths[current] = true;
+      if (!directMatch) {
+        openPaths[current] = true;
+      }
+      var row = rowByPath[current];
+      if (!row || !row.dataset.parentPath) {
+        break;
+      }
+      current = row.dataset.parentPath;
+      directMatch = false;
+    }
+  }
+
+  function applySearch(rawQuery) {
+    updateSearchClear();
+    var trimmedQuery = rawQuery.trim();
+    var query = trimmedQuery.toLowerCase();
+    if (!query) {
+      clearSearchState();
+      writeHashSearchQuery('');
+      return;
+    }
+
+    var pathOnly = query.indexOf('.') === 0;
+    if (pathOnly) {
+      query = query.slice(1);
+    }
+    if (pathOnly && !query) {
+      clearSearchState();
+      writeHashSearchQuery('');
+      return;
+    }
+
+    markPathSearchLearned(rawQuery);
+
+    completionCandidates = completionCandidatesForPaths(rawQuery.trim(), currentSuggestions());
+    completionIndex = -1;
+
+    var directMatches = {};
+    var visiblePaths = {};
+    var openPaths = {};
+    rows.forEach(function(row){
+      var path = (row.dataset.path || '').toLowerCase();
+      var name = (row.dataset.name || '').toLowerCase();
+      var text = (row.dataset.text || '').toLowerCase();
+      var pathMatch = query.indexOf('.') !== -1
+        ? matchesPathQuery(path, trimmedQuery)
+        : path.indexOf(query) !== -1;
+      var matched = pathOnly
+        ? matchesPathQuery(path, trimmedQuery)
+        : pathMatch || name.indexOf(query) !== -1 || text.indexOf(query) !== -1;
+      if (!matched) {
+        return;
+      }
+      directMatches[row.dataset.path] = true;
+      addAncestorPaths(row.dataset.path, visiblePaths, openPaths);
+    });
+
+    var selectedRow = rows.find(function(row){ return !!directMatches[row.dataset.path]; });
+    if (selectedRow && selectedRow.tagName === 'DETAILS') {
+      openPaths[selectedRow.dataset.path] = true;
+    }
+
+    var matchCount = Object.keys(directMatches).length;
+    rows.forEach(function(row){
+      var path = row.dataset.path;
+      var visible = !!visiblePaths[path];
+      var open = !!openPaths[path];
+      row.style.display = visible ? '' : 'none';
+      row.classList.toggle('search-match', !!directMatches[path]);
+      row.classList.toggle('search-ancestor', visible && !directMatches[path]);
+      if (row.tagName === 'DETAILS') {
+        if (open) {
+          row.setAttribute('open', '');
+        } else {
+          row.removeAttribute('open');
+        }
+      }
+    });
+
+    noResults.style.display = matchCount ? 'none' : 'block';
+    noResults.textContent = noResults.dataset.noResultsMessage || 'No matches';
+    setSearchStatus(matchCount ? matchCount + ' matches' : 'No matches', matchCount > 0);
+    updateGhostSuggestion(rawQuery.trim());
+    writeHashSearchQuery(rawQuery.trim());
+  }
+
   document.getElementById('expand-all').addEventListener('click', function(){
+    if (input.value) {
+      visibleRows().forEach(function(row){
+        if (row.tagName === 'DETAILS') row.setAttribute('open', '');
+      });
+      return;
+    }
     props.forEach(function(p){ p.setAttribute('open',''); });
   });
   document.getElementById('collapse-all').addEventListener('click', function(){
+    if (input.value) {
+      applySearch(input.value);
+      return;
+    }
     props.forEach(function(p){ p.removeAttribute('open'); });
   });
-  var toast = document.getElementById('toast');
-  var toastTimer;
-  document.addEventListener('keydown', function(e){
-    if (e.key === 'Escape') {
+  input.addEventListener('input', function(){
+    applySearch(this.value);
+  });
+  searchClear.addEventListener('mousedown', function(e){
+    e.preventDefault();
+  });
+  searchClear.addEventListener('click', function(){
+    input.value = '';
+    applySearch('');
+    input.focus();
+  });
+  function caretAtInputEnd(){
+    return input.selectionStart === input.value.length && input.selectionEnd === input.value.length;
+  }
+  function cycleCompletionKey(e, delta){
+    if (document.activeElement !== input) {
+      return;
+    }
+    if (completionCandidates.length) {
       e.preventDefault();
-      if (document.activeElement && document.activeElement !== document.body) {
-        document.activeElement.blur();
+      if (completionIndex < 0) {
+        completionIndex = delta > 0 ? 0 : completionCandidates.length - 1;
+      } else {
+        completionIndex = (completionIndex + delta + completionCandidates.length) % completionCandidates.length;
       }
-      location.href = document.body.dataset.basePath + '/';
+      updateGhostSuggestion(input.value);
+    }
+  }
+  function acceptCompletionKey(e){
+    if (document.activeElement !== input || !caretAtInputEnd()) {
+      return;
+    }
+    var completion = selectedCompletion() || bestCompletionForQuery(input.value);
+    if (completion) {
+      e.preventDefault();
+      input.value = completion;
+      applySearch(completion);
+    }
+  }
+  function dotAdvanceKey(e){
+    if (document.activeElement !== input || e.ctrlKey || e.metaKey || e.altKey) {
+      return;
+    }
+    if (!isPathLikeQuery(input.value, currentSuggestions())) {
+      return;
+    }
+    if (caretAtInputEnd()) {
+      e.preventDefault();
+      var dotAdvance = dotAdvanceForPathSearch(input.value, currentSuggestions());
+      if (dotAdvance) {
+        input.value = dotAdvance;
+        applySearch(dotAdvance);
+      }
+    }
+  }
+  function focusSearchKey(e){
+    if (e.ctrlKey || e.metaKey || document.activeElement === input) {
+      return;
+    }
+    e.preventDefault();
+    input.focus();
+  }
+  function escapeKey(e){
+    e.preventDefault();
+    if (input.value) {
+      var trimmed = trimPathSearch(input.value);
+      if (trimmed !== input.value) {
+        input.value = trimmed;
+        applySearch(trimmed);
+      } else {
+        input.value = '';
+        applySearch('');
+        input.blur();
+      }
+      return;
+    }
+    var hadOpen = false;
+    visibleRows().forEach(function(row){
+      if (row.tagName === 'DETAILS' && row.hasAttribute('open')) {
+        hadOpen = true;
+        row.removeAttribute('open');
+      }
+    });
+    if (hadOpen) {
+      return;
+    }
+    if (document.activeElement && document.activeElement !== document.body) {
+      document.activeElement.blur();
+      return;
+    }
+    location.href = document.body.dataset.basePath + '/';
+  }
+  var searchKeyHandlers = {
+    ArrowDown: function(e){ cycleCompletionKey(e, 1); },
+    ArrowUp: function(e){ cycleCompletionKey(e, -1); },
+    Tab: acceptCompletionKey,
+    ArrowRight: acceptCompletionKey,
+    '.': dotAdvanceKey,
+    '/': focusSearchKey,
+    Escape: escapeKey,
+  };
+  document.addEventListener('keydown', function(e){
+    var handler = Object.prototype.hasOwnProperty.call(searchKeyHandlers, e.key) ? searchKeyHandlers[e.key] : null;
+    if (handler) {
+      handler(e);
     }
   });
-  document.getElementById('copy-url').addEventListener('click', function(){
-    var url = location.origin + this.dataset.url;
-    navigator.clipboard.writeText(url).then(function(){
-      clearTimeout(toastTimer);
-      toast.classList.add('show');
-      toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 1500);
-    });
-  });
+  (function(){
+    clearSearchState();
+    var query = readHashSearchQuery();
+    if (!query) return;
+    input.value = query;
+    applySearch(query);
+  })();
 })();
+function updateThemeToggle(){
+  var toggle = document.getElementById('theme-toggle');
+  if (!toggle) return;
+  var light = document.documentElement.classList.contains('light');
+  toggle.setAttribute('aria-pressed', light ? 'true' : 'false');
+  toggle.setAttribute('aria-label', 'Light mode');
+  toggle.setAttribute('title', 'Toggle light/dark mode');
+}
 function toggleTheme(){
   document.documentElement.classList.toggle('light');
   localStorage.setItem('theme', document.documentElement.classList.contains('light') ? 'light' : 'dark');
+  updateThemeToggle();
 }
+updateThemeToggle();
 </script>
 </body>
 </html>

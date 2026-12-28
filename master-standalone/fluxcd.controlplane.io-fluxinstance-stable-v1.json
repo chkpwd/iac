@@ -45,9 +45,17 @@
                 "null"
               ]
             },
+            "multitenantObjectIdentity": {
+              "default": false,
+              "description": "MultitenantObjectIdentity enables the multitenancy lockdown for\nobject identity. Defaults to false.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
             "multitenantWorkloadIdentity": {
               "default": false,
-              "description": "MultitenantWorkloadIdentity enables the multitenancy lockdown for\nworkload identity. Defaults to false.",
+              "description": "MultitenantWorkloadIdentity is now legacy.\n\nLegacy: Use MultitenantObjectIdentity instead.",
               "type": [
                 "boolean",
                 "null"
@@ -61,8 +69,15 @@
                 "null"
               ]
             },
+            "objectIdentityRBAC": {
+              "description": "ObjectIdentityRBAC configures the RBAC required for object identity\nusing Kubernetes service account tokens. Object identity is the new\nname of the upstream Flux object-level workload identity feature.\nIn Flux v2.6.0 to v2.9.x this enables the\nObjectLevelWorkloadIdentity feature gate and leaves the RBAC for\ncreating service account tokens in place. When disabled, the\noperator removes that RBAC from the Flux controllers' ClusterRole.\nStarting with Flux v2.10.0, the ObjectLevelWorkloadIdentity feature\ngate is retired and no longer changes behavior, so the operator no\nlonger passes it to the controllers.\nStarting with Flux v2.10.0, the RBAC for creating service account\ntokens is removed from the Flux distribution, and this field\ncontrols whether the operator adds it.\nThis feature is only available in Flux v2.6.0 and later.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
             "objectLevelWorkloadIdentity": {
-              "description": "ObjectLevelWorkloadIdentity enables the feature gate\nrequired for object-level workload identity.\nThis feature is only available in Flux v2.6.0 and later.",
+              "description": "ObjectLevelWorkloadIdentity is now legacy.\n\nLegacy: Use ObjectIdentityRBAC instead.",
               "type": [
                 "boolean",
                 "null"
@@ -80,22 +95,39 @@
                 "null"
               ]
             },
+            "sourceWatcher": {
+              "additionalProperties": false,
+              "description": "SourceWatcher configures the source-watcher component.",
+              "properties": {
+                "namespaceManager": {
+                  "description": "NamespaceManager enables the RBAC required by source-watcher to manage\nNamespaces on behalf of ArtifactGenerator resources. This grants the\nsource-watcher service account cluster-wide permissions to create,\nupdate, patch and delete Namespaces. The source-watcher component must\nbe enabled in .spec.components.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": [
+                "object",
+                "null"
+              ]
+            },
             "tenantDefaultDecryptionServiceAccount": {
-              "description": "TenantDefaultDecryptionServiceAccount is the name of the service account\nto use as default for kustomize-controller SOPS decryption when the\nmultitenant lockdown for workload identity is enabled. Defaults to the\n'default' service account from the tenant namespace.",
+              "description": "TenantDefaultDecryptionServiceAccount is the name of the service account\nto use as default for kustomize-controller SOPS decryption when the\nmultitenant lockdown for object identity is enabled. Defaults to the\n'default' service account from the tenant namespace.",
               "type": [
                 "string",
                 "null"
               ]
             },
             "tenantDefaultKubeConfigServiceAccount": {
-              "description": "TenantDefaultKubeConfigServiceAccount is the name of the service account\nto use as default for kustomize-controller and helm-controller remote\ncluster access via spec.kubeConfig.configMapRef when the multitenant\nlockdown for workload identity is enabled. Defaults to the 'default'\nservice account from the tenant namespace.",
+              "description": "TenantDefaultKubeConfigServiceAccount is the name of the service account\nto use as default for kustomize-controller and helm-controller remote\ncluster access via spec.kubeConfig.configMapRef when the multitenant\nlockdown for object identity is enabled. Defaults to the 'default'\nservice account from the tenant namespace.",
               "type": [
                 "string",
                 "null"
               ]
             },
             "tenantDefaultServiceAccount": {
-              "description": "TenantDefaultServiceAccount is the name of the service account\nto use as default when the multitenant lockdown is enabled, for\nkustomize-controller and helm-controller.\nThis field will also be used for multitenant workload identity\nlockdown for source-controller, notification-controller,\nimage-reflector-controller and image-automation-controller.\nDefaults to the 'default' service account from the tenant namespace.",
+              "description": "TenantDefaultServiceAccount is the name of the service account\nto use as default when the multitenant lockdown is enabled, for\nkustomize-controller and helm-controller.\nThis field will also be used for multitenant object identity\nlockdown for source-controller, notification-controller,\nimage-reflector-controller and image-automation-controller.\nDefaults to the 'default' service account from the tenant namespace.",
               "type": [
                 "string",
                 "null"
@@ -123,8 +155,16 @@
           ],
           "x-kubernetes-validations": [
             {
-              "message": ".objectLevelWorkloadIdentity must be set to true when .multitenantWorkloadIdentity is set to true",
-              "rule": "(has(self.objectLevelWorkloadIdentity) \u0026\u0026 self.objectLevelWorkloadIdentity) || !has(self.multitenantWorkloadIdentity) || !self.multitenantWorkloadIdentity"
+              "message": "cannot set .objectIdentityRBAC together with a legacy object identity field",
+              "rule": "!(has(self.objectLevelWorkloadIdentity) \u0026\u0026 has(self.objectIdentityRBAC))"
+            },
+            {
+              "message": "cannot set .multitenantObjectIdentity together with a legacy multitenant object identity field",
+              "rule": "!(has(self.multitenantWorkloadIdentity) \u0026\u0026 self.multitenantWorkloadIdentity \u0026\u0026 has(self.multitenantObjectIdentity) \u0026\u0026 self.multitenantObjectIdentity)"
+            },
+            {
+              "message": ".objectIdentityRBAC must be set to true when multitenant workload identity is enabled",
+              "rule": "(has(self.objectLevelWorkloadIdentity) \u0026\u0026 self.objectLevelWorkloadIdentity) || (has(self.objectIdentityRBAC) \u0026\u0026 self.objectIdentityRBAC) || (!has(self.multitenantWorkloadIdentity) || !self.multitenantWorkloadIdentity)"
             }
           ]
         },
@@ -351,7 +391,7 @@
               "type": "array"
             },
             "storage": {
-              "description": "Storage defines if the source-controller shards\nshould use an emptyDir or a persistent volume claim for storage.\nAccepted values are 'ephemeral' or 'persistent', defaults to 'ephemeral'.\nFor 'persistent' to take effect, the '.spec.storage' field must be set.",
+              "description": "Storage defines if the source-controller shards\nshould use an emptyDir or a persistent volume claim for storage.\nAccepted values are 'ephemeral' or 'persistent', defaults to 'ephemeral'.\nWhen set to 'persistent', the '.spec.storage' field must be set.",
               "enum": [
                 "ephemeral",
                 "persistent"
@@ -364,6 +404,166 @@
           },
           "required": [
             "shards"
+          ],
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "spiffe": {
+          "additionalProperties": false,
+          "description": "SPIFFE holds the configuration for the SPIFFE integration.\nWhen set, the operator configures the Flux controllers to use\nthe SPIFFE Workload API and optionally enables object identity\nand mTLS between the controllers.\nThe flux-operator pod must also be configured with the same Workload API\nand, when used, Broker API settings, but does not need the inter-controller\nflags.",
+          "properties": {
+            "brokerAPI": {
+              "additionalProperties": false,
+              "description": "BrokerAPI holds the configuration for the SPIFFE Broker API.\nWhen set, enables the object-level SPIFFE features.",
+              "properties": {
+                "endpoint": {
+                  "description": "Endpoint is the address of the SPIFFE Broker API endpoint,\ne.g. 'dns:///spiffe-broker.example.com:443'.\nThe flux-operator pod accepts the same --spiffe-broker-endpoint flag\nas the Flux controllers. For OLM installations, the endpoint can be\nset with the SPIFFE_BROKER_ENDPOINT environment variable.",
+                  "maxLength": 1024,
+                  "minLength": 1,
+                  "pattern": "^[!-~]+$",
+                  "type": "string"
+                },
+                "ids": {
+                  "description": "IDs is the list of SPIFFE IDs or SPIFFE ID prefixes authorized\nfor the SPIFFE Broker API endpoint. SPIFFE IDs ending with a slash\nare treated as prefixes.\nThe flux-operator pod accepts the same repeatable --spiffe-broker-id\nflag as the Flux controllers. For OLM installations, the IDs can be\nset with the SPIFFE_BROKER_IDS environment variable as a comma-separated\nlist.",
+                  "items": {
+                    "maxLength": 2048,
+                    "pattern": "^(?:spiffe://[a-z0-9._-]{1,255}|spiffe://[a-z0-9._-]{1,255}(?:/(?:[a-zA-Z0-9_-]|[.][a-zA-Z0-9_-])[a-zA-Z0-9._-]*)+(?:/)?)$",
+                    "type": "string"
+                  },
+                  "maxItems": 64,
+                  "minItems": 1,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "endpoint",
+                "ids"
+              ],
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "mtls": {
+              "additionalProperties": false,
+              "description": "MTLS holds the configuration for mTLS between the Flux controllers.\nThe flux-operator reads the controller SPIFFE IDs from .status.spiffe.",
+              "properties": {
+                "componentIDTemplate": {
+                  "description": "ComponentIDTemplate is the SPIFFE ID template for the Flux controllers.\nThe '{component}' placeholder is replaced with the name of each\ninstalled component. A trailing slash indicates a SPIFFE ID prefix.\nThe flux-operator ID is derived from this template with 'flux-operator'\nas the component name, and is only authorized when the operator has a\nSPIFFE Workload API source. The template must resolve to the operator\npod's actual SPIFFE ID.\nWhen the operator has a SPIFFE Workload API source, its ID is added to\nnotification-controller as an authorized notifier. When the operator's\nembedded Web UI is enabled, it is also added to source-controller and\nsource-watcher as an authorized artifact client for the Web UI artifact\ndownloads. Enabling or disabling the embedded Web UI changes these\ncontroller arguments and rolls out the affected controllers.\nFor a standalone Web UI, use ExtraArtifactClients and ExtraNotifiers.",
+                  "maxLength": 2048,
+                  "pattern": "^spiffe://[a-z0-9._-]{1,255}(?:/(?:[a-zA-Z0-9_-]|[.][a-zA-Z0-9_-]|[{]component[}])[a-zA-Z0-9._-]*(?:[{]component[}][a-zA-Z0-9._-]*)*)+(?:/)?$",
+                  "type": "string",
+                  "x-kubernetes-validations": [
+                    {
+                      "message": "componentIDTemplate must contain the '{component}' placeholder",
+                      "rule": "self.contains('{component}')"
+                    }
+                  ]
+                },
+                "enabled": {
+                  "description": "Enabled enables mTLS between the Flux controllers.",
+                  "type": "boolean"
+                },
+                "extraArtifactClients": {
+                  "description": "ExtraArtifactClients is a list of additional SPIFFE IDs added to\nsource-controller and source-watcher as authorized artifact clients,\ne.g. the standalone Web UI or the Flux MCP Server.",
+                  "items": {
+                    "maxLength": 2048,
+                    "pattern": "^(?:spiffe://[a-z0-9._-]{1,255}|spiffe://[a-z0-9._-]{1,255}(?:/(?:[a-zA-Z0-9_-]|[.][a-zA-Z0-9_-])[a-zA-Z0-9._-]*)+(?:/)?)$",
+                    "type": "string"
+                  },
+                  "maxItems": 64,
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "extraArtifactServers": {
+                  "description": "ExtraArtifactServers is a list of additional SPIFFE IDs added to\nkustomize-controller, helm-controller and source-watcher as authorized\nartifact servers, e.g. an external source controller.",
+                  "items": {
+                    "maxLength": 2048,
+                    "pattern": "^(?:spiffe://[a-z0-9._-]{1,255}|spiffe://[a-z0-9._-]{1,255}(?:/(?:[a-zA-Z0-9_-]|[.][a-zA-Z0-9_-])[a-zA-Z0-9._-]*)+(?:/)?)$",
+                    "type": "string"
+                  },
+                  "maxItems": 64,
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "extraNotifiers": {
+                  "description": "ExtraNotifiers is a list of additional SPIFFE IDs added to\nnotification-controller as authorized notifiers, e.g. the standalone\nWeb UI or the Flux MCP Server.",
+                  "items": {
+                    "maxLength": 2048,
+                    "pattern": "^(?:spiffe://[a-z0-9._-]{1,255}|spiffe://[a-z0-9._-]{1,255}(?:/(?:[a-zA-Z0-9_-]|[.][a-zA-Z0-9_-])[a-zA-Z0-9._-]*)+(?:/)?)$",
+                    "type": "string"
+                  },
+                  "maxItems": 64,
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "receivers": {
+                  "description": "Receivers is the list of SPIFFE IDs of external Ingress or Gateway\ncontrollers authorized to send webhook requests to notification-controller.\nSetting at least one ID makes the receiver accept only SPIFFE mTLS clients.",
+                  "items": {
+                    "maxLength": 2048,
+                    "pattern": "^(?:spiffe://[a-z0-9._-]{1,255}|spiffe://[a-z0-9._-]{1,255}(?:/(?:[a-zA-Z0-9_-]|[.][a-zA-Z0-9_-])[a-zA-Z0-9._-]*)+(?:/)?)$",
+                    "type": "string"
+                  },
+                  "maxItems": 64,
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "componentIDTemplate",
+                "enabled"
+              ],
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "workloadAPI": {
+              "additionalProperties": false,
+              "description": "WorkloadAPI holds the configuration for the SPIFFE Workload API.\nIt is required for enabling any of the SPIFFE features and is used\nto render the go-spiffe environment variable and the SPIFFE CSI volume.",
+              "properties": {
+                "csiDriver": {
+                  "description": "CSIDriver is the name of the SPIFFE CSI driver used to mount\nthe Workload API socket into the Flux controller pods.\nWhen set, the operator mounts the CSI volume at /spiffe-workload-api\nand the endpoint must be a unix socket under that path.\nWhen omitted, no CSI volume is configured.",
+                  "maxLength": 63,
+                  "minLength": 1,
+                  "pattern": "^[a-zA-Z0-9](?:[-a-zA-Z0-9]*[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[-a-zA-Z0-9]*[a-zA-Z0-9])?)*$",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "endpoint": {
+                  "description": "Endpoint is the address of the SPIFFE Workload API endpoint,\nin the form 'unix:///\u003cabsolute path\u003e', 'unix:/\u003cabsolute path\u003e'\nor 'tcp://\u003cip\u003e:\u003cport\u003e',\ne.g. 'unix:///spiffe-workload-api/agent.sock'.\nThe flux-operator pod must be configured with the same endpoint\nthrough the SPIFFE_ENDPOINT_SOCKET environment variable.",
+                  "maxLength": 1024,
+                  "minLength": 1,
+                  "pattern": "^(?:unix:(?:///[!$\u0026-\u003e@-~]+|/[!$\u0026-.0-\u003e@-~][!$\u0026-\u003e@-~]*)|tcp://(?:[0-9]{1,3}(?:\\.[0-9]{1,3}){3}|\\[[0-9a-fA-F:.]+\\]):[0-9]{1,5})$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "endpoint"
+              ],
+              "type": "object",
+              "x-kubernetes-validations": [
+                {
+                  "message": "endpoint must be a unix socket under /spiffe-workload-api/ without '..' segments when csiDriver is set, as the CSI volume is mounted at /spiffe-workload-api",
+                  "rule": "!has(self.csiDriver) || ((self.endpoint.startsWith('unix:///spiffe-workload-api/') || self.endpoint.startsWith('unix:/spiffe-workload-api/')) \u0026\u0026 !self.endpoint.matches('(^|/)[.][.](/|$)'))"
+                }
+              ]
+            }
+          },
+          "required": [
+            "workloadAPI"
           ],
           "type": [
             "object",
@@ -433,7 +633,7 @@
               "type": "string"
             },
             "provider": {
-              "description": "Provider specifies OIDC provider for source authentication.\nFor OCIRepository and Bucket the provider can be set to 'aws', 'azure' or 'gcp'.\nfor GitRepository the accepted value can be set to 'azure' or 'github'.\nTo disable OIDC authentication the provider can be set to 'generic' or left empty.",
+              "description": "Provider specifies OIDC provider for source authentication.\nFor OCIRepository and Bucket the provider can be set to 'aws', 'azure' or 'gcp'.\nFor GitRepository the provider can be set to 'aws' (requires Flux 2.9 or later),\n'azure' or 'github'.\nTo disable OIDC authentication the provider can be set to 'generic' or left empty.",
               "enum": [
                 "generic",
                 "aws",
@@ -471,6 +671,16 @@
           "type": [
             "object",
             "null"
+          ],
+          "x-kubernetes-validations": [
+            {
+              "message": "sync.provider 'gcp' is only supported for OCIRepository and Bucket",
+              "rule": "!has(self.provider) || self.provider != 'gcp' || self.kind == 'OCIRepository' || self.kind == 'Bucket'"
+            },
+            {
+              "message": "sync.provider 'github' is only supported for GitRepository",
+              "rule": "!has(self.provider) || self.provider != 'github' || self.kind == 'GitRepository'"
+            }
           ]
         },
         "wait": {
@@ -488,6 +698,20 @@
       "type": [
         "object",
         "null"
+      ],
+      "x-kubernetes-validations": [
+        {
+          "message": ".spec.storage must be set when .spec.sharding.storage is 'persistent'",
+          "rule": "!has(self.sharding) || !has(self.sharding.storage) || self.sharding.storage != 'persistent' || has(self.storage)"
+        },
+        {
+          "message": ".spec.cluster.objectIdentityRBAC or .spec.spiffe.brokerAPI must be set when .spec.cluster.multitenantObjectIdentity is set to true",
+          "rule": "!has(self.cluster) || !has(self.cluster.multitenantObjectIdentity) || !self.cluster.multitenantObjectIdentity || (has(self.cluster.objectIdentityRBAC) \u0026\u0026 self.cluster.objectIdentityRBAC) || (has(self.cluster.objectLevelWorkloadIdentity) \u0026\u0026 self.cluster.objectLevelWorkloadIdentity) || (has(self.spiffe) \u0026\u0026 has(self.spiffe.brokerAPI))"
+        },
+        {
+          "message": ".spec.cluster.sourceWatcher requires source-watcher in .spec.components",
+          "rule": "!has(self.cluster) || !has(self.cluster.sourceWatcher) || (has(self.components) \u0026\u0026 self.components.exists(c, c == 'source-watcher'))"
+        }
       ]
     },
     "status": {
@@ -721,6 +945,50 @@
           "description": "LastHandledReconcileAt holds the value of the most recent\nreconcile request value, so a change of the annotation value\ncan be detected.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "spiffe": {
+          "additionalProperties": false,
+          "description": "SPIFFE holds the SPIFFE settings of the last applied distribution.",
+          "properties": {
+            "mtls": {
+              "additionalProperties": false,
+              "description": "MTLS holds the applied mTLS settings.",
+              "properties": {
+                "componentIDTemplate": {
+                  "description": "ComponentIDTemplate is the SPIFFE ID template of the Flux controllers.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "enabled": {
+                  "description": "Enabled is true when the Flux controllers were deployed with mTLS.",
+                  "type": "boolean"
+                },
+                "extraArtifactServers": {
+                  "description": "ExtraArtifactServers is the list of additional SPIFFE IDs\nauthorized as artifact servers.",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "enabled"
+              ],
+              "type": [
+                "object",
+                "null"
+              ]
+            }
+          },
+          "type": [
+            "object",
             "null"
           ]
         }

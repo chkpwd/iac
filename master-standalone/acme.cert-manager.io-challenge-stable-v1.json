@@ -1856,15 +1856,15 @@
                               "properties": {
                                 "limits": {
                                   "additionalProperties": {
-                                    "anyOf": [
+                                    "oneOf": [
                                       {
-                                        "type": "integer"
+                                        "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                        "type": "string"
                                       },
                                       {
-                                        "type": "string"
+                                        "type": "integer"
                                       }
                                     ],
-                                    "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                                     "x-kubernetes-int-or-string": true
                                   },
                                   "description": "Limits describes the maximum amount of compute resources allowed.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -1875,15 +1875,15 @@
                                 },
                                 "requests": {
                                   "additionalProperties": {
-                                    "anyOf": [
+                                    "oneOf": [
                                       {
-                                        "type": "integer"
+                                        "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                        "type": "string"
                                       },
                                       {
-                                        "type": "string"
+                                        "type": "integer"
                                       }
                                     ],
-                                    "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                                     "x-kubernetes-int-or-string": true
                                   },
                                   "description": "Requests describes the minimum amount of compute resources required.\nIf Requests is omitted for a container, it defaults to Limits if that is explicitly specified,\notherwise to the global values configured via controller flags. Requests cannot exceed Limits.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -3258,15 +3258,15 @@
                               "properties": {
                                 "limits": {
                                   "additionalProperties": {
-                                    "anyOf": [
+                                    "oneOf": [
                                       {
-                                        "type": "integer"
+                                        "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                        "type": "string"
                                       },
                                       {
-                                        "type": "string"
+                                        "type": "integer"
                                       }
                                     ],
-                                    "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                                     "x-kubernetes-int-or-string": true
                                   },
                                   "description": "Limits describes the maximum amount of compute resources allowed.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -3277,15 +3277,15 @@
                                 },
                                 "requests": {
                                   "additionalProperties": {
-                                    "anyOf": [
+                                    "oneOf": [
                                       {
-                                        "type": "integer"
+                                        "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                        "type": "string"
                                       },
                                       {
-                                        "type": "string"
+                                        "type": "integer"
                                       }
                                     ],
-                                    "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                                     "x-kubernetes-int-or-string": true
                                   },
                                   "description": "Requests describes the minimum amount of compute resources required.\nIf Requests is omitted for a container, it defaults to Limits if that is explicitly specified,\notherwise to the global values configured via controller flags. Requests cannot exceed Limits.\nMore info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
@@ -3579,6 +3579,13 @@
                 "object",
                 "null"
               ]
+            },
+            "waitInsteadOfSelfCheck": {
+              "description": "WaitInsteadOfSelfCheck, if set, skips cert-manager's self-check and\ninstead waits this long after presentation before asking the ACME server\nto validate the challenge.\n\nThis is an advanced escape hatch for environments where cert-manager's\nself-check cannot succeed from its own network or DNS viewpoint even\nthough the ACME server can still validate successfully, for example due\nto split-horizon DNS or NAT hairpinning.\n\nA value of 0 skips the self-check and asks the ACME server to validate\nimmediately after presentation, relying on the ACME server's own\nvalidation retries (RFC 8555 section 8.2) to succeed once the challenge\nhas propagated. A negative duration is rejected.\nValue must be in units accepted by Go time.ParseDuration https://golang.org/pkg/time/#ParseDuration,\nfor example `30s` or `2m`.",
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "type": "object"
@@ -3623,9 +3630,17 @@
       "additionalProperties": false,
       "properties": {
         "presented": {
-          "description": "presented will be set to true if the challenge values for this challenge\nare currently 'presented'.\nThis *does not* imply the self check is passing. Only that the values\nhave been 'submitted' for the appropriate challenge mechanism (i.e. the\nDNS01 TXT record has been presented, or the HTTP01 configuration has been\nconfigured).",
+          "description": "Presented is true once cert-manager has configured the solver resources\nneeded to expose this challenge's validation material.\nFor example, the DNS01 TXT record has been created, or the HTTP01 solver\nhas been configured to serve the challenge token.\nThis does not imply the self check is passing, that the ACME server has\nvalidated the challenge, or that cert-manager has already accepted the\nchallenge with the ACME server.",
           "type": [
             "boolean",
+            "null"
+          ]
+        },
+        "presentedAt": {
+          "description": "PresentedAt records when cert-manager first configured the solver\nresources for this challenge. This is used by the optional delay-based\nreadiness logic.",
+          "format": "date-time",
+          "type": [
+            "string",
             "null"
           ]
         },
