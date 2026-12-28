@@ -25,6 +25,7 @@ RUN mkdir /opt/anki-connect \
 
 COPY --chmod=644 prepare.py /usr/local/lib/anki-prepare.py
 COPY --chmod=755 entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY --chmod=755 anki-login.py /usr/local/bin/anki-login
 
 ENV PATH="/opt/anki/bin:${PATH}" \
     LANG=C.UTF-8 \

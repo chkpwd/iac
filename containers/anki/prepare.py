@@ -1,53 +1,34 @@
 """Prepare the profile before Anki starts, so nothing needs its window.
 
-Signs in to AnkiWeb and fills an empty collection from it. This never uploads:
-a full upload would replace the decks on AnkiWeb and every synced device.
+Applies a login saved by anki-login and fills an empty collection from AnkiWeb.
+This never does a full upload, which would replace the decks on AnkiWeb and
+every synced device.
 """
 
+import json
 from pathlib import Path
 
 from anki.collection import Collection
 from aqt.profiles import ProfileManager
 
 DATA = Path("/data")
-CREDENTIALS = Path("/run/secrets/ankiweb")
+LOGIN = DATA / ".ankiweb-login"
 
 
-def read_credential(name: str) -> str:
-    path = CREDENTIALS / name
-    return path.read_text().strip() if path.is_file() else ""
-
-
-def sign_in(pm: ProfileManager) -> None:
-    username, password = read_credential("username"), read_credential("password")
-    if not (username and password):
-        print("No AnkiWeb credentials, so Anki won't sync")
-        return
-
+def download(pm: ProfileManager, replace_local: bool) -> None:
     col = Collection(pm.collectionPath())
     try:
-        auth = col.sync_login(
-            username=username, password=password, endpoint=pm.sync_endpoint()
-        )
-    finally:
-        col.close()
-    pm.set_sync_key(auth.hkey)
-    pm.set_sync_username(username)
-    pm.save()
-    print("Signed in to AnkiWeb")
-
-
-def download_if_empty(pm: ProfileManager) -> None:
-    col = Collection(pm.collectionPath())
-    try:
-        if col.card_count():
+        if col.card_count() and not replace_local:
             return
         out = col.sync_collection(pm.sync_auth(), False)
         if out.new_endpoint:
             pm.set_current_sync_url(out.new_endpoint)
             pm.save()
-        if out.required != out.FULL_DOWNLOAD:
-            print("Nothing to download from AnkiWeb")
+        allowed = {out.FULL_DOWNLOAD}
+        if replace_local:
+            allowed.add(out.FULL_SYNC)
+        if out.required not in allowed:
+            print("No full download needed")
             return
         col.close_for_full_sync()
         col.full_upload_or_download(
@@ -65,16 +46,30 @@ def main() -> None:
         pm.setLang("en_US")
         pm.set_update_check(False)
     pm.load(pm.profiles()[0])
+    # A sync on start or exit can open a dialog that nobody sees, which blocks
+    # the exit. AnkiConnect's sync action returns an error instead.
+    pm.profile["autoSync"] = False
+
+    replace_local = False
+    if LOGIN.exists():
+        login = json.loads(LOGIN.read_text())
+        pm.set_sync_key(login["key"])
+        pm.set_sync_username(login["username"])
+        replace_local = login["replace_local"]
+        print("Applied the AnkiWeb login")
     pm.save()
+
+    if not pm.sync_auth():
+        print("Not signed in to AnkiWeb. Run anki-login in this container.")
+        return
 
     # Start Anki even if AnkiWeb is unavailable. The next start tries again.
     try:
-        if not pm.sync_auth():
-            sign_in(pm)
-        if pm.sync_auth():
-            download_if_empty(pm)
+        download(pm, replace_local)
     except Exception as err:
-        print(f"AnkiWeb setup failed: {err}")
+        print(f"Download from AnkiWeb failed: {err}")
+    else:
+        LOGIN.unlink(missing_ok=True)
 
 
 main()
