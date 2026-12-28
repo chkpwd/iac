@@ -10,11 +10,13 @@ import re
 import shutil
 import subprocess
 import sys
+import textwrap
 import urllib.request
 from pathlib import Path
 
 REPO = os.environ.get("REPO_URL", "https://github.com/chkpwd/iac.git")
 WORK = Path(os.environ.get("WORK_DIR", "/work"))
+PEM = re.compile(r"(-----BEGIN [^-]+-----)(.*)(-----END [^-]+-----)", re.DOTALL)
 RECAP = re.compile(r"^(\S+)\s+: ok=\d+\s+changed=(\d+)\s+unreachable=(\d+)\s+failed=(\d+)")
 
 
@@ -33,6 +35,15 @@ def parse_recap(lines):
     return hosts
 
 
+def normalize_key(text):
+    """Restore the line breaks that bws-cache turns into spaces."""
+    match = PEM.search(text)
+    if not match:
+        raise ValueError("SSH key file holds no PEM private key")
+    begin, body, end = match.groups()
+    return "\n".join([begin, *textwrap.wrap("".join(body.split()), 70), end]) + "\n"
+
+
 def run_playbook(cwd, playbook, limit, check):
     command = ["ansible-playbook", playbook, "-i", "inventory/static.yml", "--limit", limit]
     if check:
@@ -41,10 +52,10 @@ def run_playbook(cwd, playbook, limit, check):
         command += ["--extra-vars", extra]
     env = {**os.environ, "ANSIBLE_NOCOLOR": "1", "ANSIBLE_LOCAL_TEMP": str(WORK / "tmp")}
     if key := os.environ.get("SSH_KEY_FILE"):
-        # ssh rejects keys that other users can read, or that lack a final newline.
+        # ssh rejects keys that other users can read.
         private_key = WORK / "ssh-key"
         private_key.touch(mode=0o600)
-        private_key.write_text(Path(key).read_text().strip() + "\n")
+        private_key.write_text(normalize_key(Path(key).read_text()))
         env["ANSIBLE_PRIVATE_KEY_FILE"] = str(private_key)
     lines = []
     with subprocess.Popen(
