@@ -78,8 +78,11 @@ spec:
           value: require
     server:
       autoscaling:
-        enabled: true
-        minReplicas: 1
+        # Startup CPU alone can pass the threshold and trigger a scale-up.
+        enabled: false
+      startupProbe:
+        # The server takes about 35 seconds to start.
+        initialDelaySeconds: 40
       route:
         main:
           enabled: true
