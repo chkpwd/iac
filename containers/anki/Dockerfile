@@ -23,12 +23,12 @@ RUN mkdir /opt/anki-connect \
     && tar -xzf /tmp/anki-connect.tar.gz -C /opt/anki-connect --strip-components=2 --wildcards '*/plugin' \
     && rm /tmp/anki-connect.tar.gz
 
+COPY --chmod=644 prepare.py /usr/local/lib/anki-prepare.py
 COPY --chmod=755 entrypoint.sh /usr/local/bin/entrypoint.sh
 
-# The vnc platform serves the window on port 5900, for signing in and answering dialogs.
 ENV PATH="/opt/anki/bin:${PATH}" \
     LANG=C.UTF-8 \
-    QT_QPA_PLATFORM=vnc \
+    QT_QPA_PLATFORM=offscreen \
     QTWEBENGINE_DISABLE_SANDBOX=1
 
 USER 1999:1999
