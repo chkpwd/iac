@@ -14,14 +14,14 @@ RUN apk add --no-cache curl \
     && tar -xzf "${file}" tofu \
     && chmod 0755 tofu
 
-FROM ghcr.io/flux-iac/tf-runner:v0.16.0-rc.5
+FROM ghcr.io/flux-iac/tf-runner:v0.16.6
 
 USER root
 
 # terraform/bws_lookup.py only needs the standard library.
 RUN apk add --no-cache python3
 
-# The runner always calls "terraform", so OpenTofu is installed under that name.
+# The runner looks for "terraform" before the "tofu" in the base image, so this version wins.
 COPY --from=opentofu /tmp/tofu /usr/local/bin/terraform
 
 USER 65532:65532
