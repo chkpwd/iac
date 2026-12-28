@@ -19,19 +19,14 @@ spec:
   postBuild:
     substitute:
       APP: *app
-      POSTGRES_DATA_SIZE: 2Gi
+      # Leaves room for WAL to queue if uploads to the bucket fail.
+      POSTGRES_DATA_SIZE: 7Gi
+    substituteFrom:
+      - kind: Secret
+        name: cloudflare-id
+        optional: false
   patches:
-    - patch: |
-        - op: add
-          path: "/metadata/annotations/postgres-operator.crunchydata.com~1authorizeBackupRemoval"
-          value: "true"
-      target:
-        kind: PostgresCluster
-    - patch: |
-        - op: remove
-          path: /spec/backups
-      target:
-        kind: PostgresCluster
+    # The cluster already exists, so don't restore it from a backup.
     - patch: |
         - op: remove
           path: /spec/dataSource
