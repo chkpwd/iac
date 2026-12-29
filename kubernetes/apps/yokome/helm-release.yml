@@ -108,3 +108,9 @@ spec:
                   - ports:
                       - port: "8080"
                         protocol: TCP
+              # When both pods share a node, Cilium takes Jellyfin's replies for new
+              # connections and drops them. They arrive on random ports.
+              - fromEndpoints:
+                  - matchLabels:
+                      app.kubernetes.io/name: jellyfin
+                      app.kubernetes.io/instance: jellyfin
