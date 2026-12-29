@@ -70,11 +70,19 @@ RANK = """You are given a numbered list of Bible flashcards. Compare them with e
 
 "essential": the numbers of the cards most worth remembering for life, most important first. Choose at most one card in three.
 "supplementary": the numbers of the cards about small details.
-"repeats": the numbers of cards that test the same fact as a card with a lower number, even in other words.
 Leave every other card out.
 
 Reply with JSON only:
-{"essential":[],"supplementary":[],"repeats":[]}"""
+{"essential":[],"supplementary":[]}"""
+
+
+def join_lists(pairs):
+    """Gemma sometimes repeats the "cards" key for each card. Plain JSON reading would keep only the last one."""
+    found = {}
+    for key, value in pairs:
+        both = isinstance(value, list) and isinstance(found.get(key), list)
+        found[key] = found[key] + value if both else value
+    return found
 
 
 def read_json(text):
@@ -82,7 +90,7 @@ def read_json(text):
     start = re.search(r"[\[{]", text)
     if not start:
         raise ValueError("the model did not answer with JSON")
-    return json.JSONDecoder().raw_decode(text[start.start():])[0]
+    return json.JSONDecoder(object_pairs_hook=join_lists).raw_decode(text[start.start():])[0]
 
 
 def read_object(text):
@@ -168,6 +176,8 @@ def reword(card, source, model):
         card = {**card, **{k: new[k].strip() for k in parts if card.get(k) and isinstance(new.get(k), str) and new[k].strip()}}
     except RuntimeError:
         pass                                     # the copying check still applies
+    if card.get("type") == "basic":              # hidden words belong only in cloze cards
+        card = {**card, **{k: shown(card.get(k)) for k in parts}}
     if copied(card.get("extra"), source) >= COPY_LIMIT:
         card = {**card, "extra": ""}
     return card
@@ -230,6 +240,9 @@ def problems(card, source):
 def check(card, source, model):
     """Fix copied wording, then apply the fixed checks, then the model's review."""
     card = {k: v if k == "priority" else str(v or "") for k, v in card.items()}
+    parts = [p for p in re.split(r"\.\.\.|\u2026", card.get("quote", "")) if norm(p)]
+    if len(parts) > 1 and all(norm(p) in norm(source) for p in parts):
+        card["quote"] = max(parts, key=len)      # a shortened quote is fine if every part is in the source
     if set(problems(card, source)) <= {"wording is copied from the source"}:
         card = reword(card, source, model)
     why = problems(card, source)
@@ -291,13 +304,24 @@ def generate(folder, model, known=(), log=print):
     return good, rejected, failed, listing
 
 
+def same_fact(a, b):
+    """True if two cards say nearly the same, or use the same words of the source for nearly the same answer.
+
+    Gemma can't be asked this: in a trial it called four different facts repeats.
+    """
+    text = lambda c: norm(c["question"] + " " + str(c.get("answer") or ""))
+    if a["deck"] == b["deck"] and difflib.SequenceMatcher(None, text(a), text(b)).ratio() > 0.8:
+        return True
+    words = lambda c: set(re.findall(r"\w{4,}", norm(shown(c.get("answer") or c["question"]))))
+    x, y = words(a), words(b)
+    return copied(a["quote"], b["quote"]) >= 8 and len(x & y) >= 0.6 * max(1, min(len(x), len(y)))
+
+
 def unique(cards):
     """Drop near-duplicates."""
     kept, dropped = [], []
     for card in cards:
-        key = norm(card["question"] + " " + str(card.get("answer") or ""))
-        twin = next((k for k in kept if k["deck"] == card["deck"]
-                     and difflib.SequenceMatcher(None, key, norm(k["question"] + " " + str(k.get("answer") or ""))).ratio() > 0.8), None)
+        twin = next((k for k in kept if same_fact(k, card)), None)
         if twin:
             dropped.append({**card, "problems": [f"repeats: {twin['question']}"]})
         else:
@@ -308,28 +332,23 @@ def unique(cards):
 def rank(cards, limit, model, log=print):
     """Compare all the cards with each other, because a model that sees one source at a time calls most cards essential.
 
-    Returns the best cards, most important first, and the ones left out. At most a third are essential.
+    Returns the best cards, most important first, and the ones over the limit. At most a third are essential.
     """
     listing = "\n".join(f"{i}. {shown(c['question'])} {c.get('answer') or ''}".strip() for i, c in enumerate(cards, 1))
     try:
         reply = ask_json(model, RANK, listing, 500)
         pick = lambda k: [n for n in dict.fromkeys(reply.get(k) or []) if type(n) is int and 0 < n <= len(cards)]
-        same = [n for n in pick("repeats") if n > 1]
-        if len(same) > len(cards) / 3:           # not believable, so keep them all
-            same = []
-        top, low = ([n for n in pick(k) if n not in same] for k in ("essential", "supplementary"))
+        top, low = pick("essential"), pick("supplementary")
         if not top:
             raise RuntimeError("no essential cards in the answer")
     except (RuntimeError, TypeError) as e:
         log(f"  Could not compare the cards, so the first ratings are used: {e}")
-        same = []
         top, low = ([i for i, c in enumerate(cards, 1) if int(c["priority"]) == p] for p in (1, 3))
     top = top[:max(1, min(limit, len(cards)) // 3)]
     low = [n for n in low if n not in top]
-    middle = [n for n in range(1, len(cards) + 1) if n not in top + low + same]
+    middle = [n for n in range(1, len(cards) + 1) if n not in top + low]
     ordered = [{**cards[n - 1], "priority": p} for p, group in ((1, top), (2, middle), (3, low)) for n in group]
-    dropped = [{**cards[n - 1], "problems": ["repeats another card"]} for n in same]
-    return ordered[:limit], dropped + [{**c, "problems": ["over the weekly limit"]} for c in ordered[limit:]]
+    return ordered[:limit], [{**c, "problems": ["over the weekly limit"]} for c in ordered[limit:]]
 
 
 def to_notes(cards, week, decks=()):

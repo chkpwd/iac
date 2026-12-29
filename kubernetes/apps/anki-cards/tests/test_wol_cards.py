@@ -144,6 +144,7 @@ class CardsTest(unittest.TestCase):
     def test_reads_different_reply_styles(self):
         for reply in ('{"cards": [{"a": 1}]}', '```json\n[{"a": 1}]\n```', '<think>[no]</think>Here: {"cards": [{"a": 1}]} Done.'):
             self.assertEqual(cards.parse(reply), [{"a": 1}])
+        self.assertEqual(cards.parse('{"cards": [{"a": 1}],\n"cards": [{"a": 2}]}'), [{"a": 1}, {"a": 2}])
         with self.assertRaises(ValueError):
             cards.parse("Sorry")
         self.assertEqual(cards.problems({**GOOD, "quote": "\u2018Titus was a \"companion\" of Paul\u2019"}, TEXT), [])
@@ -160,8 +161,13 @@ class CardsTest(unittest.TestCase):
             self.assertEqual([c["priority"] for c in kept].count(1), 2)     # never more than a third
         self.assertEqual([len(x) for x in cards.rank(six, 4, Script(reply, reply), log=lambda *_: None)], [4, 2])
 
-        kept, out = cards.rank(six, 6, Script('{"essential": [2, 1], "supplementary": [], "repeats": [2, 1]}'), log=lambda *_: None)
-        self.assertEqual(("".join(c["answer"] for c in kept), out[0]["problems"]), ("13456", ["repeats another card"]))
+
+    def test_same_fact_in_other_words(self):
+        quote = "put a mark on the foreheads of the men who are sighing and groaning"
+        a = {**GOOD, "question": "What was the man in linen told to do?", "answer": "Mark the foreheads of those groaning over the city's deeds", "quote": quote}
+        b = {**a, "deck": "Bible Themes & Lessons", "question": "Name the task of the man with the inkhorn.", "answer": "To put a mark on the foreheads of those sighing and groaning over the bad things"}
+        self.assertEqual(len(cards.unique([a, b])[0]), 1)
+        self.assertEqual(len(cards.unique([a, {**b, "answer": "It showed who would survive"}])[0]), 2)
 
     def test_copied_wording_is_rewritten_or_rejected(self):
         source = "Titus was a trusted companion of Paul who served the congregations in Crete for a time and appointed older men."
@@ -179,6 +185,13 @@ class CardsTest(unittest.TestCase):
         self.assertEqual(cards.near_references({**card, "bible_reference": "Genesis 11:9; 10:8, 9"}, source), "Genesis 10:8, 9")
         self.assertEqual(cards.check({**GOOD, "bible_reference": "Titus 3:1"}, TEXT, Script(YES))["card"]["bible_reference"], "")
         self.assertEqual(cards.near_references({**card, "bible_reference": "[1:4]", "quote": GOOD["quote"]}, TEXT), "[1:4]")
+
+    def test_shortened_quotes_and_stray_hidden_words(self):
+        for quote, wanted in (("Titus was a companion of Paul ... served in Crete", []), ("Titus was a companion of Paul... served in Rome", ["quote is not in the source"])):
+            self.assertEqual(cards.check({**GOOD, "quote": quote}, TEXT, Script(YES))["problems"], wanted)
+        source = "Titus was a trusted companion of Paul who served the congregations in Crete for a time."
+        fixed = cards.reword({**GOOD, "answer": source}, source, Script('{"question": "Who was Titus?", "answer": "{{c1::A helper}} of Paul", "extra": ""}'))
+        self.assertEqual(fixed["answer"], "A helper of Paul")
 
     def test_review_rejects_misleading_cards(self):
         source = "[9:4] Mark the men who are groaning. " + "Filler words here. " * 400 + "[9:6] Do not go near any man who has the mark."

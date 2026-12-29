@@ -42,14 +42,14 @@ It waits 3 seconds between pages, keeps pages for later runs in `cache`, and nev
 
 ## Checks on each card
 
-The model must give an exact quote from the source. The program rejects a card if the quote is not in the text, if a year is not in the text, or if the card breaks the format rules. It also drops near-duplicates within the week. The program adds the source name and link itself, so a model can't invent them.
+The model must give an exact quote from the source. The program rejects a card if the quote is not in the text, if a year is not in the text, or if the card breaks the format rules. It also drops cards that repeat each other within the week. The program adds the source name and link itself, so a model can't invent them.
 
 A matching quote does not prove that the answer is right, so there are four more steps:
 
 1. **Copied wording.** If a card repeats 12 or more words in a row from the source, the model rewrites it once. If it still copies, the card is rejected.
 2. **Bible references.** A reference stays only if the source gives it close to the quote. Otherwise it is removed and the card stays.
 3. **Review.** In a separate request, the model splits each card into claims and compares them with the text around its quote. One wrong claim rejects the card. A card that can't be reviewed is not used.
-4. **Priority.** The model compares all of the week's cards with each other. At most a third are marked essential, and cards that repeat the same fact in other words are left out.
+4. **Priority.** The model compares all of the week's cards with each other. At most a third are marked essential.
 
 The program itself rejects a card that says "despite" or "although" when the source makes no such contrast, because models miss that. The review is only as good as the model. On 12 cards with known answers, Gemma 4 12B passed all 6 correct ones and rejected 5 of 6 wrong ones. The sixth is the kind the contrast rule now rejects. Compare a new model with checked cards before relying on it.
 
@@ -60,6 +60,8 @@ The card rules are in `wol_cards/rules.txt`.
 On 28 December 2026, Gemma 3 4B (4-bit, on 4 CPU cores) wrote 17 cards from 6 of that week's 21 sources. The checks at that time kept 10. One of those 10 was wrong even though its quote was real: it said that the six men in Ezekiel 9 did the marking, but it was the man with the inkhorn. The review step came later. On 29 December, 4B approved a wrong card and rejected a right one with it, so treat 4B as too small for this job. That trial ran with JSON mode off, because the test server (llama-cpp-python) gave no answer within several minutes with it on.
 
 That week, Gemma 4 12B (in the cluster) read all 21 sources in 3 hours 28 minutes, before the four steps above existed. It kept 30 of 56 cards. A comparison with the sources found one misleading card, one card with a Bible reference that doesn't support it, and one question that gave away its answer. Three cards tested nearly the same fact, and four copied an answer or a sentence word for word.
+
+On 29 December, the same model and server version ran again with all the steps, on 6 of those sources. It kept 16 of 19 cards, and a comparison with the sources found none of them misleading. Two of the three rejected were a real failure and a repeat. The third was a correct card that the review misjudged.
 
 ## The weekly job
 
