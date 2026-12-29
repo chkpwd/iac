@@ -68,4 +68,4 @@ It never deletes or changes existing notes. If the week already has 30 cards in 
 | `DISCORD_WEBHOOK_URL`                           | Optional. Never printed.        |
 | `WOL_CARDS_OUT`, `WOL_CARDS_CACHE`              | Where to keep results and pages |
 
-In the cluster, a CronJob runs this on Mondays at 2 AM New York time. The Discord address comes from the `anki-cards` item in Bitwarden, in the field `webhook_url`. The job cannot start without it.
+In the cluster, a CronJob runs this on Mondays at 2 AM New York time. The Discord address comes from the `anki-jw-discord` item in Bitwarden, in the field `webhook_url`. The job cannot start without it.
