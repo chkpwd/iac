@@ -2,7 +2,7 @@ FROM docker.io/library/ubuntu:24.04
 
 # Keep Anki close to the desktop clients that sync the same collection.
 # renovate: datasource=pypi depName=aqt
-ARG ANKI_VERSION=26.9.4
+ARG ANKI_VERSION=26.11
 # renovate: datasource=github-tags depName=FooSoft/anki-connect
 ARG ANKICONNECT_VERSION=25.11.9.0
 
