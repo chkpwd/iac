@@ -110,7 +110,7 @@
               ]
             },
             "preferredChain": {
-              "description": "PreferredChain is the chain to use if the ACME server outputs multiple.\nPreferredChain is no guarantee that this one gets delivered by the ACME\nendpoint.\nFor example, for Let's Encrypt's DST cross-sign you would use:\n\"DST Root CA X3\" or \"ISRG Root X1\" for the newer Let's Encrypt root CA.\nThis value picks the first certificate bundle in the combined set of\nACME default and alternative chains that has a root-most certificate with\nthis value as its issuer's commonname.",
+              "description": "PreferredChain is the chain to use if the ACME server outputs multiple.\nPreferredChain is no guarantee that this one gets delivered by the ACME\nendpoint.\nFor example, for Let's Encrypt's DST cross-sign you would use:\n\"DST Root CA X3\" or \"ISRG Root X1\" for the newer Let's Encrypt root CA.\nThis value picks the first certificate bundle in the combined set of\nACME default and alternative chains that has a root-most certificate with\nthis value as its issuer's common name.",
               "maxLength": 64,
               "type": [
                 "string",
@@ -145,6 +145,18 @@
                 "null"
               ]
             },
+            "renewalInformationSource": {
+              "default": "ARI",
+              "description": "RenewalInformationSource allows fetching ACME Renewal Information from the ACME CA\nserver. Default is `ARI`.",
+              "enum": [
+                "ARI",
+                "None"
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "server": {
               "description": "Server is the URL used to access the ACME server's 'directory' endpoint.\nFor example, for Let's Encrypt's staging endpoint, you would use:\n\"https://acme-staging-v02.api.letsencrypt.org/directory\".\nOnly ACME v2 endpoints (i.e. RFC 8555) are supported.",
               "type": "string"
@@ -157,7 +169,7 @@
               ]
             },
             "solvers": {
-              "description": "Solvers is a list of challenge solvers that will be used to solve\nACME challenges for the matching domains.\nSolver configurations must be provided in order to obtain certificates\nfrom an ACME server.\nFor more information, see: https://cert-manager.io/docs/configuration/acme/",
+              "description": "Solvers is a list of challenge solvers that will be used to solve\nACME challenges for the matching domains.\nSolver configurations must be provided in order to obtain certificates\nfrom an ACME server, unless the ACME server pre-authorizes every\nidentifier on every order, including renewals, out of band\n(e.g. pre-validated domains), in which case solvers may be omitted\nand no Challenge resources will be created. If any identifier on an\norder is not pre-authorized and no solver matches it, the order will\nremain pending indefinitely, with only a Warning event recorded\nagainst it.\nFor more information, see: https://cert-manager.io/docs/configuration/acme/",
               "items": {
                 "additionalProperties": false,
                 "description": "An ACMEChallengeSolver describes how to solve ACME challenges for the issuer it is part of.\nA selector may be provided to use different solving strategies for different DNS names.\nOnly one of HTTP01 or DNS01 must be provided.",
@@ -565,6 +577,17 @@
                           "null"
                         ]
                       },
+                      "nameservers": {
+                        "description": "Nameservers defines a list of DNS nameservers to use for DNS01 propagation\nchecks. Each entry must be in the format `\u003chost\u003e:\u003cport\u003e` for plain DNS,\nwhere host may be an IP address or hostname, or\n`https://\u003cDoH RFC 8484 server address\u003e` for DNS over HTTPS. If not set,\nthe controller's configured global DNS01 recursive nameservers are used.\nWhen specified, this overrides the global nameservers for this solver\nonly, and disables the authoritative nameserver check.",
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "x-kubernetes-list-type": "atomic"
+                      },
                       "rfc2136": {
                         "additionalProperties": false,
                         "description": "Use RFC2136 (\"Dynamic Updates in the Domain Name System\") (https://datatracker.ietf.org/doc/rfc2136/)\nto manage DNS01 challenge records.",
@@ -816,7 +839,7 @@
                             ]
                           },
                           "parentRefs": {
-                            "description": "When solving an HTTP-01 challenge, cert-manager creates an HTTPRoute.\ncert-manager needs to know which parentRefs should be used when creating\nthe HTTPRoute. Usually, the parentRef references a Gateway. See:\nhttps://gateway-api.sigs.k8s.io/api-types/httproute/#attaching-to-gateways",
+                            "description": "When solving an HTTP-01 challenge, cert-manager creates an HTTPRoute.\ncert-manager needs to know which parentRefs should be used when creating\nthe HTTPRoute. Usually, the parentRef references a Gateway. See:\nhttps://gateway-api.sigs.k8s.io/reference/api-types/httproute/#attaching-to-gateways",
                             "items": {
                               "additionalProperties": false,
                               "description": "ParentReference identifies an API object (usually a Gateway) that can be considered\na parent of this resource (usually a route). There are two kinds of parent resources\nwith \"Core\" support:\n\n* Gateway (Gateway conformance profile)\n* Service (Mesh conformance profile, ClusterIP Services only)\n\nThis API may be extended in the future to support additional kinds of parent\nresources.\n\nThe API object must be valid in the cluster; the Group and Kind must\nbe registered in the cluster for this reference to be valid.",
@@ -4218,11 +4241,18 @@
                   ]
                 },
                 "tsgID": {
-                  "description": "TSGID is the Tenant Service Group ID used to scope the OAuth 2.0 access token,\nfor example \"1234567890\". The tsg_id: prefix is added automatically.\nThis field is required.",
+                  "description": "TSGID is the Tenant Service Group ID used to scope the OAuth 2.0 access token,\nfor example \"1234567890\". The tsg_id: prefix is added automatically.\nIt must be the 10-digit TSG ID of the tenant, not a workspace ID. If it is\nshorter than 10 digits, for example because a workspace ID was used by\nmistake, the Issuer does not become Ready and reports that the scope is\nnot in the format \"tsg_id:\u003cTSG_ID\u003e\". To issue certificates in a\nworkspace, set WorkspaceID as well.\nThis field is required.",
                   "type": "string"
                 },
                 "url": {
                   "description": "URL is the base URL for the NGTS API endpoint.\nDefaults to \"https://api.strata.paloaltonetworks.com/ngts\" if not set.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "workspaceID": {
+                  "description": "WorkspaceID is the ID of the NGTS workspace to send requests to,\nfor example \"1001\". When set, it is sent as the workspace_id query\nparameter on every NGTS API request. It does not replace TSGID: the\naccess token is still scoped to the tenant, so TSGID must remain the\ntenant's 10-digit TSG ID. If not set, no workspace is sent.",
                   "type": [
                     "string",
                     "null"

@@ -567,7 +567,7 @@ For example, for Let&#39;s Encrypt&#39;s DST cross-sign you would use:
 &#34;DST Root CA X3&#34; or &#34;ISRG Root X1&#34; for the newer Let&#39;s Encrypt root CA.
 This value picks the first certificate bundle in the combined set of
 ACME default and alternative chains that has a root-most certificate with
-this value as its issuer&#39;s commonname. maxLength: 64">
+this value as its issuer&#39;s common name. maxLength: 64">
   <span class="prop-name">preferredChain</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">PreferredChain is the chain to use if the ACME server outputs multiple.
@@ -577,7 +577,7 @@ For example, for Let&#39;s Encrypt&#39;s DST cross-sign you would use:
 &#34;DST Root CA X3&#34; or &#34;ISRG Root X1&#34; for the newer Let&#39;s Encrypt root CA.
 This value picks the first certificate bundle in the combined set of
 ACME default and alternative chains that has a root-most certificate with
-this value as its issuer&#39;s commonname.<div class="leaf-constraints">
+this value as its issuer&#39;s common name.<div class="leaf-constraints">
 <div class="schema-constraint" title="maxLength: 64"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">64</code></div></div>
   </div>
 </div>
@@ -625,6 +625,15 @@ Supported profiles are listed by the server&#39;s ACME directory URL.">
 Supported profiles are listed by the server&#39;s ACME directory URL.
   </div>
 </div>
+<div class="prop-leaf" data-prop-row data-path="spec.acme.renewalInformationSource" data-path-key="|spec|acme|renewalInformationSource|" data-parent-path="spec.acme" data-name="renewalInformationSource" data-text="RenewalInformationSource allows fetching ACME Renewal Information from the ACME CA
+server. Default is `ARI`. enum: ARI, None">
+  <span class="prop-name">renewalInformationSource</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">RenewalInformationSource allows fetching ACME Renewal Information from the ACME CA
+server. Default is `ARI`.<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: ARI, None"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">ARI, None</code></div></div>
+  </div>
+</div>
 <div class="prop-leaf" data-prop-row data-path="spec.acme.server" data-path-key="|spec|acme|server|" data-parent-path="spec.acme" data-name="server" data-text="Server is the URL used to access the ACME server&#39;s &#39;directory&#39; endpoint.
 For example, for Let&#39;s Encrypt&#39;s staging endpoint, you would use:
 &#34;https://acme-staging-v02.api.letsencrypt.org/directory&#34;.
@@ -662,7 +671,13 @@ Defaults to false.
 <details class="prop" data-prop-row data-path="spec.acme.solvers" data-path-key="|spec|acme|solvers|" data-parent-path="spec.acme" data-name="solvers" data-text="Solvers is a list of challenge solvers that will be used to solve
 ACME challenges for the matching domains.
 Solver configurations must be provided in order to obtain certificates
-from an ACME server.
+from an ACME server, unless the ACME server pre-authorizes every
+identifier on every order, including renewals, out of band
+(e.g. pre-validated domains), in which case solvers may be omitted
+and no Challenge resources will be created. If any identifier on an
+order is not pre-authorized and no solver matches it, the order will
+remain pending indefinitely, with only a Warning event recorded
+against it.
 For more information, see: https://cert-manager.io/docs/configuration/acme/">
 <summary>
   <span class="prop-name">solvers</span>
@@ -671,7 +686,13 @@ For more information, see: https://cert-manager.io/docs/configuration/acme/">
 <div class="prop-content"><div class="prop-desc">Solvers is a list of challenge solvers that will be used to solve
 ACME challenges for the matching domains.
 Solver configurations must be provided in order to obtain certificates
-from an ACME server.
+from an ACME server, unless the ACME server pre-authorizes every
+identifier on every order, including renewals, out of band
+(e.g. pre-validated domains), in which case solvers may be omitted
+and no Challenge resources will be created. If any identifier on an
+order is not pre-authorized and no solver matches it, the order will
+remain pending indefinitely, with only a Warning event recorded
+against it.
 For more information, see: https://cert-manager.io/docs/configuration/acme/</div>
   <div class="prop-children">
 <details class="prop" data-prop-row data-path="spec.acme.solvers[].dns01" data-path-key="|spec|acme|solvers[]|dns01|" data-parent-path="spec.acme.solvers" data-name="dns01" data-text="Configures cert-manager to attempt to complete authorizations by
@@ -1164,6 +1185,24 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   </div>
 </div>
 </details>
+<div class="prop-leaf" data-prop-row data-path="spec.acme.solvers[].dns01.nameservers" data-path-key="|spec|acme|solvers[]|dns01|nameservers|" data-parent-path="spec.acme.solvers[].dns01" data-name="nameservers" data-text="Nameservers defines a list of DNS nameservers to use for DNS01 propagation
+checks. Each entry must be in the format `&lt;host&gt;:&lt;port&gt;` for plain DNS,
+where host may be an IP address or hostname, or
+`https://&lt;DoH RFC 8484 server address&gt;` for DNS over HTTPS. If not set,
+the controller&#39;s configured global DNS01 recursive nameservers are used.
+When specified, this overrides the global nameservers for this solver
+only, and disables the authoritative nameserver check.">
+  <span class="prop-name">nameservers</span>
+  <span class="type-badge">[]string</span>
+  <div class="leaf-desc">Nameservers defines a list of DNS nameservers to use for DNS01 propagation
+checks. Each entry must be in the format `&lt;host&gt;:&lt;port&gt;` for plain DNS,
+where host may be an IP address or hostname, or
+`https://&lt;DoH RFC 8484 server address&gt;` for DNS over HTTPS. If not set,
+the controller&#39;s configured global DNS01 recursive nameservers are used.
+When specified, this overrides the global nameservers for this solver
+only, and disables the authoritative nameserver check.
+  </div>
+</div>
 <details class="prop" data-prop-row data-path="spec.acme.solvers[].dns01.rfc2136" data-path-key="|spec|acme|solvers[]|dns01|rfc2136|" data-parent-path="spec.acme.solvers[].dns01" data-name="rfc2136" data-text="Use RFC2136 (&#34;Dynamic Updates in the Domain Name System&#34;) (https://datatracker.ietf.org/doc/rfc2136/)
 to manage DNS01 challenge records.">
 <summary>
@@ -1551,7 +1590,7 @@ while solving HTTP-01 challenges.
 <details class="prop" data-prop-row data-path="spec.acme.solvers[].http01.gatewayHTTPRoute.parentRefs" data-path-key="|spec|acme|solvers[]|http01|gatewayHTTPRoute|parentRefs|" data-parent-path="spec.acme.solvers[].http01.gatewayHTTPRoute" data-name="parentRefs" data-text="When solving an HTTP-01 challenge, cert-manager creates an HTTPRoute.
 cert-manager needs to know which parentRefs should be used when creating
 the HTTPRoute. Usually, the parentRef references a Gateway. See:
-https://gateway-api.sigs.k8s.io/api-types/httproute/#attaching-to-gateways">
+https://gateway-api.sigs.k8s.io/reference/api-types/httproute/#attaching-to-gateways">
 <summary>
   <span class="prop-name">parentRefs</span>
   <span class="type-badge">[]object</span>
@@ -1559,7 +1598,7 @@ https://gateway-api.sigs.k8s.io/api-types/httproute/#attaching-to-gateways">
 <div class="prop-content"><div class="prop-desc">When solving an HTTP-01 challenge, cert-manager creates an HTTPRoute.
 cert-manager needs to know which parentRefs should be used when creating
 the HTTPRoute. Usually, the parentRef references a Gateway. See:
-https://gateway-api.sigs.k8s.io/api-types/httproute/#attaching-to-gateways</div>
+https://gateway-api.sigs.k8s.io/reference/api-types/httproute/#attaching-to-gateways</div>
   <div class="prop-children">
 <div class="prop-leaf" data-prop-row data-path="spec.acme.solvers[].http01.gatewayHTTPRoute.parentRefs[].group" data-path-key="|spec|acme|solvers[]|http01|gatewayHTTPRoute|parentRefs[]|group|" data-parent-path="spec.acme.solvers[].http01.gatewayHTTPRoute.parentRefs" data-name="group" data-text="Group is the group of the referent.
 When unspecified, &#34;gateway.networking.k8s.io&#34; is inferred.
@@ -5838,11 +5877,21 @@ Defaults to &#34;https://auth.apps.paloaltonetworks.com/oauth2/access_token&#34;
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.venafi.ngts.tsgID" data-path-key="|spec|venafi|ngts|tsgID|" data-parent-path="spec.venafi.ngts" data-name="tsgID" data-text="TSGID is the Tenant Service Group ID used to scope the OAuth 2.0 access token,
 for example &#34;1234567890&#34;. The tsg_id: prefix is added automatically.
+It must be the 10-digit TSG ID of the tenant, not a workspace ID. If it is
+shorter than 10 digits, for example because a workspace ID was used by
+mistake, the Issuer does not become Ready and reports that the scope is
+not in the format &#34;tsg_id:&lt;TSG_ID&gt;&#34;. To issue certificates in a
+workspace, set WorkspaceID as well.
 This field is required.">
   <span class="prop-name">tsgID</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">TSGID is the Tenant Service Group ID used to scope the OAuth 2.0 access token,
 for example &#34;1234567890&#34;. The tsg_id: prefix is added automatically.
+It must be the 10-digit TSG ID of the tenant, not a workspace ID. If it is
+shorter than 10 digits, for example because a workspace ID was used by
+mistake, the Issuer does not become Ready and reports that the scope is
+not in the format &#34;tsg_id:&lt;TSG_ID&gt;&#34;. To issue certificates in a
+workspace, set WorkspaceID as well.
 This field is required.
   </div>
 </div>
@@ -5852,6 +5901,20 @@ Defaults to &#34;https://api.strata.paloaltonetworks.com/ngts&#34; if not set.">
   <span class="type-badge">string</span>
   <div class="leaf-desc">URL is the base URL for the NGTS API endpoint.
 Defaults to &#34;https://api.strata.paloaltonetworks.com/ngts&#34; if not set.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.venafi.ngts.workspaceID" data-path-key="|spec|venafi|ngts|workspaceID|" data-parent-path="spec.venafi.ngts" data-name="workspaceID" data-text="WorkspaceID is the ID of the NGTS workspace to send requests to,
+for example &#34;1001&#34;. When set, it is sent as the workspace_id query
+parameter on every NGTS API request. It does not replace TSGID: the
+access token is still scoped to the tenant, so TSGID must remain the
+tenant&#39;s 10-digit TSG ID. If not set, no workspace is sent.">
+  <span class="prop-name">workspaceID</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">WorkspaceID is the ID of the NGTS workspace to send requests to,
+for example &#34;1001&#34;. When set, it is sent as the workspace_id query
+parameter on every NGTS API request. It does not replace TSGID: the
+access token is still scoped to the tenant, so TSGID must remain the
+tenant&#39;s 10-digit TSG ID. If not set, no workspace is sent.
   </div>
 </div>
   </div>
