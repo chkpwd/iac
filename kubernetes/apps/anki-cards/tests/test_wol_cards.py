@@ -19,6 +19,9 @@ GOOD = {"type": "basic", "question": "Who was Titus?", "answer": "A companion", 
 TEXT = "[1:4] Titus was a companion\u200b of [1:5] Paul in 61 C.E. and served in Crete."
 
 
+YES = '{"claims": [{"claim": "Titus helped Paul", "excerpt_says": "Titus was a companion of Paul", "agrees": true}]}'   # a passed review
+
+
 class FakeOpener:
     """Serves pages from a dict. A str is a page, a tuple is a redirect, an int is an error."""
 
@@ -132,7 +135,7 @@ class CardsTest(unittest.TestCase):
     def test_checks(self):
         self.assertEqual(cards.problems(GOOD, TEXT), [])
         for change, reason in (({"quote": "Titus was a friend of Paul"}, "quote is not"), ({"quote": ""}, "quote is missing"),
-                               ({"answer": "He served in 62 C.E."}, "year 62"),
+                               ({"answer": "He served in 62 C.E."}, "year 62"), ({"question": "Why did Titus serve despite his fear?"}, "contrast"),
                                ({"type": "cloze"}, "cloze"), ({"question": "Who does the article name?"}, "leans"),
                                ({"priority": 12}, "priority"), ({"deck": "Other"}, "deck")):
             found = cards.problems({**GOOD, **change}, TEXT)
@@ -165,7 +168,7 @@ class CardsTest(unittest.TestCase):
         card = {**GOOD, "answer": source, "extra": source, "quote": source[:40], "bible_reference": ""}
         self.assertEqual(cards.copied("He {{c1::served the}} congregations in Crete.", source), 5)
         self.assertEqual(cards.problems(card, source), ["wording is copied from the source"])
-        fixed = cards.check(card, source, Script('{"question": "Who was Titus?", "answer": "Paul\'s helper", "extra": ""}', '{"correct": true}'))
+        fixed = cards.check(card, source, Script('{"question": "Who was Titus?", "answer": "Paul\'s helper", "extra": ""}', YES))
         self.assertEqual((fixed["card"]["answer"], fixed["card"]["extra"], fixed["problems"]), ("Paul's helper", "", []))
         self.assertEqual(cards.check(card, source, Script("no", "no"))["problems"], ["wording is copied from the source"])
 
@@ -174,7 +177,7 @@ class CardsTest(unittest.TestCase):
         card = {"quote": "Nimrod was a mighty hunter who built", "bible_reference": "Genesis 11:9"}
         self.assertEqual(cards.near_references(card, source), "")
         self.assertEqual(cards.near_references({**card, "bible_reference": "Genesis 11:9; 10:8, 9"}, source), "Genesis 10:8, 9")
-        self.assertEqual(cards.check({**GOOD, "bible_reference": "Titus 3:1"}, TEXT, Script('{"correct": true}'))["card"]["bible_reference"], "")
+        self.assertEqual(cards.check({**GOOD, "bible_reference": "Titus 3:1"}, TEXT, Script(YES))["card"]["bible_reference"], "")
         self.assertEqual(cards.near_references({**card, "bible_reference": "[1:4]", "quote": GOOD["quote"]}, TEXT), "[1:4]")
 
     def test_review_rejects_misleading_cards(self):
@@ -182,10 +185,10 @@ class CardsTest(unittest.TestCase):
         near = cards.excerpt("go near any man who has the mark", source)
         self.assertIn("has the mark.", near)
         self.assertLess(len(near), 3001)
-        for reply, reason in (('{"correct": false, "mistake": "They were spared"}', "review: They were spared"), ('{"correct": "yes"}', "review: no clear verdict"),
+        for reply, reason in ((YES.replace("true", "false"), 'review: "Titus helped Paul" but'), (YES.replace("true", '"yes"'), "review: "), ('{"claims": []}', "could not be reviewed"),
                               ("[]", "could not be reviewed")):
             self.assertIn(reason, cards.check(GOOD, TEXT, Script(reply, reply))["problems"][0])
-        self.assertEqual(cards.check(GOOD, TEXT, Script('{"correct": true}'))["problems"], [])
+        self.assertEqual(cards.check(GOOD, TEXT, Script(YES))["problems"], [])
 
     def test_whole_handoff(self):
         class Model:
@@ -195,7 +198,7 @@ class CardsTest(unittest.TestCase):
             def ask(self, system, user, max_tokens, json_mode):
                 self.asked += 1
                 if system == cards.REVIEW:
-                    return '{"correct": true}'
+                    return YES
                 if system == cards.RANK:
                     return '{"essential": [1], "supplementary": []}'
                 return "```json\n" + json.dumps({"cards": [{**GOOD, "answer": "A <b> friend", "bible_reference": "[1:4]"}, {**GOOD, "quote": "made up words that are not there"}]}) + "\n```"

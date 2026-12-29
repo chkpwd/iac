@@ -48,10 +48,10 @@ A matching quote does not prove that the answer is right, so there are four more
 
 1. **Copied wording.** If a card repeats 12 or more words in a row from the source, the model rewrites it once. If it still copies, the card is rejected.
 2. **Bible references.** A reference stays only if the source gives it close to the quote. Otherwise it is removed and the card stays.
-3. **Review.** In a separate request, the model compares each card with the text around its quote and rejects it if the meaning is wrong. A card that can't be reviewed is not used.
+3. **Review.** In a separate request, the model splits each card into claims and compares them with the text around its quote. One wrong claim rejects the card. A card that can't be reviewed is not used.
 4. **Priority.** The model compares all of the week's cards with each other. At most a third are marked essential, and cards that repeat the same fact in other words are left out.
 
-The review is only as good as the model. Compare a new model with checked cards before relying on it.
+The program itself rejects a card that says "despite" or "although" when the source makes no such contrast, because models miss that. The review is only as good as the model. On 12 cards with known answers, Gemma 4 12B passed all 6 correct ones and rejected 5 of 6 wrong ones. The sixth is the kind the contrast rule now rejects. Compare a new model with checked cards before relying on it.
 
 The card rules are in `wol_cards/rules.txt`.
 

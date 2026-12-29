@@ -56,12 +56,12 @@ class Model:
 
 REVIEW = """You check a Bible flashcard against an excerpt from its source. Use only the excerpt, not your memory.
 
-First fill in "groups": each person or group in the excerpt that matters for this card, what they did, and what happened to them. Include anyone treated as an exception.
-Then set "correct". It is false if the card says something untrue according to the excerpt: an action given to the wrong person, two groups mixed up, a reversed meaning, or a cause the excerpt does not give. It is true if the card's meaning agrees with the excerpt. Different wording, a simpler explanation or a detail left out does not make a card false.
-If it is false, say what is untrue in "mistake". Otherwise leave "mistake" empty.
+Split the card into 2 to 4 short, separate claims. A question also makes claims: "Why did Tom leave despite his promise?" claims that Tom left and that Tom had made a promise. Name who each claim is about.
+For each claim, fill in "excerpt_says": a few words on who the excerpt says did this or was like this. If the excerpt treats people in two groups, say which group.
+Then set "agrees" to false if the claim gives something to the wrong person or group, reverses the meaning, gives an old view as the current one, or states something that the excerpt does not say. Different wording or a detail left out still agrees.
 
 Reply with JSON only:
-{"groups":"","correct":true,"mistake":""}"""
+{"claims":[{"claim":"","excerpt_says":"","agrees":true}]}"""
 REWORD = """Rewrite a flashcard whose wording is copied from its source. Keep the meaning, names, numbers and dates exactly the same, and add nothing. Use your own short, plain sentences. Never keep more than 8 words in a row from the original. If a part has {{c1::hidden words}}, keep that marking around the same hidden words. Leave an empty part empty.
 
 Reply with JSON only:
@@ -134,7 +134,7 @@ def copied(text, source):
     return best
 
 
-def excerpt(quote, source, around=1500):
+def excerpt(quote, source, around=1000):
     """The part of the source near the quote. Bible labels and quote marks make the position approximate."""
     text = norm(source)
     middle = int((text.find(norm(quote)) + len(quote) / 2) / max(len(text), 1) * len(source))
@@ -183,9 +183,11 @@ def review(card, source, model):
         verdict = ask_json(model, REVIEW, user, 600)
     except RuntimeError as e:
         return f"could not be reviewed: {e}"
-    if verdict.get("correct") is True:
-        return None
-    return f"review: {verdict.get('mistake') or 'no clear verdict'}"
+    claims = verdict.get("claims")
+    if not isinstance(claims, list) or not claims or not all(isinstance(c, dict) for c in claims):
+        return "could not be reviewed: no claims in the answer"
+    wrong = next((c for c in claims if c.get("agrees") is not True), None)
+    return wrong and f"review: \"{wrong.get('claim')}\" but the source says: {wrong.get('excerpt_says')}"
 
 
 def problems(card, source):
@@ -216,6 +218,9 @@ def problems(card, source):
         found.append("unknown deck or no subject")
     if str(card.get("priority")) not in ("1", "2", "3"):
         found.append("bad priority")
+    contrast = r"\b(despite|in spite of|although|even though)\b"
+    if quote and re.search(contrast, question + " " + answer, re.I) and not re.search(contrast, excerpt(quote, source), re.I):
+        found.append("the card makes a contrast that the source does not")   # models miss this in the review
     for year in re.findall(r"\b\d{2,4}\b(?= (?:B\.)?C\.E)", " ".join((question, answer, get("extra")))):
         if not re.search(rf"\b{year}\b", source):
             found.append(f"year {year} is not in the source")
