@@ -1,0 +1,54 @@
+---
+- name: Create directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ steamos_ai_model_dir }}"
+    - "{{ steamos_ai_dir }}/llama-swap-{{ steamos_ai_llama_swap_version }}"
+    - "{{ ansible_facts['user_dir'] }}/.config/systemd/user"
+
+- name: Download release archives
+  ansible.builtin.get_url:
+    url: "{{ item.url }}"
+    dest: "{{ steamos_ai_dir }}/{{ item.url | basename }}"
+    checksum: "{{ item.checksum }}"
+    mode: "0644"
+  loop:
+    - url: "{{ steamos_ai_llamacpp_url }}/llama-{{ steamos_ai_llamacpp_version }}-bin-ubuntu-cuda-12.8-x64.tar.gz"
+      checksum: "{{ steamos_ai_llamacpp_checksum }}"
+    - url: "{{ steamos_ai_llamacpp_url }}/cudart-llama-{{ steamos_ai_llamacpp_version }}-bin-ubuntu-cuda-12.8-x64.tar.gz"
+      checksum: "{{ steamos_ai_cudart_checksum }}"
+    - url: "{{ steamos_ai_llama_swap_url }}/llama-swap_{{ steamos_ai_llama_swap_version }}_linux_amd64.tar.gz"
+      checksum: "{{ steamos_ai_llama_swap_checksum }}"
+  vars:
+    steamos_ai_llamacpp_url: https://github.com/ggml-org/llama.cpp/releases/download/{{ steamos_ai_llamacpp_version }}
+    steamos_ai_llama_swap_url: https://github.com/mostlygeek/llama-swap/releases/download/v{{ steamos_ai_llama_swap_version }}
+  loop_control:
+    label: "{{ item.url | basename }}"
+
+- name: Extract release archives
+  ansible.builtin.unarchive:
+    src: "{{ steamos_ai_dir }}/{{ item.archive }}"
+    dest: "{{ steamos_ai_dir }}/{{ item.dest | default('') }}"
+    remote_src: true
+    creates: "{{ steamos_ai_dir }}/{{ item.creates }}"
+  loop:
+    - archive: llama-{{ steamos_ai_llamacpp_version }}-bin-ubuntu-cuda-12.8-x64.tar.gz
+      creates: llama-{{ steamos_ai_llamacpp_version }}/llama-server
+    - archive: cudart-llama-{{ steamos_ai_llamacpp_version }}-bin-ubuntu-cuda-12.8-x64.tar.gz
+      creates: cudart-llama-{{ steamos_ai_llamacpp_version }}-bin-ubuntu-cuda-12.8-x64/libcudart.so.12
+    - archive: llama-swap_{{ steamos_ai_llama_swap_version }}_linux_amd64.tar.gz
+      dest: llama-swap-{{ steamos_ai_llama_swap_version }}
+      creates: llama-swap-{{ steamos_ai_llama_swap_version }}/llama-swap
+  notify: Restart llama-swap
+
+- name: Check for missing shared libraries
+  ansible.builtin.command: ldd {{ steamos_ai_llama_dir }}/llama-server {{ steamos_ai_llama_dir }}/libggml-cuda.so
+  environment:
+    LD_LIBRARY_PATH: "{{ steamos_ai_library_path }}"
+  register: steamos_ai_ldd
+  changed_when: false
+  failed_when: steamos_ai_ldd.rc != 0 or 'not found' in steamos_ai_ldd.stdout
+  when: not ansible_check_mode

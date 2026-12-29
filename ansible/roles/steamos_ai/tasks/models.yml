@@ -1,0 +1,43 @@
+---
+- name: Build flat list of files to download (shards + projectors)
+  ansible.builtin.set_fact:
+    _steamos_ai_files: "{{ _steamos_ai_files | default([]) + _new }}"
+  vars:
+    _names: "{{ item.files | default([item.file]) + ([item.mmproj] if item.mmproj is defined else []) }}"
+    _new: >-
+      {%- set out = [] -%}
+      {%- for name in _names -%}
+      {%- set _ = out.append({'repo': item.repo, 'file': name, 'dest': (item.dir | default('.')) + '/' + (name | basename)}) -%}
+      {%- endfor -%}
+      {{ out }}
+  loop: "{{ steamos_ai_models }}"
+  loop_control:
+    label: "{{ item.repo }}"
+
+- name: Create model subdirectories
+  ansible.builtin.file:
+    path: "{{ steamos_ai_model_dir }}/{{ item }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ steamos_ai_models | selectattr('dir', 'defined') | map(attribute='dir') | unique }}"
+
+# get_url re-downloads existing files here: Hugging Face ignores If-Modified-Since.
+- name: Check for existing model files
+  ansible.builtin.stat:
+    path: "{{ steamos_ai_model_dir }}/{{ item.dest }}"
+    get_checksum: false
+  loop: "{{ _steamos_ai_files }}"
+  loop_control:
+    label: "{{ item.file }}"
+  register: steamos_ai_model_stat
+
+- name: Download models
+  when: not item.stat.exists
+  ansible.builtin.get_url:
+    url: https://huggingface.co/{{ item.item.repo }}/resolve/main/{{ item.item.file }}
+    dest: "{{ steamos_ai_model_dir }}/{{ item.item.dest }}"
+    mode: "0644"
+    timeout: 60
+  loop: "{{ steamos_ai_model_stat.results }}"
+  loop_control:
+    label: "{{ item.item.file }}"

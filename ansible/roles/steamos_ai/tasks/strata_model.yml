@@ -1,0 +1,99 @@
+---
+- name: Check for a prepared {{ strata_model.id }}
+  ansible.builtin.stat:
+    path: "{{ steamos_ai_strata_home }}/{{ strata_model.id }}-{{ steamos_ai_strata_version }}.json"
+  register: steamos_ai_strata_config
+
+# First start downloads the engine, converts the model and writes its run config.
+# Strata names converted copies by base model and quant only, so two variants of
+# the same model need separate data folders (strata_data). Saved launches clash the
+# same way, so those models keep their state in that folder too.
+- name: Prepare {{ strata_model.id }}
+  when: not steamos_ai_strata_config.stat.exists
+  environment:
+    XDG_RUNTIME_DIR: /run/user/{{ ansible_facts['user_uid'] }}
+    STRATA_UPDATE_FEED: https://github.com/Niko1221/Strata/releases/download/{{ steamos_ai_strata_release }}
+  vars:
+    _data: "{{ steamos_ai_strata_home }}/{{ strata_model.strata_data | default('data') }}"
+    _state: "{{ (_data + '/state') if strata_model.strata_data is defined else (steamos_ai_strata_home + '/.local/state') }}"
+    _config: "{{ (_data + '/config') if strata_model.strata_data is defined else (steamos_ai_strata_home + '/.config') }}"
+  block:
+    - name: Check no game is running
+      ansible.builtin.command: pgrep -f 'SteamLaunch AppId=[0-9]'
+      register: steamos_ai_game
+      changed_when: false
+      failed_when: steamos_ai_game.rc == 0
+
+    - name: Free the GPU
+      ansible.builtin.systemd_service:
+        name: llama-swap.service
+        scope: user
+        state: stopped
+      failed_when: false # not installed yet on a first run
+
+    # HOME is set on the command: as a task environment it breaks async polling.
+    - name: Convert and test-start {{ strata_model.id }}
+      ansible.builtin.command:
+        argv: >-
+          {{
+            ['env', 'HOME=' + steamos_ai_strata_home, 'XDG_STATE_HOME=' + _state, 'XDG_CONFIG_HOME=' + _config,
+             steamos_ai_strata_bin, 'launch', '--no-tui', '--yes', '--vision', 'off',
+             '--model-path', steamos_ai_model_dir + '/' + strata_model.model,
+             '--data-dir', _data,
+             '--port', steamos_ai_strata_setup_port | string]
+            + (strata_model.strata_args | default('')).split()
+          }}
+      changed_when: true
+      async: 3600
+      poll: 15
+
+    - name: Find the run config
+      ansible.builtin.find:
+        paths: "{{ _state }}/strata/launch"
+        patterns: "*.json"
+        excludes: "*.choices.json"
+      register: steamos_ai_strata_written
+
+    - name: Read the run config
+      ansible.builtin.slurp:
+        src: "{{ (steamos_ai_strata_written.files | sort(attribute='mtime') | last).path }}"
+      register: steamos_ai_strata_run
+
+    - name: Check the run config uses this model's files
+      ansible.builtin.assert:
+        that:
+          - (steamos_ai_model_dir + '/' + strata_model.model + '/') in _run
+          - (_data + '/') in _run
+        fail_msg: Strata wrote a run config for another model; not saving it.
+      vars:
+        _run: "{{ steamos_ai_strata_run.content | b64decode }}"
+
+    - name: Save the run config
+      ansible.builtin.copy:
+        src: "{{ (steamos_ai_strata_written.files | sort(attribute='mtime') | last).path }}"
+        dest: "{{ steamos_ai_strata_home }}/{{ strata_model.id }}-{{ steamos_ai_strata_version }}.json"
+        remote_src: true
+        mode: "0600"
+      notify: Restart llama-swap
+
+  always:
+    - name: Stop the test start
+      ansible.builtin.command:
+        argv:
+          - env
+          - HOME={{ steamos_ai_strata_home }}
+          - XDG_STATE_HOME={{ _state }}
+          - XDG_CONFIG_HOME={{ _config }}
+          - "{{ steamos_ai_strata_bin }}"
+          - launch
+          - --stop
+          - --yes
+      changed_when: true
+      failed_when: false
+
+    - name: Bring the AI service back
+      ansible.builtin.systemd_service:
+        name: llama-swap.service
+        scope: user
+        state: started
+      failed_when: false # not installed yet on a first run

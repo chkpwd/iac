@@ -1,0 +1,39 @@
+---
+- name: Configure llama-swap
+  ansible.builtin.template:
+    src: templates/llama-swap.yaml.j2
+    dest: "{{ steamos_ai_dir }}/llama-swap.yaml"
+    mode: "0600"
+  diff: false # may contain the API key
+  notify: Restart llama-swap
+
+- name: Create llama-swap systemd service
+  ansible.builtin.template:
+    src: templates/llama-swap.service.j2
+    dest: "{{ ansible_facts['user_dir'] }}/.config/systemd/user/llama-swap.service"
+    mode: "0644"
+  notify: Restart llama-swap
+
+- name: Enable and start llama-swap
+  when: not ansible_check_mode
+  ansible.builtin.systemd_service:
+    name: llama-swap.service
+    scope: user
+    state: started
+    enabled: true
+    daemon_reload: true
+  environment:
+    XDG_RUNTIME_DIR: /run/user/{{ ansible_facts['user_uid'] }}
+
+- name: Apply pending restarts
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for the API
+  ansible.builtin.uri:
+    url: http://127.0.0.1:{{ steamos_ai_port }}/health
+    return_content: false
+  register: steamos_ai_health
+  until: steamos_ai_health.status == 200
+  retries: 10
+  delay: 3
+  when: not ansible_check_mode

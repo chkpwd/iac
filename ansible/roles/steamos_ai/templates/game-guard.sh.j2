@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# {{ ansible_managed }}
+# Pauses inference (and frees VRAM) while Steam has a game running.
+# Steam wraps every launch, non-Steam shortcuts included, in "reaper SteamLaunch".
+api=http://127.0.0.1:{{ steamos_ai_port }}/api/models
+auth=({% if steamos_ai_api_key %}-H {{ ('Authorization: Bearer ' ~ steamos_ai_api_key) | quote }}{% endif %})
+last=""
+
+while true; do
+  action=resume
+  pgrep -f 'SteamLaunch AppId=[0-9]' >/dev/null && action=pause
+  # A restarted llama-swap forgets it was paused, so key on its PID too.
+  state="$action $(systemctl --user show -p MainPID --value llama-swap.service)"
+  if [[ $state != "$last" ]] && curl -fsS -m 30 -X POST "${auth[@]}" "$api/$action" >/dev/null; then
+    echo "inference: $action"
+    last=$state
+  fi
+  sleep 3
+done

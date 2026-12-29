@@ -1,0 +1,18 @@
+---
+- name: Restart llama-swap
+  ansible.builtin.systemd_service:
+    name: llama-swap.service
+    scope: user
+    state: restarted
+    daemon_reload: true
+  environment:
+    XDG_RUNTIME_DIR: /run/user/{{ ansible_facts['user_uid'] }}
+
+- name: Restart game guard
+  ansible.builtin.systemd_service:
+    name: game-guard.service
+    scope: user
+    state: restarted
+    daemon_reload: true
+  environment:
+    XDG_RUNTIME_DIR: /run/user/{{ ansible_facts['user_uid'] }}

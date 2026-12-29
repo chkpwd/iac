@@ -1,0 +1,31 @@
+---
+- name: Download Strata {{ steamos_ai_strata_release }}
+  ansible.builtin.get_url:
+    url: https://github.com/Niko1221/Strata/releases/download/{{ steamos_ai_strata_release }}/strata-control-{{ steamos_ai_strata_version }}-linux-x86_64.tar.gz
+    dest: "{{ steamos_ai_dir }}/strata-control-{{ steamos_ai_strata_version }}-linux-x86_64.tar.gz"
+    checksum: "{{ steamos_ai_strata_checksum }}"
+    mode: "0644"
+
+- name: Create Strata directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ steamos_ai_dir }}/strata-{{ steamos_ai_strata_version }}"
+    - "{{ steamos_ai_strata_home }}"
+
+- name: Extract Strata
+  ansible.builtin.unarchive:
+    src: "{{ steamos_ai_dir }}/strata-control-{{ steamos_ai_strata_version }}-linux-x86_64.tar.gz"
+    dest: "{{ steamos_ai_dir }}/strata-{{ steamos_ai_strata_version }}"
+    remote_src: true
+    creates: "{{ steamos_ai_strata_bin }}"
+
+- name: Prepare Strata models
+  when: not ansible_check_mode
+  ansible.builtin.include_tasks: strata_model.yml
+  loop: "{{ _steamos_ai_strata_models }}"
+  loop_control:
+    loop_var: strata_model
+    label: "{{ strata_model.id }}"
