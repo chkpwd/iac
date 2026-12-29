@@ -33,10 +33,13 @@ spec:
           main:
             image:
               repository: ghcr.io/chkpwd/yokome
-              tag: latest@sha256:c005f073f68d0f0ceb80d00cfbd3c7efdcb4bb588ec31d41a9b68ec3fc44616a
+              tag: latest@sha256:61a69d111f22b3a5a7fde4a0fc34d53f44541e6594b7d947c400902d2a5783b1
             env:
               PORT: &port 8080
               JELLYFIN_URL: http://jellyfin.media.svc.cluster.local:8096
+              ANKI_URL: http://anki.tools.svc.cluster.local:8765
+              ANKI_DECK: "Yokome::Test" # until the first cards have been checked
+              ANKI_SYNC: "true"
               LOG_REPORTS: "true" # for the first test with the TV
             envFrom:
               - secretRef:
@@ -64,7 +67,7 @@ spec:
                 cpu: 10m
                 memory: 64Mi
               limits:
-                memory: 256Mi
+                memory: 1Gi # cutting a picture from a 4K file takes about 300Mi
     service:
       yokome:
         controller: yokome
@@ -108,9 +111,13 @@ spec:
                   - ports:
                       - port: "8080"
                         protocol: TCP
-              # When both pods share a node, Cilium takes Jellyfin's replies for new
-              # connections and drops them. They arrive on random ports.
+              # When both pods share a node, Cilium takes replies from Jellyfin and Anki
+              # for new connections and drops them. They arrive on random ports.
               - fromEndpoints:
                   - matchLabels:
                       app.kubernetes.io/name: jellyfin
                       app.kubernetes.io/instance: jellyfin
+                  - matchLabels:
+                      k8s:io.kubernetes.pod.namespace: tools
+                      app.kubernetes.io/name: anki
+                      app.kubernetes.io/instance: anki
