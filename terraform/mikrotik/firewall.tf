@@ -17,8 +17,6 @@ locals {
     { address = local.lease_addr["hisense-android-tv"], comment = "hisense-android-tv", list = "iot_wan_allow" },
     { address = local.lease_addr["es8-02"], comment = "Echo Show 8", list = "iot_wan_allow" },
     { address = local.lease_addr["es8-01"], comment = "Echo Show 8", list = "iot_wan_allow" },
-    { address = local.lease_addr["es8-01"], comment = "es8-01", list = "es8_peers" },
-    { address = local.lease_addr["es8-02"], comment = "es8-02", list = "es8_peers" },
   ]
 
   # - Uses stable map keys (not array indices) so adding/removing rules doesn't cascade changes
@@ -66,7 +64,6 @@ locals {
     forward_jellyfin_media_clients   = { order = 226, chain = "forward", action = "accept", comment = "allow jellyfin from media_clients", protocol = "tcp", dst_address = "10.0.45.37", dst_port = "8096", src_address_list = "media_clients", in_interface = "iot" }
     forward_immich_media_clients     = { order = 227, chain = "forward", action = "accept", comment = "allow immich from media_clients", protocol = "tcp", dst_address = "10.0.45.38", dst_port = "2283", src_address_list = "media_clients", in_interface = "iot" }
     forward_cyberfoil_to_guest       = { order = 228, chain = "forward", action = "accept", comment = "allow cyberfoil from guest", protocol = "tcp", dst_address = "10.0.10.5", dst_port = "8465", in_interface = "guest" }
-    forward_es8_peers                = { order = 229, chain = "forward", action = "accept", comment = "allow es8-01 <-> es8-02 (Echo Show 8 peers)", src_address_list = "es8_peers", dst_address_list = "es8_peers", in_interface = "iot", out_interface = "iot" }
     forward_iot_drop_local           = { order = 230, chain = "forward", action = "drop", comment = "drop local access on iot net", dst_address_list = "private_addr", in_interface = "iot" }
     forward_iot_drop_all             = { order = 240, chain = "forward", action = "drop", comment = "drop all other forward from iot", in_interface = "iot" }
     forward_guest_ha_tcp             = { order = 310, chain = "forward", action = "accept", comment = "allow home assistant from guest", protocol = "tcp", dst_address = "10.0.20.4", dst_port = "8123", in_interface = "guest" }
