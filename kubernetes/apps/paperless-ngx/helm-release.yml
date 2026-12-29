@@ -58,6 +58,17 @@ spec:
               PAPERLESS_OCR_LANGUAGES: eng
               PAPERLESS_OCR_LANGUAGE: eng
               PAPERLESS_REDIS: redis://paperless-ngx-redis.tools.svc.cluster.local:6379
+              # AI suggestions via llama-swap on chk-gaming-01 (on demand, from the UI)
+              PAPERLESS_AI_ENABLED: "true"
+              PAPERLESS_AI_LLM_BACKEND: openai-like
+              PAPERLESS_AI_LLM_ENDPOINT: http://10.0.30.20:9292/v1
+              PAPERLESS_AI_LLM_API_KEY: llamacpp
+              PAPERLESS_AI_LLM_MODEL: qwen3.5-9b
+              PAPERLESS_AI_LLM_REQUEST_TIMEOUT: "300" # allow for a cold model load
+              # Short structured answers: skip Qwen's thinking pass
+              PAPERLESS_AI_LLM_EXTRA_PARAMS: '{"chat_template_kwargs": {"enable_thinking": false}}'
+              # Only runs once an embedding backend is set; kept inside the 3-7am window
+              PAPERLESS_LLM_INDEX_TASK_CRON: "30 3 * * *"
               PAPERLESS_ADMIN_USER:
                 valueFrom:
                   secretKeyRef:

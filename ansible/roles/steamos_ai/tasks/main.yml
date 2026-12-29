@@ -1,0 +1,51 @@
+---
+- name: Read OS release
+  ansible.builtin.slurp:
+    src: /etc/os-release
+  register: steamos_ai_os_release
+
+- name: Query the NVIDIA driver
+  ansible.builtin.command: nvidia-smi --query-gpu=driver_version --format=csv,noheader
+  register: steamos_ai_driver
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Check the host is SteamOS with a working NVIDIA driver
+  ansible.builtin.assert:
+    that:
+      - "'ID=steamos' in (steamos_ai_os_release.content | b64decode)"
+      - steamos_ai_driver.rc == 0
+      - (steamos_ai_driver.stdout.split('.') | first | int) >= steamos_ai_min_driver
+    fail_msg: >-
+      Need SteamOS with NVIDIA driver {{ steamos_ai_min_driver }}+. If an OS update
+      removed the driver, restore it first; this role does not install drivers.
+
+- name: Check the model drive is mounted
+  when: steamos_ai_model_mount | length > 0
+  ansible.builtin.command: mountpoint -q {{ steamos_ai_model_mount }}
+  changed_when: false
+  check_mode: false
+
+- name: Install llama.cpp and llama-swap
+  ansible.builtin.include_tasks: install.yml
+
+- name: Download models
+  when: steamos_ai_models | length > 0
+  ansible.builtin.include_tasks: models.yml
+
+- name: Set up Strata
+  when: _steamos_ai_strata_models | length > 0
+  ansible.builtin.include_tasks: strata.yml
+  vars:
+    _steamos_ai_strata_models: "{{ steamos_ai_swap_models | selectattr('engine', 'defined') | selectattr('engine', 'eq', 'strata') }}"
+
+- name: Set up llama-swap multi-model serving
+  ansible.builtin.include_tasks: llama_swap.yml
+
+- name: Set up the game guard
+  ansible.builtin.include_tasks: game_guard.yml
+
+- name: Keep the machine awake
+  when: steamos_ai_always_on | bool
+  ansible.builtin.include_tasks: always_on.yml

@@ -1,0 +1,78 @@
+---
+# Models live on the 4 TB NVMe drive; the system drive is a small SATA SSD.
+steamos_ai_model_mount: /var/mnt/games
+steamos_ai_model_dir: /var/mnt/games/models
+
+steamos_ai_always_on: true
+
+steamos_ai_models:
+  - repo: ggml-org/gemma-3-4b-it-GGUF
+    file: gemma-3-4b-it-Q4_K_M.gguf # 2.5 GiB
+    mmproj: mmproj-model-f16.gguf # vision projector (same repo)
+  - repo: unsloth/Qwen3.5-9B-MTP-GGUF # includes the MTP draft layer
+    file: Qwen3.5-9B-Q4_K_M.gguf # 5.5 GiB
+  - repo: unsloth/Qwen3.5-4B-GGUF
+    file: Qwen3.5-4B-Q4_K_M.gguf # 2.6 GiB
+  - repo: unsloth/Qwen4-35B-A3B-GGUF
+    dir: Qwen4-35B-A3B-UD-IQ4_XS
+    files: # 30 GiB, plus 19 GiB for Strata's converted copy
+      - UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
+      - UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf
+  # uncensored variants: refusals removed, otherwise close to the originals
+  - repo: darrellbest/Qwen3.5-9B-Heretic-GGUF
+    file: Qwen3.5-9B-Heretic-Q4_K_M.gguf # 5.4 GiB
+  - repo: OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF
+    dir: Qwen4-35B-A3B-Uncensored-Heretic-v3-UD-IQ4_XS
+    files: # 30 GiB, plus 19 GiB for Strata's converted copy
+      - Qwen4-35B-A3B-Uncensored-Heretic-v3-UD-IQ4_XS-00001-of-00002.gguf
+      - Qwen4-35B-A3B-Uncensored-Heretic-v3-UD-IQ4_XS-00002-of-00002.gguf
+
+# RTX 3070 has 8 GB of VRAM: weights + context must fit in about 7.5 GB.
+# Without the budget and cap, Qwen3.5 can think forever and hold the GPU:
+# OpenCode does not send a token limit.
+steamos_ai_qwen_args: >-
+  --cache-type-k q8_0 --cache-type-v q8_0
+  --temp 0.6 --top-p 0.95 --top-k 20 --min-p 0
+  --reasoning-budget 1024 --predict 8192
+
+steamos_ai_swap_models:
+  # best answers: 35B MoE split over GPU and RAM (needs ~17 GB of RAM while loaded)
+  - id: qwen4-35b
+    engine: strata
+    model: Qwen4-35B-A3B-UD-IQ4_XS
+    strata_args: --context 64k --effort low
+    name: "Qwen4 35B-A3B (Strata)"
+    ttl: 1800 # slow to load, so keep it longer; games still unload it at once
+  - id: qwen4-35b-uncensored
+    engine: strata
+    model: Qwen4-35B-A3B-Uncensored-Heretic-v3-UD-IQ4_XS
+    strata_data: data-qwen4-35b-uncensored # must differ from qwen4-35b, see the role
+    # Strata does not recognise this file name, so name the model it is built on
+    strata_args: >-
+      --context 64k --effort low
+      --family qwen4-35b-a3b --model ud-iq4_xs --custom-label qwen4-35b-uncensored
+    name: "Qwen4 35B-A3B Uncensored (Strata)"
+    ttl: 1800
+  # fastest: speculation gives ~1.7x on new text and ~7x on code edits
+  - id: qwen3.5-9b
+    model: Qwen3.5-9B-Q4_K_M.gguf
+    name: "Qwen3.5 9B (Q4_K_M)"
+    ctx_size: 65536
+    extra_args: "{{ steamos_ai_qwen_args }} --spec-type ngram-mod,draft-mtp"
+  - id: qwen3.5-9b-uncensored
+    model: Qwen3.5-9B-Heretic-Q4_K_M.gguf
+    name: "Qwen3.5 9B Uncensored (Q4_K_M)"
+    ctx_size: 65536
+    extra_args: "{{ steamos_ai_qwen_args }} --spec-type ngram-mod,draft-mtp"
+  - id: qwen3.5-4b
+    model: Qwen3.5-4B-Q4_K_M.gguf
+    name: "Qwen3.5 4B (Q4_K_M)"
+    ctx_size: 65536
+    extra_args: "{{ steamos_ai_qwen_args }} --spec-type ngram-mod"
+  # same id as ai-inference-01, so Karakeep config carries over
+  - id: gemma3-4b-it
+    model: gemma-3-4b-it-Q4_K_M.gguf
+    mmproj: mmproj-model-f16.gguf
+    name: "Gemma 3 4B (vision)"
+    aliases:
+      - gemma3-4b

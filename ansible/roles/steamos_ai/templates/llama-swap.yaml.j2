@@ -1,0 +1,52 @@
+# {{ ansible_managed }}
+healthCheckTimeout: 300
+globalTTL: {{ steamos_ai_ttl }}
+{% if steamos_ai_api_key %}
+apiKeys:
+  - {{ steamos_ai_api_key | to_json }}
+{% endif %}
+
+models:
+{% for m in steamos_ai_swap_models %}
+  "{{ m.id }}":
+{% if m.engine | default('llamacpp') == 'strata' %}
+    cmd: |
+      {{ steamos_ai_strata_bin }} serve
+      --profile {{ steamos_ai_strata_home }}/{{ m.id }}-{{ steamos_ai_strata_version }}.json
+      --host 127.0.0.1
+      --port ${PORT}
+      --offline
+      --shutdown-timeout 0
+    env:
+      - "HOME={{ steamos_ai_strata_home }}"
+      - "LD_LIBRARY_PATH="
+{% else %}
+    cmd: |
+      {{ steamos_ai_llama_dir }}/llama-server
+      --host 127.0.0.1
+      --port ${PORT}
+      --model {{ steamos_ai_model_dir }}/{{ m.model }}
+      --ctx-size {{ m.ctx_size | default(steamos_ai_ctx_size) }}
+      --threads {{ steamos_ai_threads }}
+      --n-gpu-layers all
+      --parallel 1
+{% if m.mmproj is defined %}
+      --mmproj {{ steamos_ai_model_dir }}/{{ m.mmproj }}
+{% endif %}
+{% if m.extra_args is defined %}
+      {{ m.extra_args }}
+{% endif %}
+{% endif %}
+{% if m.ttl is defined %}
+    ttl: {{ m.ttl }}
+{% endif %}
+{% if m.name is defined %}
+    name: "{{ m.name }}"
+{% endif %}
+{% if m.aliases is defined %}
+    aliases:
+{% for a in m.aliases %}
+      - "{{ a }}"
+{% endfor %}
+{% endif %}
+{% endfor %}

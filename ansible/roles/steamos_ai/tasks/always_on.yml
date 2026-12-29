@@ -1,0 +1,36 @@
+---
+- name: Create sleep configuration directory
+  become: true
+  ansible.builtin.file:
+    path: /etc/systemd/sleep.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Covers idle timers and the Steam menu. "zz" loads after the SteamOS defaults.
+- name: Disallow suspend and hibernation
+  become: true
+  ansible.builtin.copy:
+    content: |
+      # Ansible managed
+      [Sleep]
+      AllowSuspend=no
+      AllowHibernation=no
+      AllowSuspendThenHibernate=no
+      AllowHybridSleep=no
+    dest: /etc/systemd/sleep.conf.d/zz-steamos-ai.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Keep the sleep configuration across SteamOS updates
+  become: true
+  ansible.builtin.copy:
+    content: |
+      # Ansible managed
+      /etc/systemd/sleep.conf.d/zz-steamos-ai.conf
+    dest: /etc/atomic-update.conf.d/steamos-ai.conf
+    owner: root
+    group: root
+    mode: "0644"

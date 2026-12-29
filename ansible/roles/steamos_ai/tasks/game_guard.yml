@@ -1,0 +1,26 @@
+---
+- name: Install the game guard script
+  ansible.builtin.template:
+    src: templates/game-guard.sh.j2
+    dest: "{{ steamos_ai_dir }}/game-guard.sh"
+    mode: "0700"
+  diff: false # may contain the API key
+  notify: Restart game guard
+
+- name: Create game guard systemd service
+  ansible.builtin.template:
+    src: templates/game-guard.service.j2
+    dest: "{{ ansible_facts['user_dir'] }}/.config/systemd/user/game-guard.service"
+    mode: "0644"
+  notify: Restart game guard
+
+- name: Enable and start game guard
+  when: not ansible_check_mode
+  ansible.builtin.systemd_service:
+    name: game-guard.service
+    scope: user
+    state: started
+    enabled: true
+    daemon_reload: true
+  environment:
+    XDG_RUNTIME_DIR: /run/user/{{ ansible_facts['user_uid'] }}

@@ -1,0 +1,16 @@
+# {{ ansible_managed }}
+[Unit]
+Description=llama-swap (OpenAI-compatible API)
+
+[Service]
+ExecStart={{ steamos_ai_dir }}/llama-swap-{{ steamos_ai_llama_swap_version }}/llama-swap --config {{ steamos_ai_dir }}/llama-swap.yaml --listen 0.0.0.0:{{ steamos_ai_port }}
+Environment="LD_LIBRARY_PATH={{ steamos_ai_library_path }}"
+Restart=always
+RestartSec=5
+# Games and Steam come first.
+Nice=10
+CPUWeight=20
+IOWeight=20
+
+[Install]
+WantedBy=default.target

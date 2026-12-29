@@ -27,6 +27,15 @@ resource "routeros_interface_bridge_port" "bridge_ports" {
   frame_types = each.value.frame_types
 }
 
+# ether1 uplinks to a MikroTik switch (VLAN-aware) in front of the UGREEN
+# 35372US PoE switch. Downstream gear is not powered from ether1, so PoE-out
+# is disabled.
+resource "routeros_interface_ethernet" "ether1" {
+  factory_name = "ether1"
+  name         = "ether1"
+  poe_out      = "off"
+}
+
 resource "routeros_interface_vlan" "vlans" {
   for_each = {
     for name, net in var.networks :

@@ -1,0 +1,40 @@
+---
+# Everything lives under /home, which SteamOS updates leave alone.
+steamos_ai_dir: "{{ ansible_facts['user_dir'] }}/.local/share/steamos-ai"
+steamos_ai_model_dir: "{{ steamos_ai_dir }}/models"
+# Set when the models are on another drive: the role stops if it isn't mounted.
+steamos_ai_model_mount: ""
+
+# 8080 is taken by Steam's CEF debugger when Decky Loader is installed.
+steamos_ai_port: 9292
+# Empty = no authentication (anyone on the LAN can use the API).
+steamos_ai_api_key: ""
+
+steamos_ai_llamacpp_version: "b13663"
+steamos_ai_llamacpp_checksum: sha256:622b29bea2e80233e019970d0e30836f078eed20cb7de3bbb044a0e079fffe5b
+steamos_ai_cudart_checksum: sha256:15d8c2796d2dcd4403faf048cfd933436c89dafbd6e73023a480932fec467c23
+steamos_ai_llama_swap_version: "286"
+steamos_ai_llama_swap_checksum: sha256:b92b461f4b2603f894e916acddfb6199b47a742407bcfde4354c130b0c237d1a
+
+# Strata: runs MoE models too big for VRAM by splitting them over GPU and RAM.
+# Only installed when a model in steamos_ai_swap_models uses it.
+steamos_ai_strata_release: v0.2.40
+steamos_ai_strata_version: "0.1.92" # terminal version inside that release
+steamos_ai_strata_checksum: sha256:bf4d707dd44727da0789d29b1146a1c6cbb96d2cb8ae969b940d916c6e0277c5
+steamos_ai_strata_setup_port: 5904 # only used while a model is first prepared
+
+steamos_ai_min_driver: 580 # Strata needs 580+, llama.cpp 570+
+# Disallows suspend so the API stays reachable. Needs sudo. To undo: set to false
+# and delete /etc/systemd/sleep.conf.d/zz-steamos-ai.conf on the machine.
+steamos_ai_always_on: false
+steamos_ai_ttl: 300 # seconds idle before the model leaves VRAM
+steamos_ai_ctx_size: 8192
+steamos_ai_threads: 12 # 5900X physical cores
+
+steamos_ai_models: []
+steamos_ai_swap_models: []
+
+steamos_ai_llama_dir: "{{ steamos_ai_dir }}/llama-{{ steamos_ai_llamacpp_version }}"
+steamos_ai_strata_bin: "{{ steamos_ai_dir }}/strata-{{ steamos_ai_strata_version }}/bin/strata"
+steamos_ai_strata_home: "{{ steamos_ai_model_dir }}/strata" # engine, converted models, settings
+steamos_ai_library_path: "{{ steamos_ai_llama_dir }}:{{ steamos_ai_dir }}/cudart-llama-{{ steamos_ai_llamacpp_version }}-bin-ubuntu-cuda-12.8-x64"
