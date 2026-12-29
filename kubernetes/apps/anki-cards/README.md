@@ -26,9 +26,10 @@ Run the tests with `python3 -m unittest discover -s tests`.
 1. The week's meeting page. It checks that the dates match before going on.
 2. The week's Bible reading, and every article the workbook links to, with the exact paragraphs for Insight references. Songs and lessons on preaching skills are left out.
 3. The Congregation Bible Study chapter, and up to five of the longer Bible passages it cites.
-4. Up to 14 Insight on the Scriptures articles about the people, places and peoples named most in that material.
 
-Long Insight articles are read a part at a time. Each week's `sources.json` records where it stopped, and a later week continues from there after any new subjects. Keep the `weeks` folder for this to work.
+Cards come only from that week's material. `--subjects 14` also adds up to 14 Insight on the Scriptures articles about the people, places and peoples named most in it. Those articles can lead to cards about things that the week only mentions.
+
+These long articles are read a part at a time. Each week's `sources.json` records where it stopped, and a later week continues from there after any new subjects. Keep the `weeks` folder for this to work.
 
 It waits 3 seconds between pages, keeps pages for later runs in `cache`, and never opens another site.
 

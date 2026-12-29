@@ -77,7 +77,7 @@ def main():
     p.add_argument("--out", default=env("WOL_CARDS_OUT", "weeks"), help="folder for the results")
     p.add_argument("--cache", default=env("WOL_CARDS_CACHE", "cache"), help="folder for pages already read")
     p.add_argument("--delay", type=float, default=3, help="seconds between page requests (at least 1)")
-    p.add_argument("--subjects", type=int, default=14, help="how many Insight articles to add")
+    p.add_argument("--subjects", type=int, default=0, help="how many background Insight articles to add (default: none, only the week's own material)")
     p.add_argument("--max-chars", type=int, default=15000, help="longest text sent to the model at once")
     p.add_argument("--max-cards", type=int, default=30, help="most cards to keep for the week")
     o = p.parse_args()
