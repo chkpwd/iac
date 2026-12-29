@@ -1,4 +1,4 @@
-"""Gather one week's study material: the workbook, what it links to, and Insight articles on its subjects."""
+"""Gather one week's study material: the workbook, what it links to, and optionally Insight articles on its subjects."""
 import collections
 import datetime
 import json
@@ -51,7 +51,7 @@ def window(paragraphs, limit, start=0):
 
 
 class Collector:
-    def __init__(self, client, max_chars=15000, max_subjects=14, log=print):
+    def __init__(self, client, max_chars=15000, max_subjects=0, log=print):
         self.client, self.max_chars, self.max_subjects, self.log = client, max_chars, max_subjects, log
         self.sources, self.warnings = [], []
 
@@ -76,7 +76,8 @@ class Collector:
         self.follow(page)
         if not self.sources:
             raise WolError(f"found nothing to read from {workbook}; the page layout may have changed")
-        self.subjects(outline, progress or {})
+        if self.max_subjects:
+            self.subjects(outline, progress or {})
         return {"week": str(monday(day)), "meeting_url": meeting, "workbook_url": workbook,
                 "warnings": self.warnings, "sources": self.sources}
 
