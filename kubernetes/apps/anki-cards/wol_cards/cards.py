@@ -17,6 +17,7 @@ RULES = pathlib.Path(__file__).with_name("rules.txt")
 DECKS = {"Bible Characters", "Nations & Peoples", "Bible Events & History", "Bible Locations", "Bible Themes & Lessons"}
 SHARED_DECKS = {"Bible Characters": "Other Characters", "Bible Events & History": "Important Events",
                 "Bible Locations": "Significant Places"}
+COPY_LIMIT = 12                                  # this many words in a row from the source is copying
 PRIORITY = {1: "1_essential", 2: "2_important", 3: "3_supplementary"}
 
 
@@ -53,12 +54,45 @@ class Model:
         return reply["choices"][0]["message"]["content"] or ""
 
 
-def parse(text):
+REVIEW = """You check a Bible flashcard against an excerpt from its source. Use only the excerpt, not your memory.
+
+First fill in "groups": each person or group in the excerpt that matters for this card, what they did, and what happened to them. Include anyone treated as an exception.
+Then set "correct". It is false if the card says something untrue according to the excerpt: an action given to the wrong person, two groups mixed up, a reversed meaning, or a cause the excerpt does not give. It is true if the card's meaning agrees with the excerpt. Different wording, a simpler explanation or a detail left out does not make a card false.
+If it is false, say what is untrue in "mistake". Otherwise leave "mistake" empty.
+
+Reply with JSON only:
+{"groups":"","correct":true,"mistake":""}"""
+REWORD = """Rewrite a flashcard whose wording is copied from its source. Keep the meaning, names, numbers and dates exactly the same, and add nothing. Use your own short, plain sentences. Never keep more than 8 words in a row from the original. If a part has {{c1::hidden words}}, keep that marking around the same hidden words. Leave an empty part empty.
+
+Reply with JSON only:
+{"question":"","answer":"","extra":""}"""
+RANK = """You are given a numbered list of Bible flashcards. Compare them with each other.
+
+"essential": the numbers of the cards most worth remembering for life, most important first. Choose at most one card in three.
+"supplementary": the numbers of the cards about small details.
+Leave every other card out.
+
+Reply with JSON only:
+{"essential":[],"supplementary":[]}"""
+
+
+def read_json(text):
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
     start = re.search(r"[\[{]", text)
     if not start:
         raise ValueError("the model did not answer with JSON")
-    cards = json.JSONDecoder().raw_decode(text[start.start():])[0]
+    return json.JSONDecoder().raw_decode(text[start.start():])[0]
+
+
+def read_object(text):
+    value = read_json(text)
+    if not isinstance(value, dict):
+        raise ValueError("the model did not answer with a JSON object")
+    return value
+
+
+def parse(text):
+    cards = read_json(text)
     if isinstance(cards, dict):                  # some models leave out the outer {"cards": ...}
         cards = cards["cards"]
     if not isinstance(cards, list):
@@ -71,6 +105,85 @@ def norm(text):
     text = re.sub("[\"'\u2018\u2019\u201c\u201d]", "", text)   # models often change the style of quotation marks
     text = re.sub(r"\s*[-\u2010-\u2015]\s*", "-", re.sub(r"\s+", " ", text))
     return text.strip(" .,;:")
+
+
+def ask_json(model, system, user, max_tokens, read=read_object):
+    """The answer after `read`. JSON mode can stall on some servers, so the retry goes without it."""
+    for json_mode in (True, False):
+        try:
+            return read(model.ask(system, user, max_tokens, json_mode))
+        except (RuntimeError, OSError, ValueError, KeyError, IndexError, TypeError) as e:
+            error = f"{type(e).__name__}: {e}"
+    raise RuntimeError(error)
+
+
+def shown(text):
+    """A cloze sentence with its hidden words filled in."""
+    return re.sub(r"\{\{c\d+::(.+?)(?:::[^{}]*)?\}\}", r"\1", str(text or ""))
+
+
+def copied(text, source):
+    """The longest run of words that the text shares with the source."""
+    words = re.findall(r"\w+", norm(shown(text)))
+    source = f" {' '.join(re.findall(r'\w+', norm(source)))} "
+    best = 0
+    for i in range(len(words)):
+        while i + best < len(words) and f" {' '.join(words[i:i + best + 1])} " in source:
+            best += 1
+    return best
+
+
+def excerpt(quote, source, around=1500):
+    """The part of the source near the quote. Bible labels and quote marks make the position approximate."""
+    text = norm(source)
+    middle = int((text.find(norm(quote)) + len(quote) / 2) / max(len(text), 1) * len(source))
+    start, end = max(0, middle - around), min(len(source), middle + around)
+    start = source.find(" ", start) + 1 if start else 0
+    end = source.rfind(" ", start, end) if end < len(source) else end
+    return source[start:end].strip()
+
+
+def near_references(card, source):
+    """The card's Bible references that the source gives close to the quote. A long article also cites verses about other things."""
+    near = excerpt(card["quote"], source, len(card["quote"]) // 2 + 400)
+    kept, book = [], ""
+    for part in card.get("bible_reference", "").split(";"):
+        part = part.strip()
+        name = re.match(r"(?:[1-3] )?[A-Za-z][A-Za-z. ]*", part)
+        book = name[0].strip() if name else book
+        if all(re.search(rf"\b{v}\b", near) for v in re.findall(r"\d+:\d+", part)):
+            kept.append(part if name or not book else f"{book} {part}")
+    return "; ".join(filter(None, kept))
+
+
+def reword(card, source, model):
+    """The card with copied wording rewritten. Returns it unchanged if nothing was copied."""
+    parts = ("question", "answer", "extra")
+    if max(copied(card.get(k), source) for k in parts) < COPY_LIMIT:
+        return card
+    try:
+        new = ask_json(model, REWORD, json.dumps({k: card.get(k) or "" for k in parts}, ensure_ascii=False), 500)
+        card = {**card, **{k: new[k].strip() for k in parts if card.get(k) and isinstance(new.get(k), str) and new[k].strip()}}
+    except RuntimeError:
+        pass                                     # the copying check still applies
+    if copied(card.get("extra"), source) >= COPY_LIMIT:
+        card = {**card, "extra": ""}
+    return card
+
+
+def review(card, source, model):
+    """A second look by the model, with only the text around the quote. Returns a reason to reject, or None."""
+    lines = [f"Question: {card['question']}", f"Answer: {card['answer']}"] if card["type"] == "basic" else [f"Statement: {shown(card['question'])}"]
+    if card.get("extra"):
+        lines.append(f"Extra: {card['extra']}")
+    user = "<excerpt>\n" + excerpt(card["quote"], source) + "\n</excerpt>\n\n<card>\n" + "\n".join(lines) + "\n</card>"
+    try:
+        verdict = ask_json(model, REVIEW, user, 600)
+    except RuntimeError as e:
+        return f"could not be reviewed: {e}"
+    if verdict.get("correct") is True:
+        return None
+    return f"review: {verdict.get('mistake') or 'no clear verdict'}"
 
 
 def problems(card, source):
@@ -95,6 +208,8 @@ def problems(card, source):
         found.append("too long")
     if re.search(r"\b(this|the) (article|text|passage|source|publication)\b", question, re.I):
         found.append("question leans on the source")
+    if max(copied(get(k), source) for k in ("question", "answer", "extra")) >= COPY_LIMIT:
+        found.append("wording is copied from the source")
     if get("deck") not in DECKS or not get("subject"):
         found.append("unknown deck or no subject")
     if str(card.get("priority")) not in ("1", "2", "3"):
@@ -106,6 +221,22 @@ def problems(card, source):
     if verses(get("bible_reference")) - verses(source):
         found.append("Bible reference is not in the source")
     return found
+
+
+def check(card, source, model):
+    """Fix copied wording, then apply the fixed checks, then the model's review."""
+    card = {k: v if k == "priority" else str(v or "") for k, v in card.items()}
+    if set(problems(card, source)) <= {"wording is copied from the source"}:
+        card = reword(card, source, model)
+    why = problems(card, source)
+    if not why:
+        card["bible_reference"] = near_references(card, source)
+        why = list(filter(None, [review(card, source, model)]))
+    return {"card": card, "problems": why}
+
+
+def save(path, data):
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=1), "utf-8")
 
 
 def generate(folder, model, known=(), log=print):
@@ -127,21 +258,21 @@ def generate(folder, model, known=(), log=print):
             old = [q for q, links in known if f'"{s["url"]}"' in links][:12]
             avoid = "These cards already exist. Write about other facts:\n- " + "\n- ".join(old) + "\n" if old else ""
             user = f"Source: {s['title']}\nWrite at most {s['max_cards']} card(s).\n{avoid}\n<source>\n{text}\n</source>"
-            start, error = time.time(), None
-            for json_mode in (True, False):      # JSON mode can stall on some servers, so the retry goes without it
-                try:
-                    saved = {"cards": parse(model.ask(rules, user, 300 + 350 * s["max_cards"], json_mode)), "seconds": round(time.time() - start, 1)}
-                    break
-                except (RuntimeError, OSError, ValueError, KeyError, IndexError, TypeError) as e:
-                    error = f"{type(e).__name__}: {e}"
-            if not saved:
-                failed.append(f"{s['title']}: {error}")
+            start = time.time()
+            try:
+                saved = {"cards": ask_json(model, rules, user, 300 + 350 * s["max_cards"], parse), "seconds": round(time.time() - start, 1)}
+            except RuntimeError as e:
+                failed.append(f"{s['title']}: {e}")
                 log(f"  FAILED {failed[-1]}")
                 continue
-            f.write_text(json.dumps(saved, ensure_ascii=False, indent=1), "utf-8")
+            save(f, saved)
+        if "checked" not in saved:               # saved in two steps, because each one is slow
+            saved["checked"] = [check(c, text, model) for c in saved["cards"][:s["max_cards"]]]
+            if not any(p.startswith("could not be reviewed") for c in saved["checked"] for p in c["problems"]):
+                save(f, saved)                   # otherwise a retry reviews them again
         kept = 0
-        for i, card in enumerate(saved["cards"]):
-            why = problems(card, text) + (["over the card limit"] if i >= s["max_cards"] else [])
+        extra = [{"card": c, "problems": ["over the card limit"]} for c in saved["cards"][s["max_cards"]:]]
+        for card, why in ((c["card"], c["problems"]) for c in saved["checked"] + extra):
             if s["kind"] == "bible":             # "[9:4]" becomes "Ezekiel 9:4"
                 book = re.sub(r"\s+\d+(:[\d-]+)?$", "", s["title"])
                 card = {**card, "bible_reference": re.sub(r"\[(\d+:\d+)\]", rf"{book} \1", str(card.get("bible_reference") or ""))}
@@ -156,18 +287,40 @@ def generate(folder, model, known=(), log=print):
     return good, rejected, failed, listing
 
 
-def select(cards, limit):
-    """Drop near-duplicates, then keep the most important cards."""
+def unique(cards):
+    """Drop near-duplicates."""
     kept, dropped = [], []
-    for card in sorted(cards, key=lambda c: int(c["priority"])):
+    for card in cards:
         key = norm(card["question"] + " " + str(card.get("answer") or ""))
         twin = next((k for k in kept if k["deck"] == card["deck"]
                      and difflib.SequenceMatcher(None, key, norm(k["question"] + " " + str(k.get("answer") or ""))).ratio() > 0.8), None)
-        if twin or len(kept) >= limit:
-            dropped.append({**card, "problems": [f"repeats: {twin['question']}" if twin else "over the weekly limit"]})
+        if twin:
+            dropped.append({**card, "problems": [f"repeats: {twin['question']}"]})
         else:
             kept.append(card)
     return kept, dropped
+
+
+def rank(cards, limit, model, log=print):
+    """Compare all the cards with each other, because a model that sees one source at a time calls most cards essential.
+
+    Returns the best cards, most important first, and the ones over the limit. At most a third are essential.
+    """
+    listing = "\n".join(f"{i}. {shown(c['question'])} {c.get('answer') or ''}".strip() for i, c in enumerate(cards, 1))
+    try:
+        reply = ask_json(model, RANK, listing, 500)
+        pick = lambda k: [n for n in dict.fromkeys(reply.get(k) or []) if type(n) is int and 0 < n <= len(cards)]
+        top, low = pick("essential"), pick("supplementary")
+        if not top:
+            raise RuntimeError("no essential cards in the answer")
+    except (RuntimeError, TypeError) as e:
+        log(f"  Could not compare the cards, so the first ratings are used: {e}")
+        top, low = ([i for i, c in enumerate(cards, 1) if int(c["priority"]) == p] for p in (1, 3))
+    top = top[:max(1, min(limit, len(cards)) // 3)]
+    low = [n for n in low if n not in top]
+    middle = [n for n in range(1, len(cards) + 1) if n not in top and n not in low]
+    ordered = [{**cards[n - 1], "priority": p} for p, group in ((1, top), (2, middle), (3, low)) for n in group]
+    return ordered[:limit], [{**c, "problems": ["over the weekly limit"]} for c in ordered[limit:]]
 
 
 def to_notes(cards, week, decks=()):
@@ -196,12 +349,13 @@ def to_notes(cards, week, decks=()):
 
 def write_cards(folder, model, limit=30, known=(), decks=(), log=print):
     good, rejected, failed, listing = generate(folder, model, known, log)
-    kept, dropped = select(good, limit)
+    good, dropped = unique(good)
+    kept, over = rank(good, limit, model, log) if good else ([], [])
+    dropped += over
     out = pathlib.Path(folder)
-    dump = lambda name, data: (out / name).write_text(json.dumps(data, ensure_ascii=False, indent=1), "utf-8")
     notes = to_notes(kept, listing["week"], decks)
-    dump("cards.json", notes)
-    dump("rejected.json", rejected + dropped)
+    save(out / "cards.json", notes)
+    save(out / "rejected.json", rejected + dropped)
     log(f"{len(kept)} cards kept, {len(rejected)} failed a check, {len(dropped)} repeated or over the limit, "
         f"{len(failed)} of {len(listing['sources'])} sources failed")
     return notes, failed, listing

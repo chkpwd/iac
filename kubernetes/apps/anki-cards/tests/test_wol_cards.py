@@ -118,6 +118,16 @@ class CollectTest(unittest.TestCase):
             self.assertEqual(collect.read_progress(d, "2026-12-28"), {})
 
 
+class Script:
+    """A model that gives the listed answers in order."""
+
+    def __init__(self, *replies):
+        self.replies = list(replies)
+
+    def ask(self, *_):
+        return self.replies.pop(0)
+
+
 class CardsTest(unittest.TestCase):
     def test_checks(self):
         self.assertEqual(cards.problems(GOOD, TEXT), [])
@@ -135,12 +145,43 @@ class CardsTest(unittest.TestCase):
             cards.parse("Sorry")
         self.assertEqual(cards.problems({**GOOD, "quote": "\u2018Titus was a \"companion\" of Paul\u2019"}, TEXT), [])
 
-    def test_select(self):
-        other = {**GOOD, "question": "Where did Titus serve?", "answer": "Crete", "priority": 2}
-        kept, dropped = cards.select([other, GOOD, {**GOOD, "question": "Who was Titus ?"}], 30)
-        self.assertEqual([c["answer"] for c in kept], ["A companion", "Crete"])
+    def test_unique_and_rank(self):
+        crete = {**GOOD, "question": "Where did Titus serve?", "answer": "Crete"}
+        kept, dropped = cards.unique([crete, GOOD, {**GOOD, "question": "Who was Titus ?"}])
+        self.assertEqual([c["answer"] for c in kept], ["Crete", "A companion"])
         self.assertIn("repeats", dropped[0]["problems"][0])
-        self.assertEqual(len(cards.select([other, GOOD], 1)[0]), 1)
+        six = [{**GOOD, "answer": str(n)} for n in range(1, 7)]
+        for reply, order in (('{"essential": [4, 9, 2, 4, 1], "supplementary": [3, 2]}', "421563"), ("no", "123456")):
+            kept, over = cards.rank(six, 6, Script(reply, reply), log=lambda *_: None)
+            self.assertEqual("".join(c["answer"] for c in kept), order)
+            self.assertEqual([c["priority"] for c in kept].count(1), 2)     # never more than a third
+        self.assertEqual([len(x) for x in cards.rank(six, 4, Script(reply, reply), log=lambda *_: None)], [4, 2])
+
+    def test_copied_wording_is_rewritten_or_rejected(self):
+        source = "Titus was a trusted companion of Paul who served the congregations in Crete for a time and appointed older men."
+        card = {**GOOD, "answer": source, "extra": source, "quote": source[:40], "bible_reference": ""}
+        self.assertEqual(cards.copied("He {{c1::served the}} congregations in Crete.", source), 5)
+        self.assertEqual(cards.problems(card, source), ["wording is copied from the source"])
+        fixed = cards.check(card, source, Script('{"question": "Who was Titus?", "answer": "Paul\'s helper", "extra": ""}', '{"correct": true}'))
+        self.assertEqual((fixed["card"]["answer"], fixed["card"]["extra"], fixed["problems"]), ("Paul's helper", "", []))
+        self.assertEqual(cards.check(card, source, Script("no", "no"))["problems"], ["wording is copied from the source"])
+
+    def test_drops_references_far_from_the_quote(self):
+        source = "Nimrod was a mighty hunter who built cities. (Ge 10:8, 9) " + "Filler words here. " * 100 + "Babel was abandoned. (Ge 11:9)"
+        card = {"quote": "Nimrod was a mighty hunter who built", "bible_reference": "Genesis 11:9"}
+        self.assertEqual(cards.near_references(card, source), "")
+        self.assertEqual(cards.near_references({**card, "bible_reference": "Genesis 11:9; 10:8, 9"}, source), "Genesis 10:8, 9")
+        self.assertEqual(cards.near_references({**card, "bible_reference": "[1:4]", "quote": GOOD["quote"]}, TEXT), "[1:4]")
+
+    def test_review_rejects_misleading_cards(self):
+        source = "[9:4] Mark the men who are groaning. " + "Filler words here. " * 400 + "[9:6] Do not go near any man who has the mark."
+        near = cards.excerpt("go near any man who has the mark", source)
+        self.assertIn("has the mark.", near)
+        self.assertLess(len(near), 3001)
+        for reply, reason in (('{"correct": false, "mistake": "They were spared"}', "review: They were spared"), ('{"correct": "yes"}', "review: no clear verdict"),
+                              ("[]", "could not be reviewed")):
+            self.assertIn(reason, cards.check(GOOD, TEXT, Script(reply, reply))["problems"][0])
+        self.assertEqual(cards.check(GOOD, TEXT, Script('{"correct": true}'))["problems"], [])
 
     def test_whole_handoff(self):
         class Model:
@@ -149,6 +190,10 @@ class CardsTest(unittest.TestCase):
 
             def ask(self, system, user, max_tokens, json_mode):
                 self.asked += 1
+                if system == cards.REVIEW:
+                    return '{"correct": true}'
+                if system == cards.RANK:
+                    return '{"essential": [1], "supplementary": []}'
                 return "```json\n" + json.dumps({"cards": [{**GOOD, "answer": "A <b> friend", "bible_reference": "[1:4]"}, {**GOOD, "quote": "made up words that are not there"}]}) + "\n```"
         with tempfile.TemporaryDirectory() as d:
             folder = collect.save({"week": "2026-12-28", "sources": [
@@ -156,7 +201,7 @@ class CardsTest(unittest.TestCase):
             model = Model()
             for _ in range(2):
                 kept, failed, _ = cards.write_cards(folder, model, log=lambda *_: None)
-            self.assertEqual((len(kept), failed, model.asked), (1, [], 1))
+            self.assertEqual((len(kept), failed, model.asked), (1, [], 4))   # cards, review, and a ranking in each run
             note = json.loads(pathlib.Path(folder, "cards.json").read_text("utf-8"))[0]
             self.assertEqual(note["deckName"], "Bible Knowledge::Bible Characters::Other Characters")
             self.assertEqual(note["fields"]["Answer"], "A &lt;b&gt; friend")
