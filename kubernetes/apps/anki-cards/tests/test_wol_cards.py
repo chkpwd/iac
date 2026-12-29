@@ -132,7 +132,7 @@ class CardsTest(unittest.TestCase):
     def test_checks(self):
         self.assertEqual(cards.problems(GOOD, TEXT), [])
         for change, reason in (({"quote": "Titus was a friend of Paul"}, "quote is not"), ({"quote": ""}, "quote is missing"),
-                               ({"answer": "He served in 62 C.E."}, "year 62"), ({"bible_reference": "Titus 3:1"}, "Bible reference"),
+                               ({"answer": "He served in 62 C.E."}, "year 62"),
                                ({"type": "cloze"}, "cloze"), ({"question": "Who does the article name?"}, "leans"),
                                ({"priority": 12}, "priority"), ({"deck": "Other"}, "deck")):
             found = cards.problems({**GOOD, **change}, TEXT)
@@ -157,6 +157,9 @@ class CardsTest(unittest.TestCase):
             self.assertEqual([c["priority"] for c in kept].count(1), 2)     # never more than a third
         self.assertEqual([len(x) for x in cards.rank(six, 4, Script(reply, reply), log=lambda *_: None)], [4, 2])
 
+        kept, out = cards.rank(six, 6, Script('{"essential": [2, 1], "supplementary": [], "repeats": [2, 1]}'), log=lambda *_: None)
+        self.assertEqual(("".join(c["answer"] for c in kept), out[0]["problems"]), ("13456", ["repeats another card"]))
+
     def test_copied_wording_is_rewritten_or_rejected(self):
         source = "Titus was a trusted companion of Paul who served the congregations in Crete for a time and appointed older men."
         card = {**GOOD, "answer": source, "extra": source, "quote": source[:40], "bible_reference": ""}
@@ -171,6 +174,7 @@ class CardsTest(unittest.TestCase):
         card = {"quote": "Nimrod was a mighty hunter who built", "bible_reference": "Genesis 11:9"}
         self.assertEqual(cards.near_references(card, source), "")
         self.assertEqual(cards.near_references({**card, "bible_reference": "Genesis 11:9; 10:8, 9"}, source), "Genesis 10:8, 9")
+        self.assertEqual(cards.check({**GOOD, "bible_reference": "Titus 3:1"}, TEXT, Script('{"correct": true}'))["card"]["bible_reference"], "")
         self.assertEqual(cards.near_references({**card, "bible_reference": "[1:4]", "quote": GOOD["quote"]}, TEXT), "[1:4]")
 
     def test_review_rejects_misleading_cards(self):

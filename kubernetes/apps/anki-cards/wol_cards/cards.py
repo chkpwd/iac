@@ -70,10 +70,11 @@ RANK = """You are given a numbered list of Bible flashcards. Compare them with e
 
 "essential": the numbers of the cards most worth remembering for life, most important first. Choose at most one card in three.
 "supplementary": the numbers of the cards about small details.
+"repeats": the numbers of cards that test the same fact as a card with a lower number, even in other words.
 Leave every other card out.
 
 Reply with JSON only:
-{"essential":[],"supplementary":[]}"""
+{"essential":[],"supplementary":[],"repeats":[]}"""
 
 
 def read_json(text):
@@ -144,7 +145,8 @@ def excerpt(quote, source, around=1500):
 
 
 def near_references(card, source):
-    """The card's Bible references that the source gives close to the quote. A long article also cites verses about other things."""
+    """The card's Bible references that the source gives close to the quote. Others are dropped, not the card:
+    models often add a real verse from memory, and a long article also cites verses about other things."""
     near = excerpt(card["quote"], source, len(card["quote"]) // 2 + 400)
     kept, book = [], ""
     for part in card.get("bible_reference", "").split(";"):
@@ -217,9 +219,6 @@ def problems(card, source):
     for year in re.findall(r"\b\d{2,4}\b(?= (?:B\.)?C\.E)", " ".join((question, answer, get("extra")))):
         if not re.search(rf"\b{year}\b", source):
             found.append(f"year {year} is not in the source")
-    verses = lambda t: set(re.findall(r"\d+:\d+", t))
-    if verses(get("bible_reference")) - verses(source):
-        found.append("Bible reference is not in the source")
     return found
 
 
@@ -304,23 +303,28 @@ def unique(cards):
 def rank(cards, limit, model, log=print):
     """Compare all the cards with each other, because a model that sees one source at a time calls most cards essential.
 
-    Returns the best cards, most important first, and the ones over the limit. At most a third are essential.
+    Returns the best cards, most important first, and the ones left out. At most a third are essential.
     """
     listing = "\n".join(f"{i}. {shown(c['question'])} {c.get('answer') or ''}".strip() for i, c in enumerate(cards, 1))
     try:
         reply = ask_json(model, RANK, listing, 500)
         pick = lambda k: [n for n in dict.fromkeys(reply.get(k) or []) if type(n) is int and 0 < n <= len(cards)]
-        top, low = pick("essential"), pick("supplementary")
+        same = [n for n in pick("repeats") if n > 1]
+        if len(same) > len(cards) / 3:           # not believable, so keep them all
+            same = []
+        top, low = ([n for n in pick(k) if n not in same] for k in ("essential", "supplementary"))
         if not top:
             raise RuntimeError("no essential cards in the answer")
     except (RuntimeError, TypeError) as e:
         log(f"  Could not compare the cards, so the first ratings are used: {e}")
+        same = []
         top, low = ([i for i, c in enumerate(cards, 1) if int(c["priority"]) == p] for p in (1, 3))
     top = top[:max(1, min(limit, len(cards)) // 3)]
     low = [n for n in low if n not in top]
-    middle = [n for n in range(1, len(cards) + 1) if n not in top and n not in low]
+    middle = [n for n in range(1, len(cards) + 1) if n not in top + low + same]
     ordered = [{**cards[n - 1], "priority": p} for p, group in ((1, top), (2, middle), (3, low)) for n in group]
-    return ordered[:limit], [{**c, "problems": ["over the weekly limit"]} for c in ordered[limit:]]
+    dropped = [{**cards[n - 1], "problems": ["repeats another card"]} for n in same]
+    return ordered[:limit], dropped + [{**c, "problems": ["over the weekly limit"]} for c in ordered[limit:]]
 
 
 def to_notes(cards, week, decks=()):
