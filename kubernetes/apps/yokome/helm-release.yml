@@ -33,13 +33,14 @@ spec:
           main:
             image:
               repository: ghcr.io/chkpwd/yokome
-              tag: latest@sha256:bbd3e538b80fe28272399f5f06ffdae7d29da5fae39a009b551086116f90c294
+              tag: latest@sha256:4b890cd94f42dbbdd999718e817f5495e28a86682650b0ed82637c4512edf2ee
             env:
               PORT: &port 8080
               JELLYFIN_URL: http://jellyfin.media.svc.cluster.local:8096
               ANKI_URL: http://anki.tools.svc.cluster.local:8765
               ANKI_DECK: Japanese::Mining
               ANKI_SYNC: "true"
+              BAZARR_URL: http://bazarr.media.svc.cluster.local:6767
               # How the page starts out. A choice made in a browser wins over these.
               DEFAULT_THEME: blackboard # or latte, frappe, macchiato, mocha
               DEFAULT_FONT: blackboard # or textbook, novel, clear, round
@@ -119,12 +120,15 @@ spec:
                   - ports:
                       - port: "8080"
                         protocol: TCP
-              # When both pods share a node, Cilium takes replies from Jellyfin and Anki
+              # When both pods share a node, Cilium takes replies from Jellyfin, Anki and Bazarr
               # for new connections and drops them. They arrive on random ports.
               - fromEndpoints:
                   - matchLabels:
                       app.kubernetes.io/name: jellyfin
                       app.kubernetes.io/instance: jellyfin
+                  - matchLabels:
+                      app.kubernetes.io/name: bazarr
+                      app.kubernetes.io/instance: bazarr
                   - matchLabels:
                       k8s:io.kubernetes.pod.namespace: tools
                       app.kubernetes.io/name: anki
