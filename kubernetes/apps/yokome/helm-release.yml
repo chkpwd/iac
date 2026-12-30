@@ -40,6 +40,7 @@ spec:
               ANKI_URL: http://anki.tools.svc.cluster.local:8765
               ANKI_DECK: Japanese::Mining
               ANKI_SYNC: "true"
+              BAZARR_URL: http://bazarr.media.svc.cluster.local:6767
               # How the page starts out. A choice made in a browser wins over these.
               DEFAULT_THEME: blackboard # or latte, frappe, macchiato, mocha
               DEFAULT_FONT: blackboard # or textbook, novel, clear, round
@@ -119,12 +120,15 @@ spec:
                   - ports:
                       - port: "8080"
                         protocol: TCP
-              # When both pods share a node, Cilium takes replies from Jellyfin and Anki
+              # When both pods share a node, Cilium takes replies from Jellyfin, Anki and Bazarr
               # for new connections and drops them. They arrive on random ports.
               - fromEndpoints:
                   - matchLabels:
                       app.kubernetes.io/name: jellyfin
                       app.kubernetes.io/instance: jellyfin
+                  - matchLabels:
+                      app.kubernetes.io/name: bazarr
+                      app.kubernetes.io/instance: bazarr
                   - matchLabels:
                       k8s:io.kubernetes.pod.namespace: tools
                       app.kubernetes.io/name: anki
