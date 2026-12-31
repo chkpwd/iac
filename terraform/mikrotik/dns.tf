@@ -1,6 +1,12 @@
 resource "routeros_dns" "dns-server" {
   allow_remote_requests = true
   servers               = ["1.1.1.1", "8.8.8.8"]
+
+  # Lets LAN devices discover AirPlay and Cast receivers on IoT. Needs RouterOS 7.16+.
+  mdns_repeat_ifaces = [
+    routeros_interface_bridge.bridge.name,
+    routeros_interface_vlan.vlans["iot"].name,
+  ]
 }
 
 # Static records migrated off gravity. External-DNS (txt registry, owner

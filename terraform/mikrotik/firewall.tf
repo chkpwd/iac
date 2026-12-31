@@ -46,6 +46,7 @@ locals {
     input_allow_dhcp_iot             = { order = 70, chain = "input", action = "accept", comment = "allow DHCP from IoT", protocol = "udp", dst_port = "67,68", in_interface = "iot" }
     input_allow_dns_iot_udp          = { order = 72, chain = "input", action = "accept", comment = "allow IoT DNS to router (UDP)", protocol = "udp", dst_address = var.dns_ip, dst_port = "53", in_interface = "iot" }
     input_allow_dns_iot_tcp          = { order = 74, chain = "input", action = "accept", comment = "allow IoT DNS to router (TCP)", protocol = "tcp", dst_address = var.dns_ip, dst_port = "53", in_interface = "iot" }
+    input_allow_mdns_iot             = { order = 76, chain = "input", action = "accept", comment = "allow mDNS from IoT (repeater)", protocol = "udp", dst_port = "5353", in_interface = "iot" }
     input_allow_dhcp_guest           = { order = 80, chain = "input", action = "accept", comment = "allow DHCP from Guest", protocol = "udp", dst_port = "67,68", in_interface = "guest" }
     input_allow_dns_guest_udp        = { order = 82, chain = "input", action = "accept", comment = "allow Guest DNS to router (UDP)", protocol = "udp", dst_address = var.dns_ip, dst_port = "53", in_interface = "guest" }
     input_allow_dns_guest_tcp        = { order = 84, chain = "input", action = "accept", comment = "allow Guest DNS to router (TCP)", protocol = "tcp", dst_address = var.dns_ip, dst_port = "53", in_interface = "guest" }
@@ -64,6 +65,7 @@ locals {
     forward_jellyfin_media_clients   = { order = 226, chain = "forward", action = "accept", comment = "allow jellyfin from media_clients", protocol = "tcp", dst_address = "10.0.45.37", dst_port = "8096", src_address_list = "media_clients", in_interface = "iot" }
     forward_immich_media_clients     = { order = 227, chain = "forward", action = "accept", comment = "allow immich from media_clients", protocol = "tcp", dst_address = "10.0.45.38", dst_port = "2283", src_address_list = "media_clients", in_interface = "iot" }
     forward_cyberfoil_to_guest       = { order = 228, chain = "forward", action = "accept", comment = "allow cyberfoil from guest", protocol = "tcp", dst_address = "10.0.10.5", dst_port = "8465", in_interface = "guest" }
+    forward_airplay_media_clients    = { order = 229, chain = "forward", action = "accept", comment = "allow AirPlay timing and return streams from media_clients", protocol = "udp", dst_address_list = "LAN", dst_port = "319,320,49152-65535", src_address_list = "media_clients", in_interface = "iot" }
     forward_iot_drop_local           = { order = 230, chain = "forward", action = "drop", comment = "drop local access on iot net", dst_address_list = "private_addr", in_interface = "iot" }
     forward_iot_drop_all             = { order = 240, chain = "forward", action = "drop", comment = "drop all other forward from iot", in_interface = "iot" }
     forward_guest_ha_tcp             = { order = 310, chain = "forward", action = "accept", comment = "allow home assistant from guest", protocol = "tcp", dst_address = "10.0.20.4", dst_port = "8123", in_interface = "guest" }
