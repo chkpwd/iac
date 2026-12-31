@@ -14,7 +14,7 @@ RUN apk add --no-cache curl \
     && tar -xzf "${file}" tofu \
     && chmod 0755 tofu
 
-FROM ghcr.io/flux-iac/tf-runner:v0.16.6
+FROM ghcr.io/flux-iac/tf-runner:v0.17.0
 
 USER root
 
