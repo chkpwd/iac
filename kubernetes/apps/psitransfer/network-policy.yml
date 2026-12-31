@@ -1,0 +1,48 @@
+---
+# yaml-language-server: $schema=https://chkpwd.github.io/iac/cilium.io/ciliumnetworkpolicy_v2.json
+# Nothing in this namespace may talk to another namespace, in either direction.
+# The cluster-wide allow-cluster-egress policy would add to this one, so pods
+# here also need the label egress.home.arpa/custom-egress. DNS stays allowed.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: deny-all
+spec:
+  endpointSelector: {}
+  ingress:
+    - {}
+  egress:
+    - {}
+---
+# yaml-language-server: $schema=https://chkpwd.github.io/iac/cilium.io/ciliumnetworkpolicy_v2.json
+# The one exception: the gateways that serve the HTTPRoutes.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: psitransfer
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: psitransfer
+      app.kubernetes.io/instance: psitransfer
+  ingress:
+    - fromEndpoints: &gateways
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: networking
+            gateway.networking.k8s.io/gateway-name: public
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: networking
+            gateway.networking.k8s.io/gateway-name: private
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+  egress:
+    # When both pods share a node, Cilium can take replies for new connections
+    # (see yokome). Only the random ports are open, not the gateways' listeners.
+    - toEndpoints: *gateways
+      toPorts:
+        - ports:
+            - port: "32768"
+              endPort: 60999
+              protocol: TCP

@@ -1,0 +1,103 @@
+---
+# yaml-language-server: $schema=https://chkpwd.github.io/iac/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: psitransfer
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: app-template
+      version: 5.5.2
+      interval: 30m
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s-labs
+        namespace: flux-system
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false # PSITRANSFER_PORT would clash with the app's own setting
+      labels:
+        egress.home.arpa/custom-egress: "true"
+      securityContext:
+        runAsUser: &context 1999
+        runAsGroup: *context
+        runAsNonRoot: true
+        fsGroup: *context
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+    controllers:
+      psitransfer:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          main:
+            image:
+              repository: docker.io/psitrax/psitransfer
+              tag: v2.4.8@sha256:36efbaa5b41154e2212a7035cd3f656ff2a74a15195fef0f2b0d1a8cdaa1a07c
+            env:
+              TZ: America/New_York
+              PSITRANSFER_DEFAULT_RETENTION: "604800" # 1 week
+              PSITRANSFER_MAX_FILE_SIZE: "10737418240" # 10 GiB
+              PSITRANSFER_MAX_BUCKET_SIZE: "21474836480" # 20 GiB per share
+            envFrom:
+              - secretRef:
+                  name: psitransfer # PSITRANSFER_UPLOAD_PASS
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /robots.txt
+                    port: &port 3000
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+              readiness: *probe
+              startup:
+                enabled: false
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+    service:
+      psitransfer:
+        controller: psitransfer
+        ports:
+          http:
+            port: *port
+    route:
+      # Set enabled to false to take the site off the internet. It stays
+      # reachable at home through the private gateway.
+      public:
+        enabled: true
+        kind: HTTPRoute
+        hostnames: &hostnames ["{{ .Release.Name }}.chkpwd.com"]
+        parentRefs:
+          - name: public
+            namespace: networking
+            sectionName: https
+      private:
+        kind: HTTPRoute
+        hostnames: *hostnames
+        parentRefs:
+          - name: private
+            namespace: networking
+            sectionName: https
+    persistence:
+      data: # shares expire, so there is no backup
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        size: 50Gi
+        storageClass: ceph-block
+        globalMounts:
+          - path: /data
