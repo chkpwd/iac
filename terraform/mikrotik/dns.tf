@@ -2,9 +2,6 @@ resource "routeros_dns" "dns-server" {
   allow_remote_requests = true
   servers               = ["1.1.1.1", "8.8.8.8"]
 
-  # Lets LAN and Guest discover AirPlay receivers on IoT. Needs RouterOS 7.16+.
-  # The repeater forwards everything, so firewall.tf limits Guest to the TV. Those
-  # rules match the TV's advertised name ("Living Room") and hostname ("localhost").
   mdns_repeat_ifaces = [
     routeros_interface_bridge.bridge.name,
     routeros_interface_vlan.vlans["iot"].name,
