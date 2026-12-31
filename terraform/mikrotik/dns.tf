@@ -1,6 +1,12 @@
 resource "routeros_dns" "dns-server" {
   allow_remote_requests = true
   servers               = ["1.1.1.1", "8.8.8.8"]
+
+  mdns_repeat_ifaces = [
+    routeros_interface_bridge.bridge.name,
+    routeros_interface_vlan.vlans["iot"].name,
+    routeros_interface_vlan.vlans["guest"].name,
+  ]
 }
 
 # Static records migrated off gravity. External-DNS (txt registry, owner

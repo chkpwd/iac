@@ -46,10 +46,17 @@ locals {
     input_allow_dhcp_iot             = { order = 70, chain = "input", action = "accept", comment = "allow DHCP from IoT", protocol = "udp", dst_port = "67,68", in_interface = "iot" }
     input_allow_dns_iot_udp          = { order = 72, chain = "input", action = "accept", comment = "allow IoT DNS to router (UDP)", protocol = "udp", dst_address = var.dns_ip, dst_port = "53", in_interface = "iot" }
     input_allow_dns_iot_tcp          = { order = 74, chain = "input", action = "accept", comment = "allow IoT DNS to router (TCP)", protocol = "tcp", dst_address = var.dns_ip, dst_port = "53", in_interface = "iot" }
+    input_allow_mdns_iot             = { order = 76, chain = "input", action = "accept", comment = "allow mDNS from IoT (repeater)", protocol = "udp", dst_port = "5353", in_interface = "iot" }
     input_allow_dhcp_guest           = { order = 80, chain = "input", action = "accept", comment = "allow DHCP from Guest", protocol = "udp", dst_port = "67,68", in_interface = "guest" }
     input_allow_dns_guest_udp        = { order = 82, chain = "input", action = "accept", comment = "allow Guest DNS to router (UDP)", protocol = "udp", dst_address = var.dns_ip, dst_port = "53", in_interface = "guest" }
     input_allow_dns_guest_tcp        = { order = 84, chain = "input", action = "accept", comment = "allow Guest DNS to router (TCP)", protocol = "tcp", dst_address = var.dns_ip, dst_port = "53", in_interface = "guest" }
+    input_drop_mdns_guest_announce   = { order = 85, chain = "input", action = "drop", comment = "drop AirPlay announcements from Guest devices", protocol = "udp", dst_port = "5353", content = "features=", in_interface = "guest" }
+    input_allow_mdns_guest_airplay   = { order = 86, chain = "input", action = "accept", comment = "allow Guest mDNS to repeater (AirPlay lookups only)", protocol = "udp", dst_address = "224.0.0.251", dst_port = "5353", content = "_airplay", in_interface = "guest" }
+    input_allow_mdns_guest_tv_host   = { order = 87, chain = "input", action = "accept", comment = "allow Guest mDNS to repeater (TV hostname only)", protocol = "udp", dst_address = "224.0.0.251", dst_port = "5353", content = "localhost", in_interface = "guest" }
     input_drop_not_lan               = { order = 90, chain = "input", action = "drop", comment = "drop all not coming from LAN", in_interface_list = "!LAN" }
+    output_mdns_guest_tv_name        = { order = 92, chain = "output", action = "accept", comment = "repeat mDNS to Guest (TV AirPlay name)", protocol = "udp", dst_port = "5353", content = "Living Room", out_interface = "guest" }
+    output_mdns_guest_tv_host        = { order = 93, chain = "output", action = "accept", comment = "repeat mDNS to Guest (TV hostname)", protocol = "udp", dst_port = "5353", content = "localhost", out_interface = "guest" }
+    output_drop_mdns_guest           = { order = 94, chain = "output", action = "drop", comment = "hide all other mDNS from Guest", protocol = "udp", dst_port = "5353", out_interface = "guest" }
     forward_drop_invalid             = { order = 100, chain = "forward", action = "drop", comment = "drop invalid", connection_state = "invalid" }
     forward_fasttrack                = { order = 110, chain = "forward", action = "fasttrack-connection", comment = "fasttrack", connection_state = "established,related", hw_offload = true }
     forward_accept_established       = { order = 120, chain = "forward", action = "accept", comment = "accept established,related, untracked", connection_state = "established,related,untracked" }
@@ -64,9 +71,12 @@ locals {
     forward_jellyfin_media_clients   = { order = 226, chain = "forward", action = "accept", comment = "allow jellyfin from media_clients", protocol = "tcp", dst_address = "10.0.45.37", dst_port = "8096", src_address_list = "media_clients", in_interface = "iot" }
     forward_immich_media_clients     = { order = 227, chain = "forward", action = "accept", comment = "allow immich from media_clients", protocol = "tcp", dst_address = "10.0.45.38", dst_port = "2283", src_address_list = "media_clients", in_interface = "iot" }
     forward_cyberfoil_to_guest       = { order = 228, chain = "forward", action = "accept", comment = "allow cyberfoil from guest", protocol = "tcp", dst_address = "10.0.10.5", dst_port = "8465", in_interface = "guest" }
+    forward_airplay_media_clients    = { order = 229, chain = "forward", action = "accept", comment = "allow AirPlay timing and return streams from media_clients", protocol = "udp", dst_address_list = "LAN", dst_port = "319,320,49152-65535", src_address_list = "media_clients", in_interface = "iot" }
     forward_iot_drop_local           = { order = 230, chain = "forward", action = "drop", comment = "drop local access on iot net", dst_address_list = "private_addr", in_interface = "iot" }
     forward_iot_drop_all             = { order = 240, chain = "forward", action = "drop", comment = "drop all other forward from iot", in_interface = "iot" }
     forward_guest_ha_tcp             = { order = 310, chain = "forward", action = "accept", comment = "allow home assistant from guest", protocol = "tcp", dst_address = "10.0.20.4", dst_port = "8123", in_interface = "guest" }
+    forward_guest_airplay_tcp        = { order = 312, chain = "forward", action = "accept", comment = "allow AirPlay from guest to TV (TCP)", protocol = "tcp", dst_address = local.lease_addr["hisense-android-tv"], dst_port = "7000,32768-60999", in_interface = "guest", out_interface = "iot" }
+    forward_guest_airplay_udp        = { order = 314, chain = "forward", action = "accept", comment = "allow AirPlay from guest to TV (UDP)", protocol = "udp", dst_address = local.lease_addr["hisense-android-tv"], dst_port = "32768-60999", in_interface = "guest", out_interface = "iot" }
     forward_ha_sonarr                = { order = 325, chain = "forward", action = "accept", comment = "allow home assistant to sonarr", protocol = "tcp", src_address = "10.0.20.4", dst_address = "10.0.45.31", dst_port = "443", tls_host = "sonarr.chkpwd.com" }
     forward_ha_radarr                = { order = 326, chain = "forward", action = "accept", comment = "allow home assistant to radarr", protocol = "tcp", src_address = "10.0.20.4", dst_address = "10.0.45.31", dst_port = "443", tls_host = "radarr.chkpwd.com" }
     forward_guest_wan                = { order = 420, chain = "forward", action = "accept", comment = "allow guest -> WAN", in_interface = "guest", out_interface_list = "WAN" }
@@ -146,6 +156,7 @@ resource "routeros_ip_firewall_filter" "filter_rules" {
   src_address          = try(each.value.src_address, null)
   src_address_list     = try(each.value.src_address_list, null)
   tls_host             = try(each.value.tls_host, null)
+  content              = try(each.value.content, null)
 
   depends_on = [routeros_ip_firewall_addr_list.this]
 
