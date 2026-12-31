@@ -50,6 +50,7 @@ locals {
     input_allow_dhcp_guest           = { order = 80, chain = "input", action = "accept", comment = "allow DHCP from Guest", protocol = "udp", dst_port = "67,68", in_interface = "guest" }
     input_allow_dns_guest_udp        = { order = 82, chain = "input", action = "accept", comment = "allow Guest DNS to router (UDP)", protocol = "udp", dst_address = var.dns_ip, dst_port = "53", in_interface = "guest" }
     input_allow_dns_guest_tcp        = { order = 84, chain = "input", action = "accept", comment = "allow Guest DNS to router (TCP)", protocol = "tcp", dst_address = var.dns_ip, dst_port = "53", in_interface = "guest" }
+    input_drop_mdns_guest_announce   = { order = 85, chain = "input", action = "drop", comment = "drop AirPlay announcements from Guest devices", protocol = "udp", dst_port = "5353", content = "features=", in_interface = "guest" }
     input_allow_mdns_guest_airplay   = { order = 86, chain = "input", action = "accept", comment = "allow Guest mDNS to repeater (AirPlay lookups only)", protocol = "udp", dst_address = "224.0.0.251", dst_port = "5353", content = "_airplay", in_interface = "guest" }
     input_allow_mdns_guest_tv_host   = { order = 87, chain = "input", action = "accept", comment = "allow Guest mDNS to repeater (TV hostname only)", protocol = "udp", dst_address = "224.0.0.251", dst_port = "5353", content = "localhost", in_interface = "guest" }
     input_drop_not_lan               = { order = 90, chain = "input", action = "drop", comment = "drop all not coming from LAN", in_interface_list = "!LAN" }
