@@ -1,0 +1,119 @@
+# Generated from terraform/mikrotik by docs/network/generate.py.
+# Don't edit: run `task network:map`.
+direction: down
+
+classes: {
+  internet: {shape: cloud; style: {fill: "#f1f5f9"; stroke: "#475569"}}
+  router: {style: {fill: "#f8fafc"; stroke: "#334155"; border-radius: 8}}
+  lan: {style: {fill: "#dbeafe"; stroke: "#2563eb"; font-color: "#1e3a8a"; border-radius: 6}}
+  iot: {style: {fill: "#dcfce7"; stroke: "#16a34a"; font-color: "#14532d"; border-radius: 6}}
+  guest: {style: {fill: "#ffedd5"; stroke: "#ea580c"; font-color: "#7c2d12"; border-radius: 6}}
+  trunk: {style: {fill: "#e2e8f0"; stroke: "#475569"; font-color: "#1e293b"; border-radius: 6}}
+  k8s: {style: {fill: "#ede9fe"; stroke: "#7c3aed"; font-color: "#4c1d95"; border-radius: 6}}
+  vpn: {style: {fill: "#fce7f3"; stroke: "#db2777"; font-color: "#831843"; border-radius: 6}}
+  dns-only: {style.stroke-dash: 4}
+}
+
+internet: Internet {class: internet}
+
+router: "rt-mgmt (MikroTik router)" {
+  class: router
+  grid-rows: 1
+  grid-columns: 9
+  grid-gap: 12
+  "sfp-sfpplus1": "sfp-sfpplus1\nWAN" {class: [trunk]}
+  "ether1": "ether1\nall networks\nPoE switch, Wi-Fi AP" {class: [trunk]}
+  "ether2": "ether2\nLAN" {class: [lan]}
+  "ether3": "ether3\nGuest" {class: [guest]}
+  "ether4": "ether4\nIoT" {class: [iot]}
+  "ether5": "ether5\nIoT" {class: [iot]}
+  "ether6": "ether6\nGuest" {class: [guest]}
+  "ether7": "ether7\nLAN" {class: [lan]}
+  "ether8": "ether8\nall networks\nCSS318 switch" {class: [trunk]}
+}
+
+wireguard: "WireGuard · 10.6.6.0/24" {
+  class: vpn
+  grid-rows: 1
+  grid-columns: 3
+  grid-gap: 12
+  "iphone": "iphone\n10.6.6.2" {class: [vpn]}
+  "macbook": "macbook\n10.6.6.3" {class: [vpn]}
+  "gatus": "gatus\n10.6.6.4" {class: [vpn]}
+}
+
+lan: "LAN · 10.0.10.0/24 · untagged" {
+  class: lan
+  grid-rows: 3
+  grid-columns: 2
+  grid-gap: 12
+  "pve-srv-01": "pve-srv-01\n10.0.10.3" {class: [lan; dns-only]}
+  "mgmt-srv-01": "mgmt-srv-01\n10.0.10.4" {class: [lan]}
+  "nas-srv-01": "nas-srv-01\n10.0.10.5" {class: [lan]}
+  "uap-ac-lite": "uap-ac-lite\n10.0.10.9" {class: [lan]}
+  "ai-inference-01": "ai-inference-01\n10.0.10.15" {class: [lan; dns-only]}
+}
+
+iot: "IoT · 10.0.20.0/24 · VLAN 20" {
+  class: iot
+  grid-rows: 6
+  grid-columns: 3
+  grid-gap: 12
+  "print-srv-01": "print-srv-01\n10.0.20.3" {class: [iot; dns-only]}
+  "haos": "haos\n10.0.20.4" {class: [iot]}
+  "rk-doorbell": "rk-doorbell\n10.0.20.5" {class: [iot]}
+  "slzb-ultima": "slzb-ultima\n10.0.20.6" {class: [iot]}
+  "snapmaker-u1": "snapmaker-u1\n10.0.20.7" {class: [iot]}
+  "tesla-charger": "tesla-charger\n10.0.20.8" {class: [iot]}
+  "ratgdo32-disco-esp": "ratgdo32-disco-esp\n10.0.20.11" {class: [iot]}
+  "rk-cx810-01": "rk-cx810-01\n10.0.20.12" {class: [iot]}
+  "rk-cx810-02": "rk-cx810-02\n10.0.20.13" {class: [iot]}
+  "venstar-mini": "venstar-mini\n10.0.20.14" {class: [iot]}
+  "enphase-envoy": "enphase-envoy\n10.0.20.15" {class: [iot]}
+  "dreame_vacuum": "dreame_vacuum\n10.0.20.16" {class: [iot]}
+  "rk-trackmix-01": "rk-trackmix-01\n10.0.20.17" {class: [iot]}
+  "hisense-android-tv": "hisense-android-tv\n10.0.20.18" {class: [iot]}
+  "es8-01": "es8-01\n10.0.20.19" {class: [iot]}
+  "es8-02": "es8-02\n10.0.20.20" {class: [iot]}
+}
+
+guest: "Guest · 10.0.30.0/24 · VLAN 30" {
+  class: guest
+  grid-rows: 3
+  grid-columns: 2
+  grid-gap: 12
+  "epson-printer": "epson-printer\n10.0.30.8" {class: [guest; dns-only]}
+  "rmppm": "rmppm\n10.0.30.15" {class: [guest; dns-only]}
+  "ipad": "ipad\n10.0.30.17" {class: [guest]}
+  "chk-gaming-01": "chk-gaming-01\n10.0.30.20" {class: [guest]}
+  "api.sno": "api.sno\n10.0.30.50" {class: [guest; dns-only]}
+}
+
+k8s: "Kubernetes nodes (on LAN)" {
+  class: k8s
+  grid-rows: 3
+  grid-columns: 1
+  grid-gap: 12
+  "ct-k8s-01": "ct-k8s-01\n10.0.10.10" {class: [k8s]}
+  "ct-k8s-02": "ct-k8s-02\n10.0.10.11" {class: [k8s]}
+  "ct-k8s-03": "ct-k8s-03\n10.0.10.12" {class: [k8s]}
+}
+
+exposed: "Open to the internet" {
+  class: k8s
+  grid-rows: 2
+  grid-columns: 1
+  grid-gap: 12
+  "cilium ingress": "cilium ingress\ntcp 443\nto 10.0.45.31:443" {class: [k8s]}
+  "qbittorrent": "qbittorrent\ntcp 50413\nto 10.0.45.34:50413" {class: [k8s]}
+}
+
+internet -> router: "sfp-sfpplus1"
+wireguard -> router: VPN {style.stroke-dash: 4}
+router -- lan
+router -- iot
+router -- guest
+router <-> k8s: "BGP AS 64512 / AS 64513" {style.stroke-dash: 4}
+k8s -> exposed: serves
+
+note: Dashed box = DNS record only, no DHCP reservation {shape: text; near: bottom-left; style.font-size: 16}
