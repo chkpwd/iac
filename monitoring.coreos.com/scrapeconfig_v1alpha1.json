@@ -86,7 +86,8 @@
                 "enum": [
                   "OAuth",
                   "ManagedIdentity",
-                  "SDK"
+                  "SDK",
+                  "WorkloadIdentity"
                 ],
                 "type": [
                   "string",
@@ -302,7 +303,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -492,7 +493,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -568,7 +569,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -716,7 +717,7 @@
                   },
                   "tokenUrl": {
                     "description": "tokenUrl defines the URL to fetch the token from.",
-                    "minLength": 1,
+                    "pattern": "^(http|https)://.+$",
                     "type": "string"
                   }
                 },
@@ -827,7 +828,7 @@
               },
               "tlsConfig": {
                 "additionalProperties": false,
-                "description": "tlsConfig defies the TLS configuration applying to the target HTTP endpoint.",
+                "description": "tlsConfig defines the TLS configuration applying to the target HTTP endpoint.",
                 "properties": {
                   "ca": {
                     "additionalProperties": false,
@@ -838,7 +839,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -914,7 +915,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -1310,7 +1311,7 @@
                 ]
               },
               "filter": {
-                "description": "filter defines the filter expression used to filter the catalog results.\nSee https://www.consul.io/api-docs/catalog#list-services\nIt requires Prometheus \u003e= 3.0.0.",
+                "description": "filter defines the filter expression used to filter the catalog results.\nSee https://developer.hashicorp.com/consul/api-docs/catalog#filtering\nIt requires Prometheus \u003e= 3.0.0.",
                 "minLength": 1,
                 "type": [
                   "string",
@@ -1321,6 +1322,14 @@
                 "description": "followRedirects defines whether HTTP requests follow HTTP 3xx redirects.",
                 "type": [
                   "boolean",
+                  "null"
+                ]
+              },
+              "healthFilter": {
+                "description": "healthFilter defines the filter expression used to filter the health results.\nSee https://developer.hashicorp.com/consul/api-docs/health#filtering\nIt requires Prometheus \u003e= 3.11.2.",
+                "minLength": 1,
+                "type": [
+                  "string",
                   "null"
                 ]
               },
@@ -1363,7 +1372,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -1553,7 +1562,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -1629,7 +1638,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -1777,7 +1786,7 @@
                   },
                   "tokenUrl": {
                     "description": "tokenUrl defines the URL to fetch the token from.",
-                    "minLength": 1,
+                    "pattern": "^(http|https)://.+$",
                     "type": "string"
                   }
                 },
@@ -1892,6 +1901,7 @@
               "services": {
                 "description": "services defines a list of services for which targets are retrieved. If omitted, all services are scraped.",
                 "items": {
+                  "minLength": 1,
                   "type": "string"
                 },
                 "type": [
@@ -1911,6 +1921,7 @@
               "tags": {
                 "description": "tags defines an optional list of tags used to filter nodes for a given service. Services must contain all tags in the list.\nStarting with Consul 1.14, it is recommended to use `filter` with the `ServiceTags` selector instead.",
                 "items": {
+                  "minLength": 1,
                   "type": "string"
                 },
                 "type": [
@@ -1932,7 +1943,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -2008,7 +2019,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -2213,7 +2224,7 @@
             "properties": {
               "authorization": {
                 "additionalProperties": false,
-                "description": "authorization defines the  header configuration to authenticate against the DigitalOcean API.\nCannot be set at the same time as `oauth2`.",
+                "description": "authorization defines the header configuration to authenticate against the DigitalOcean API.\nCannot be set at the same time as `oauth2`.",
                 "properties": {
                   "credentials": {
                     "additionalProperties": false,
@@ -2295,7 +2306,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -2485,7 +2496,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -2561,7 +2572,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -2709,7 +2720,7 @@
                   },
                   "tokenUrl": {
                     "description": "tokenUrl defines the URL to fetch the token from.",
-                    "minLength": 1,
+                    "pattern": "^(http|https)://.+$",
                     "type": "string"
                   }
                 },
@@ -2799,7 +2810,7 @@
               },
               "tlsConfig": {
                 "additionalProperties": false,
-                "description": "tlsConfig defines the TLS configuration to connect to the Consul API.",
+                "description": "tlsConfig defines the TLS configuration to connect to the DigitalOcean API.",
                 "properties": {
                   "ca": {
                     "additionalProperties": false,
@@ -2810,7 +2821,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -2886,7 +2897,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -3106,7 +3117,7 @@
             "properties": {
               "authorization": {
                 "additionalProperties": false,
-                "description": "authorization defines the  header configuration to authenticate against the DigitalOcean API.\nCannot be set at the same time as `oauth2`.",
+                "description": "authorization defines the header configuration to authenticate against the Docker daemon.\nCannot be set at the same time as `oauth2`.",
                 "properties": {
                   "credentials": {
                     "additionalProperties": false,
@@ -3245,6 +3256,7 @@
                   "properties": {
                     "name": {
                       "description": "name of the Filter.",
+                      "minLength": 1,
                       "type": "string"
                     },
                     "values": {
@@ -3281,8 +3293,8 @@
                 ]
               },
               "host": {
-                "description": "host defines the address of the docker daemon",
-                "minLength": 1,
+                "description": "host defines the address of the docker daemon.",
+                "pattern": "^[a-zA-Z][a-zA-Z0-9+.-]*://.+$",
                 "type": "string"
               },
               "hostNetworkingHost": {
@@ -3320,7 +3332,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -3510,7 +3522,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -3586,7 +3598,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -3734,7 +3746,7 @@
                   },
                   "tokenUrl": {
                     "description": "tokenUrl defines the URL to fetch the token from.",
-                    "minLength": 1,
+                    "pattern": "^(http|https)://.+$",
                     "type": "string"
                   }
                 },
@@ -3824,7 +3836,7 @@
               },
               "tlsConfig": {
                 "additionalProperties": false,
-                "description": "tlsConfig defines the TLS configuration to connect to the Consul API.",
+                "description": "tlsConfig defines the TLS configuration to connect to the Docker daemon.",
                 "properties": {
                   "ca": {
                     "additionalProperties": false,
@@ -3835,7 +3847,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -3911,7 +3923,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -4076,7 +4088,7 @@
             "properties": {
               "authorization": {
                 "additionalProperties": false,
-                "description": "authorization defines the  header configuration to authenticate against the DigitalOcean API.\nCannot be set at the same time as `oauth2`.",
+                "description": "authorization defines the header configuration to authenticate against the Docker Swarm API.\nCannot be set at the same time as `oauth2`.",
                 "properties": {
                   "credentials": {
                     "additionalProperties": false,
@@ -4215,6 +4227,7 @@
                   "properties": {
                     "name": {
                       "description": "name of the Filter.",
+                      "minLength": 1,
                       "type": "string"
                     },
                     "values": {
@@ -4275,7 +4288,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -4465,7 +4478,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -4541,7 +4554,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -4689,7 +4702,7 @@
                   },
                   "tokenUrl": {
                     "description": "tokenUrl defines the URL to fetch the token from.",
-                    "minLength": 1,
+                    "pattern": "^(http|https)://.+$",
                     "type": "string"
                   }
                 },
@@ -4788,7 +4801,7 @@
               },
               "tlsConfig": {
                 "additionalProperties": false,
-                "description": "tlsConfig defines the TLS configuration to connect to the Consul API.",
+                "description": "tlsConfig defines the TLS configuration to connect to the Docker Swarm daemon.",
                 "properties": {
                   "ca": {
                     "additionalProperties": false,
@@ -4799,7 +4812,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -4875,7 +4888,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -5087,6 +5100,7 @@
                   "properties": {
                     "name": {
                       "description": "name of the Filter.",
+                      "minLength": 1,
                       "type": "string"
                     },
                     "values": {
@@ -5254,7 +5268,7 @@
               },
               "tlsConfig": {
                 "additionalProperties": false,
-                "description": "tlsConfig defines the TLS configuration to connect to the Consul API.\nIt requires Prometheus \u003e= v2.41.0",
+                "description": "tlsConfig defines the TLS configuration to connect to the EC2 API.\nIt requires Prometheus \u003e= v2.41.0",
                 "properties": {
                   "ca": {
                     "additionalProperties": false,
@@ -5265,7 +5279,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -5341,7 +5355,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -5517,7 +5531,7 @@
             "properties": {
               "authorization": {
                 "additionalProperties": false,
-                "description": "authorization defines the  header configuration to authenticate against the DigitalOcean API.\nCannot be set at the same time as `oauth2`.",
+                "description": "authorization defines the header configuration to authenticate against the Eureka server.\nCannot be set at the same time as `oauth2`.",
                 "properties": {
                   "credentials": {
                     "additionalProperties": false,
@@ -5675,7 +5689,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -5865,7 +5879,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -5941,7 +5955,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -6089,7 +6103,7 @@
                   },
                   "tokenUrl": {
                     "description": "tokenUrl defines the URL to fetch the token from.",
-                    "minLength": 1,
+                    "pattern": "^(http|https)://.+$",
                     "type": "string"
                   }
                 },
@@ -6169,13 +6183,12 @@
               },
               "server": {
                 "description": "server defines the URL to connect to the Eureka server.",
-                "minLength": 1,
-                "pattern": "^http(s)?://.+$",
+                "pattern": "^https?://.+$",
                 "type": "string"
               },
               "tlsConfig": {
                 "additionalProperties": false,
-                "description": "tlsConfig defines the TLS configuration to connect to the Consul API.",
+                "description": "tlsConfig defines the TLS configuration to connect to the Eureka server.",
                 "properties": {
                   "ca": {
                     "additionalProperties": false,
@@ -6186,7 +6199,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -6262,7 +6275,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -6419,6 +6432,13 @@
             "null"
           ]
         },
+        "extraScrapeMetrics": {
+          "description": "extraScrapeMetrics defines whether to store additional time series for each scrape:\n`scrape_timeout_seconds`, `scrape_sample_limit` and `scrape_body_size_bytes`.\nThese metrics help monitor how close targets are to their configured limits.\n\nIt requires Prometheus \u003e= v3.10.0.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "fallbackScrapeProtocol": {
           "description": "fallbackScrapeProtocol defines the protocol to use if a scrape returns blank, unparseable, or otherwise invalid Content-Type.\n\nIt requires Prometheus \u003e= v3.0.0.",
           "enum": [
@@ -6539,7 +6559,7 @@
             "properties": {
               "authorization": {
                 "additionalProperties": false,
-                "description": "authorization defines the  header configuration to authenticate against the DigitalOcean API.\nCannot be set at the same time as `oauth2`.",
+                "description": "authorization defines the header configuration to authenticate against the Hetzner API.\nCannot be set at the same time as `oauth2`.",
                 "properties": {
                   "credentials": {
                     "additionalProperties": false,
@@ -6705,7 +6725,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -6895,7 +6915,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -6971,7 +6991,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -7119,7 +7139,7 @@
                   },
                   "tokenUrl": {
                     "description": "tokenUrl defines the URL to fetch the token from.",
-                    "minLength": 1,
+                    "pattern": "^(http|https)://.+$",
                     "type": "string"
                   }
                 },
@@ -7210,16 +7230,14 @@
               "role": {
                 "description": "role defines the Hetzner role of entities that should be discovered.",
                 "enum": [
-                  "hcloud",
                   "Hcloud",
-                  "robot",
                   "Robot"
                 ],
                 "type": "string"
               },
               "tlsConfig": {
                 "additionalProperties": false,
-                "description": "tlsConfig defines the TLS configuration to connect to the Consul API.",
+                "description": "tlsConfig defines the TLS configuration to connect to the Hetzner API.",
                 "properties": {
                   "ca": {
                     "additionalProperties": false,
@@ -7230,7 +7248,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -7306,7 +7324,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -7643,7 +7661,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -7833,7 +7851,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -7909,7 +7927,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -8057,7 +8075,7 @@
                   },
                   "tokenUrl": {
                     "description": "tokenUrl defines the URL to fetch the token from.",
-                    "minLength": 1,
+                    "pattern": "^(http|https)://.+$",
                     "type": "string"
                   }
                 },
@@ -8148,7 +8166,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -8224,7 +8242,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -8372,8 +8390,7 @@
               },
               "url": {
                 "description": "url defines the URL from which the targets are fetched.",
-                "minLength": 1,
-                "pattern": "^http(s)?://.+$",
+                "pattern": "^https?://.+$",
                 "type": "string"
               }
             },
@@ -8395,7 +8412,7 @@
             "properties": {
               "authorization": {
                 "additionalProperties": false,
-                "description": "authorization defines the  header configuration to authenticate against the IONOS.\nCannot be set at the same time as `oauth2`.",
+                "description": "authorization defines the header configuration to authenticate against the IONOS API.\nCannot be set at the same time as `oauth2`.",
                 "properties": {
                   "credentials": {
                     "additionalProperties": false,
@@ -8479,7 +8496,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -8669,7 +8686,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -8745,7 +8762,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -8893,7 +8910,7 @@
                   },
                   "tokenUrl": {
                     "description": "tokenUrl defines the URL to fetch the token from.",
-                    "minLength": 1,
+                    "pattern": "^(http|https)://.+$",
                     "type": "string"
                   }
                 },
@@ -8983,7 +9000,7 @@
               },
               "tlsConfig": {
                 "additionalProperties": false,
-                "description": "tlsConfig defines the TLS configuration to connect to the Consul API.",
+                "description": "tlsConfig defines the TLS configuration to connect to the IONOS API.",
                 "properties": {
                   "ca": {
                     "additionalProperties": false,
@@ -8994,7 +9011,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -9070,7 +9087,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -9239,6 +9256,7 @@
         "keepDroppedTargets": {
           "description": "keepDroppedTargets defines the per-scrape limit on the number of targets dropped by relabeling\nthat will be kept in memory. 0 means no limit.\n\nIt requires Prometheus \u003e= v2.47.0.",
           "format": "int64",
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -9422,6 +9440,7 @@
                   "names": {
                     "description": "names defines a list of namespaces where to watch for resources.\nIf empty and `ownNamespace` isn't true, Prometheus watches for resources in all namespaces.",
                     "items": {
+                      "minLength": 1,
                       "type": "string"
                     },
                     "type": [
@@ -9463,7 +9482,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -9653,7 +9672,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -9729,7 +9748,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -9877,7 +9896,7 @@
                   },
                   "tokenUrl": {
                     "description": "tokenUrl defines the URL to fetch the token from.",
-                    "minLength": 1,
+                    "pattern": "^(http|https)://.+$",
                     "type": "string"
                   }
                 },
@@ -10021,7 +10040,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -10097,7 +10116,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -10262,7 +10281,7 @@
             "properties": {
               "authorization": {
                 "additionalProperties": false,
-                "description": "authorization defines the  header configuration to authenticate against the DigitalOcean API.\nCannot be set at the same time as `oauth2`.",
+                "description": "authorization defines the header configuration to authenticate against the Kuma control plane.\nCannot be set at the same time as `oauth2`.",
                 "properties": {
                   "credentials": {
                     "additionalProperties": false,
@@ -10436,7 +10455,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -10626,7 +10645,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -10702,7 +10721,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -10850,7 +10869,7 @@
                   },
                   "tokenUrl": {
                     "description": "tokenUrl defines the URL to fetch the token from.",
-                    "minLength": 1,
+                    "pattern": "^(http|https)://.+$",
                     "type": "string"
                   }
                 },
@@ -10935,7 +10954,7 @@
               },
               "tlsConfig": {
                 "additionalProperties": false,
-                "description": "tlsConfig defines the TLS configuration to connect to the Consul API.",
+                "description": "tlsConfig defines the TLS configuration to connect to the Kuma control plane.",
                 "properties": {
                   "ca": {
                     "additionalProperties": false,
@@ -10946,7 +10965,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -11022,7 +11041,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -11182,6 +11201,7 @@
         "labelLimit": {
           "description": "labelLimit defines the per-scrape limit on number of labels that will be accepted for a sample.\nOnly valid in Prometheus versions 2.27.0 and newer.",
           "format": "int64",
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -11190,6 +11210,7 @@
         "labelNameLengthLimit": {
           "description": "labelNameLengthLimit defines the per-scrape limit on length of labels name that will be accepted for a sample.\nOnly valid in Prometheus versions 2.27.0 and newer.",
           "format": "int64",
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -11198,6 +11219,7 @@
         "labelValueLengthLimit": {
           "description": "labelValueLengthLimit defines the per-scrape limit on length of labels value that will be accepted for a sample.\nOnly valid in Prometheus versions 2.27.0 and newer.",
           "format": "int64",
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -11244,7 +11266,7 @@
               },
               "authorization": {
                 "additionalProperties": false,
-                "description": "authorization defines the  header configuration to authenticate against the DigitalOcean API.\nCannot be set at the same time as `oauth2`.",
+                "description": "authorization defines the header configuration to authenticate against the Lightsail API.\nCannot be set at the same time as `oauth2`.",
                 "properties": {
                   "credentials": {
                     "additionalProperties": false,
@@ -11410,7 +11432,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -11600,7 +11622,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -11676,7 +11698,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -11824,7 +11846,7 @@
                   },
                   "tokenUrl": {
                     "description": "tokenUrl defines the URL to fetch the token from.",
-                    "minLength": 1,
+                    "pattern": "^(http|https)://.+$",
                     "type": "string"
                   }
                 },
@@ -11922,6 +11944,7 @@
               },
               "roleARN": {
                 "description": "roleARN defines the AWS Role ARN, an alternative to using AWS API keys.",
+                "minLength": 1,
                 "type": [
                   "string",
                   "null"
@@ -11962,7 +11985,7 @@
               },
               "tlsConfig": {
                 "additionalProperties": false,
-                "description": "tlsConfig defines the TLS configuration to connect to the Consul API.",
+                "description": "tlsConfig defines the TLS configuration to connect to the Lightsail API.",
                 "properties": {
                   "ca": {
                     "additionalProperties": false,
@@ -11973,7 +11996,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -12049,7 +12072,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -12211,7 +12234,7 @@
             "properties": {
               "authorization": {
                 "additionalProperties": false,
-                "description": "authorization defines the  header configuration to authenticate against the DigitalOcean API.\nCannot be set at the same time as `oauth2`.",
+                "description": "authorization defines the header configuration to authenticate against the Linode API.\nCannot be set at the same time as `oauth2`.",
                 "properties": {
                   "credentials": {
                     "additionalProperties": false,
@@ -12293,7 +12316,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -12483,7 +12506,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -12559,7 +12582,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -12707,7 +12730,7 @@
                   },
                   "tokenUrl": {
                     "description": "tokenUrl defines the URL to fetch the token from.",
-                    "minLength": 1,
+                    "pattern": "^(http|https)://.+$",
                     "type": "string"
                   }
                 },
@@ -12813,7 +12836,7 @@
               },
               "tlsConfig": {
                 "additionalProperties": false,
-                "description": "tlsConfig defines the TLS configuration to connect to the Consul API.",
+                "description": "tlsConfig defines the TLS configuration to connect to the Linode API.",
                 "properties": {
                   "ca": {
                     "additionalProperties": false,
@@ -12824,7 +12847,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -12900,7 +12923,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -13095,6 +13118,7 @@
               "modulus": {
                 "description": "modulus to take of the hash of the source label values.\n\nOnly applicable when the action is `HashMod`.",
                 "format": "int64",
+                "minimum": 0,
                 "type": [
                   "integer",
                   "null"
@@ -13183,6 +13207,7 @@
         "nativeHistogramBucketLimit": {
           "description": "nativeHistogramBucketLimit defines ff there are more than this many buckets in a native histogram,\nbuckets will be merged to stay within the limit.\nIt requires Prometheus \u003e= v2.45.0.",
           "format": "int64",
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -13226,7 +13251,7 @@
               },
               "authorization": {
                 "additionalProperties": false,
-                "description": "authorization defines the  header configuration to authenticate against the DigitalOcean API.\nCannot be set at the same time as `oauth2`.",
+                "description": "authorization defines the header configuration to authenticate against the Nomad API.\nCannot be set at the same time as `oauth2`.",
                 "properties": {
                   "credentials": {
                     "additionalProperties": false,
@@ -13366,6 +13391,7 @@
               },
               "namespace": {
                 "description": "namespace defines the Nomad namespace to query for service discovery.\nWhen specified, only resources within this namespace will be discovered.",
+                "minLength": 1,
                 "type": [
                   "string",
                   "null"
@@ -13391,7 +13417,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -13581,7 +13607,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -13657,7 +13683,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -13805,7 +13831,7 @@
                   },
                   "tokenUrl": {
                     "description": "tokenUrl defines the URL to fetch the token from.",
-                    "minLength": 1,
+                    "pattern": "^(http|https)://.+$",
                     "type": "string"
                   }
                 },
@@ -13885,6 +13911,7 @@
               },
               "region": {
                 "description": "region defines the Nomad region to query for service discovery.\nWhen specified, only resources within this region will be discovered.",
+                "minLength": 1,
                 "type": [
                   "string",
                   "null"
@@ -13892,11 +13919,12 @@
               },
               "server": {
                 "description": "server defines the Nomad server address to connect to for service discovery.\nThis should be the full URL including protocol (e.g., \"https://nomad.example.com:4646\").",
-                "minLength": 1,
+                "pattern": "^https?://.+$",
                 "type": "string"
               },
               "tagSeparator": {
                 "description": "tagSeparator defines the separator used to join multiple tags.\nThis determines how Nomad service tags are concatenated into Prometheus labels.",
+                "minLength": 1,
                 "type": [
                   "string",
                   "null"
@@ -13904,7 +13932,7 @@
               },
               "tlsConfig": {
                 "additionalProperties": false,
-                "description": "tlsConfig defines the TLS configuration to connect to the Consul API.",
+                "description": "tlsConfig defines the TLS configuration to connect to the Nomad API.",
                 "properties": {
                   "ca": {
                     "additionalProperties": false,
@@ -13915,7 +13943,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -13991,7 +14019,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -14161,7 +14189,7 @@
                   "description": "configMap defines the ConfigMap containing data to use for the targets.",
                   "properties": {
                     "key": {
-                      "description": "The key to select.",
+                      "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                       "type": "string"
                     },
                     "name": {
@@ -14351,7 +14379,7 @@
                       "description": "configMap defines the ConfigMap containing data to use for the targets.",
                       "properties": {
                         "key": {
-                          "description": "The key to select.",
+                          "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                           "type": "string"
                         },
                         "name": {
@@ -14427,7 +14455,7 @@
                       "description": "configMap defines the ConfigMap containing data to use for the targets.",
                       "properties": {
                         "key": {
-                          "description": "The key to select.",
+                          "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                           "type": "string"
                         },
                         "name": {
@@ -14575,7 +14603,7 @@
             },
             "tokenUrl": {
               "description": "tokenUrl defines the URL to fetch the token from.",
-              "minLength": 1,
+              "pattern": "^(http|https)://.+$",
               "type": "string"
             }
           },
@@ -14604,6 +14632,7 @@
               },
               "applicationCredentialId": {
                 "description": "applicationCredentialId defines the OpenStack applicationCredentialId.",
+                "minLength": 1,
                 "type": [
                   "string",
                   "null"
@@ -14654,11 +14683,8 @@
                 "description": "availability defines the availability of the endpoint to connect to.",
                 "enum": [
                   "Public",
-                  "public",
                   "Admin",
-                  "admin",
-                  "Internal",
-                  "internal"
+                  "Internal"
                 ],
                 "type": [
                   "string",
@@ -14683,7 +14709,7 @@
               },
               "identityEndpoint": {
                 "description": "identityEndpoint defines the HTTP endpoint that is required to work with\nthe Identity API of the appropriate version.",
-                "pattern": "^http(s)?:\\/\\/.+$",
+                "pattern": "^https?://.+$",
                 "type": [
                   "string",
                   "null"
@@ -14783,7 +14809,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -14859,7 +14885,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -15220,7 +15246,7 @@
             "properties": {
               "authorization": {
                 "additionalProperties": false,
-                "description": "authorization defines the  header configuration to authenticate against the DigitalOcean API.\nCannot be set at the same time as `oauth2`.",
+                "description": "authorization defines the header configuration to authenticate against the PuppetDB API.\nCannot be set at the same time as `oauth2`.",
                 "properties": {
                   "credentials": {
                     "additionalProperties": false,
@@ -15385,7 +15411,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -15575,7 +15601,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -15651,7 +15677,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -15799,7 +15825,7 @@
                   },
                   "tokenUrl": {
                     "description": "tokenUrl defines the URL to fetch the token from.",
-                    "minLength": 1,
+                    "pattern": "^(http|https)://.+$",
                     "type": "string"
                   }
                 },
@@ -15894,7 +15920,7 @@
               },
               "tlsConfig": {
                 "additionalProperties": false,
-                "description": "tlsConfig defines the TLS configuration to connect to the Consul API.",
+                "description": "tlsConfig defines the TLS configuration to connect to the PuppetDB server.",
                 "properties": {
                   "ca": {
                     "additionalProperties": false,
@@ -15905,7 +15931,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -15981,7 +16007,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -16129,8 +16155,7 @@
               },
               "url": {
                 "description": "url defines the URL of the PuppetDB root query endpoint.",
-                "minLength": 1,
-                "pattern": "^http(s)?://.+$",
+                "pattern": "^https?://.+$",
                 "type": "string"
               }
             },
@@ -16186,6 +16211,7 @@
               "modulus": {
                 "description": "modulus to take of the hash of the source label values.\n\nOnly applicable when the action is `HashMod`.",
                 "format": "int64",
+                "minimum": 0,
                 "type": [
                   "integer",
                   "null"
@@ -16242,6 +16268,7 @@
         "sampleLimit": {
           "description": "sampleLimit defines per-scrape limit on number of scraped samples that will be accepted.",
           "format": "int64",
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -16251,7 +16278,7 @@
           "description": "scalewaySDConfigs defines a list of Scaleway instances and baremetal service discovery configurations.",
           "items": {
             "additionalProperties": false,
-            "description": "ScalewaySDConfig configurations allow retrieving scrape targets from Scaleway instances and baremetal services.\nSee https://prometheus.io/docs/prometheus/latest/configuration/configuration/#scaleway_sd_config",
+            "description": "ScalewaySDConfig configurations allow retrieving scrape targets from Scaleway instances and baremetal services.\nSee https://prometheus.io/docs/prometheus/latest/configuration/configuration/#scaleway_sd_config\n\nNote: The `_file` variants of credential fields (e.g. `secret_key_file`)\nfrom the Prometheus configuration are not supported. Use Kubernetes secrets via `secretKey` instead.",
             "properties": {
               "accessKey": {
                 "description": "accessKey defines the access key to use. https://console.scaleway.com/project/credentials",
@@ -16260,7 +16287,7 @@
               },
               "apiURL": {
                 "description": "apiURL defines the API URL to use when doing the server listing requests.",
-                "pattern": "^http(s)?://.+$",
+                "pattern": "^https?://.+$",
                 "type": [
                   "string",
                   "null"
@@ -16427,7 +16454,7 @@
               },
               "tlsConfig": {
                 "additionalProperties": false,
-                "description": "tlsConfig defines the TLS configuration to connect to the Consul API.",
+                "description": "tlsConfig defines the TLS configuration to connect to the Scaleway API.",
                 "properties": {
                   "ca": {
                     "additionalProperties": false,
@@ -16438,7 +16465,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -16514,7 +16541,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -16773,7 +16800,8 @@
               "targets": {
                 "description": "targets defines the list of targets for this static configuration.",
                 "items": {
-                  "description": "Target represents a target for Prometheus to scrape\nkubebuilder:validation:MinLength:=1",
+                  "description": "Target represents a target for Prometheus to scrape",
+                  "minLength": 1,
                   "type": "string"
                 },
                 "minItems": 1,
@@ -16794,6 +16822,7 @@
         "targetLimit": {
           "description": "targetLimit defines a limit on the number of scraped targets that will be accepted.",
           "format": "int64",
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -16812,7 +16841,7 @@
                   "description": "configMap defines the ConfigMap containing data to use for the targets.",
                   "properties": {
                     "key": {
-                      "description": "The key to select.",
+                      "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                       "type": "string"
                     },
                     "name": {
@@ -16888,7 +16917,7 @@
                   "description": "configMap defines the ConfigMap containing data to use for the targets.",
                   "properties": {
                     "key": {
-                      "description": "The key to select.",
+                      "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                       "type": "string"
                     },
                     "name": {
@@ -17042,7 +17071,13 @@
           ]
         }
       },
-      "type": "object"
+      "type": "object",
+      "x-kubernetes-validations": [
+        {
+          "message": "at most one of basicAuth, authorization, or oauth2 can be configured",
+          "rule": "[has(self.basicAuth), has(self.authorization), has(self.oauth2)].filter(x, x).size() \u003c= 1"
+        }
+      ]
     },
     "status": {
       "additionalProperties": false,

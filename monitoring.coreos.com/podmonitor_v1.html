@@ -434,7 +434,11 @@ It requires Prometheus &gt;= v2.35.0.</div>
 targets.
 
 The Prometheus service account must have the `list` and `watch`
-permissions on the `Nodes` objects.">
+permissions on the `Nodes` objects.
+
+Node metadata labels are not automatically added to scraped metrics. They are
+exposed as `__meta_kubernetes_node_*` labels and can be copied to timeseries
+with relabeling configuration.">
   <span class="prop-name">node</span>
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">node when set to true, Prometheus attaches node metadata to the discovered
@@ -442,6 +446,10 @@ targets.
 
 The Prometheus service account must have the `list` and `watch`
 permissions on the `Nodes` objects.
+
+Node metadata labels are not automatically added to scraped metrics. They are
+exposed as `__meta_kubernetes_node_*` labels and can be copied to timeseries
+with relabeling configuration.
   </div>
 </div>
   </div>
@@ -466,6 +474,20 @@ It requires Prometheus &gt;= v3.0.0.">
   <span class="type-badge">boolean</span>
   <div class="leaf-desc">convertClassicHistogramsToNHCB defines whether to convert all scraped classic histograms into a native histogram with custom buckets.
 It requires Prometheus &gt;= v3.0.0.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.extraScrapeMetrics" data-path-key="|spec|extraScrapeMetrics|" data-parent-path="spec" data-name="extraScrapeMetrics" data-text="extraScrapeMetrics defines whether to store additional time series for each scrape:
+`scrape_timeout_seconds`, `scrape_sample_limit` and `scrape_body_size_bytes`.
+These metrics help monitor how close targets are to their configured limits.
+
+It requires Prometheus &gt;= v3.10.0.">
+  <span class="prop-name">extraScrapeMetrics</span>
+  <span class="type-badge">boolean</span>
+  <div class="leaf-desc">extraScrapeMetrics defines whether to store additional time series for each scrape:
+`scrape_timeout_seconds`, `scrape_sample_limit` and `scrape_body_size_bytes`.
+These metrics help monitor how close targets are to their configured limits.
+
+It requires Prometheus &gt;= v3.10.0.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.fallbackScrapeProtocol" data-path-key="|spec|fallbackScrapeProtocol|" data-parent-path="spec" data-name="fallbackScrapeProtocol" data-text="fallbackScrapeProtocol defines the protocol to use if a scrape returns blank, unparseable, or otherwise invalid Content-Type.
@@ -506,47 +528,51 @@ defaults to the namespace and name of the PodMonitor object (e.g. `&lt;namespace
 <div class="prop-leaf" data-prop-row data-path="spec.keepDroppedTargets" data-path-key="|spec|keepDroppedTargets|" data-parent-path="spec" data-name="keepDroppedTargets" data-text="keepDroppedTargets defines the per-scrape limit on the number of targets dropped by relabeling
 that will be kept in memory. 0 means no limit.
 
-It requires Prometheus &gt;= v2.47.0. format: int64">
+It requires Prometheus &gt;= v2.47.0. format: int64 minimum: 0">
   <span class="prop-name">keepDroppedTargets</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">keepDroppedTargets defines the per-scrape limit on the number of targets dropped by relabeling
 that will be kept in memory. 0 means no limit.
 
 It requires Prometheus &gt;= v2.47.0.<div class="leaf-constraints">
-<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minimum: 0"><span class="schema-constraint-label">minimum:</span> <code class="schema-constraint-value">0</code></div></div>
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.labelLimit" data-path-key="|spec|labelLimit|" data-parent-path="spec" data-name="labelLimit" data-text="labelLimit defines the per-scrape limit on number of labels that will be accepted for a sample.
 
-It requires Prometheus &gt;= v2.27.0. format: int64">
+It requires Prometheus &gt;= v2.27.0. format: int64 minimum: 0">
   <span class="prop-name">labelLimit</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">labelLimit defines the per-scrape limit on number of labels that will be accepted for a sample.
 
 It requires Prometheus &gt;= v2.27.0.<div class="leaf-constraints">
-<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minimum: 0"><span class="schema-constraint-label">minimum:</span> <code class="schema-constraint-value">0</code></div></div>
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.labelNameLengthLimit" data-path-key="|spec|labelNameLengthLimit|" data-parent-path="spec" data-name="labelNameLengthLimit" data-text="labelNameLengthLimit defines the per-scrape limit on length of labels name that will be accepted for a sample.
 
-It requires Prometheus &gt;= v2.27.0. format: int64">
+It requires Prometheus &gt;= v2.27.0. format: int64 minimum: 0">
   <span class="prop-name">labelNameLengthLimit</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">labelNameLengthLimit defines the per-scrape limit on length of labels name that will be accepted for a sample.
 
 It requires Prometheus &gt;= v2.27.0.<div class="leaf-constraints">
-<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minimum: 0"><span class="schema-constraint-label">minimum:</span> <code class="schema-constraint-value">0</code></div></div>
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.labelValueLengthLimit" data-path-key="|spec|labelValueLengthLimit|" data-parent-path="spec" data-name="labelValueLengthLimit" data-text="labelValueLengthLimit defines the per-scrape limit on length of labels value that will be accepted for a sample.
 
-It requires Prometheus &gt;= v2.27.0. format: int64">
+It requires Prometheus &gt;= v2.27.0. format: int64 minimum: 0">
   <span class="prop-name">labelValueLengthLimit</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">labelValueLengthLimit defines the per-scrape limit on length of labels value that will be accepted for a sample.
 
 It requires Prometheus &gt;= v2.27.0.<div class="leaf-constraints">
-<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minimum: 0"><span class="schema-constraint-label">minimum:</span> <code class="schema-constraint-value">0</code></div></div>
   </div>
 </div>
 <details class="prop" data-prop-row data-path="spec.namespaceSelector" data-path-key="|spec|namespaceSelector|" data-parent-path="spec" data-name="namespaceSelector" data-text="namespaceSelector defines in which namespace(s) Prometheus should discover the pods.
@@ -577,13 +603,14 @@ list restricting them.
 </details>
 <div class="prop-leaf" data-prop-row data-path="spec.nativeHistogramBucketLimit" data-path-key="|spec|nativeHistogramBucketLimit|" data-parent-path="spec" data-name="nativeHistogramBucketLimit" data-text="nativeHistogramBucketLimit defines ff there are more than this many buckets in a native histogram,
 buckets will be merged to stay within the limit.
-It requires Prometheus &gt;= v2.45.0. format: int64">
+It requires Prometheus &gt;= v2.45.0. format: int64 minimum: 0">
   <span class="prop-name">nativeHistogramBucketLimit</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">nativeHistogramBucketLimit defines ff there are more than this many buckets in a native histogram,
 buckets will be merged to stay within the limit.
 It requires Prometheus &gt;= v2.45.0.<div class="leaf-constraints">
-<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minimum: 0"><span class="schema-constraint-label">minimum:</span> <code class="schema-constraint-value">0</code></div></div>
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.nativeHistogramMinBucketFactor" data-path-key="|spec|nativeHistogramMinBucketFactor|" data-parent-path="spec" data-name="nativeHistogramMinBucketFactor" data-text="nativeHistogramMinBucketFactor defines if the growth factor of one bucket to the next is smaller than this,
@@ -900,13 +927,14 @@ Default: &#34;Replace&#34;<div class="leaf-constraints">
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].metricRelabelings[].modulus" data-path-key="|spec|podMetricsEndpoints[]|metricRelabelings[]|modulus|" data-parent-path="spec.podMetricsEndpoints[].metricRelabelings" data-name="modulus" data-text="modulus to take of the hash of the source label values.
 
-Only applicable when the action is `HashMod`. format: int64">
+Only applicable when the action is `HashMod`. format: int64 minimum: 0">
   <span class="prop-name">modulus</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">modulus to take of the hash of the source label values.
 
 Only applicable when the action is `HashMod`.<div class="leaf-constraints">
-<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minimum: 0"><span class="schema-constraint-label">minimum:</span> <code class="schema-constraint-value">0</code></div></div>
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].metricRelabelings[].regex" data-path-key="|spec|podMetricsEndpoints[]|metricRelabelings[]|regex|" data-parent-path="spec.podMetricsEndpoints[].metricRelabelings" data-name="regex" data-text="regex defines the regular expression against which the extracted value is matched.">
@@ -1007,10 +1035,12 @@ OAuth2 client&#39;s ID.</div>
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.clientId.configMap.key" data-path-key="|spec|podMetricsEndpoints[]|oauth2|clientId|configMap|key|" data-parent-path="spec.podMetricsEndpoints[].oauth2.clientId.configMap" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.clientId.configMap.key" data-path-key="|spec|podMetricsEndpoints[]|oauth2|clientId|configMap|key|" data-parent-path="spec.podMetricsEndpoints[].oauth2.clientId.configMap" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.clientId.configMap.name" data-path-key="|spec|podMetricsEndpoints[]|oauth2|clientId|configMap|name|" data-parent-path="spec.podMetricsEndpoints[].oauth2.clientId.configMap" data-name="name" data-text="Name of the referent.
@@ -1193,10 +1223,12 @@ It requires Prometheus &gt;= v2.43.0.</div>
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca.configMap.key" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|ca|configMap|key|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca.configMap" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca.configMap.key" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|ca|configMap|key|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca.configMap" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca.configMap.name" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|ca|configMap|name|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.ca.configMap" data-name="name" data-text="Name of the referent.
@@ -1275,10 +1307,12 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert.configMap.key" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|cert|configMap|key|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert.configMap" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert.configMap.key" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|cert|configMap|key|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert.configMap" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert.configMap.name" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tlsConfig|cert|configMap|name|" data-parent-path="spec.podMetricsEndpoints[].oauth2.tlsConfig.cert.configMap" data-name="name" data-text="Name of the referent.
@@ -1416,11 +1450,11 @@ It requires Prometheus &gt;= v2.35.0 or Thanos &gt;= v0.28.0.<div class="leaf-co
   </div>
 </div>
 </details>
-<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tokenUrl" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tokenUrl|" data-parent-path="spec.podMetricsEndpoints[].oauth2" data-name="tokenUrl" data-text="tokenUrl defines the URL to fetch the token from. minLength: 1">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].oauth2.tokenUrl" data-path-key="|spec|podMetricsEndpoints[]|oauth2|tokenUrl|" data-parent-path="spec.podMetricsEndpoints[].oauth2" data-name="tokenUrl" data-text="tokenUrl defines the URL to fetch the token from. pattern: ^(http|https)://.&#43;$">
   <span class="prop-name">tokenUrl</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">tokenUrl defines the URL to fetch the token from.<div class="leaf-constraints">
-<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div>
+<div class="schema-constraint" title="pattern: ^(http|https)://.&#43;$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^(http|https)://.&#43;$</code></div></div>
   </div>
 </div>
   </div>
@@ -1569,13 +1603,14 @@ Default: &#34;Replace&#34;<div class="leaf-constraints">
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].relabelings[].modulus" data-path-key="|spec|podMetricsEndpoints[]|relabelings[]|modulus|" data-parent-path="spec.podMetricsEndpoints[].relabelings" data-name="modulus" data-text="modulus to take of the hash of the source label values.
 
-Only applicable when the action is `HashMod`. format: int64">
+Only applicable when the action is `HashMod`. format: int64 minimum: 0">
   <span class="prop-name">modulus</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">modulus to take of the hash of the source label values.
 
 Only applicable when the action is `HashMod`.<div class="leaf-constraints">
-<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minimum: 0"><span class="schema-constraint-label">minimum:</span> <code class="schema-constraint-value">0</code></div></div>
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].relabelings[].regex" data-path-key="|spec|podMetricsEndpoints[]|relabelings[]|regex|" data-parent-path="spec.podMetricsEndpoints[].relabelings" data-name="regex" data-text="regex defines the regular expression against which the extracted value is matched.">
@@ -1686,10 +1721,12 @@ Deprecated: use &#39;port&#39; or &#39;portNumber&#39; instead.
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.ca.configMap.key" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|ca|configMap|key|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.ca.configMap" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.ca.configMap.key" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|ca|configMap|key|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.ca.configMap" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.ca.configMap.name" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|ca|configMap|name|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.ca.configMap" data-name="name" data-text="Name of the referent.
@@ -1768,10 +1805,12 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.cert.configMap.key" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|cert|configMap|key|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.cert.configMap" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.cert.configMap.key" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|cert|configMap|key|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.cert.configMap" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.podMetricsEndpoints[].tlsConfig.cert.configMap.name" data-path-key="|spec|podMetricsEndpoints[]|tlsConfig|cert|configMap|name|" data-parent-path="spec.podMetricsEndpoints[].tlsConfig.cert.configMap" data-name="name" data-text="Name of the referent.
@@ -1935,12 +1974,13 @@ associated Kubernetes `Pod` object onto the ingested metrics.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.sampleLimit" data-path-key="|spec|sampleLimit|" data-parent-path="spec" data-name="sampleLimit" data-text="sampleLimit defines a per-scrape limit on the number of scraped samples
-that will be accepted. format: int64">
+that will be accepted. format: int64 minimum: 0">
   <span class="prop-name">sampleLimit</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">sampleLimit defines a per-scrape limit on the number of scraped samples
 that will be accepted.<div class="leaf-constraints">
-<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minimum: 0"><span class="schema-constraint-label">minimum:</span> <code class="schema-constraint-value">0</code></div></div>
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.scrapeClass" data-path-key="|spec|scrapeClass|" data-parent-path="spec" data-name="scrapeClass" data-text="scrapeClass defines the scrape class to apply. minLength: 1">
@@ -2060,12 +2100,13 @@ It requires Prometheus &gt;= v2.17.0.<div class="leaf-constraints">
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.targetLimit" data-path-key="|spec|targetLimit|" data-parent-path="spec" data-name="targetLimit" data-text="targetLimit defines a limit on the number of scraped targets that will
-be accepted. format: int64">
+be accepted. format: int64 minimum: 0">
   <span class="prop-name">targetLimit</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">targetLimit defines a limit on the number of scraped targets that will
 be accepted.<div class="leaf-constraints">
-<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minimum: 0"><span class="schema-constraint-label">minimum:</span> <code class="schema-constraint-value">0</code></div></div>
   </div>
 </div>
   </div>

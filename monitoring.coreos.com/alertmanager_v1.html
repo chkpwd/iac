@@ -1605,6 +1605,45 @@ Empty topologyKey is not allowed.
   </div>
 </div>
 </details>
+<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfigFileSystemMode" data-path-key="|spec|alertmanagerConfigFileSystemMode|" data-parent-path="spec" data-name="alertmanagerConfigFileSystemMode" data-text="alertmanagerConfigFileSystemMode defines how the operator handles
+AlertmanagerConfig resources which have references to the Alertmanager
+container&#39;s filesystem (as opposed to secret key references). Users
+controlling the receiver&#39;s service may create an AlertmanagerConfig
+resource with a reference to a container&#39;s file (for instance using
+`botTokenFile` for the Telegram receiver) and exfiltrate sensitive
+content from files located in the Alertmanager container.
+
+Supported values are:
+- &#34;DenyAll&#34; denies any AlertmanagerConfig resource referencing files from the container&#39;s filesystem, non-compliant resources are rejected.
+- &#34;FromAlertmanagerConfigMatcherStrategy&#34; uses the `alertmanagerConfigNamespaceSelector` field to make a decision
+  - When `alertmanagerConfigNamespaceSelector` is &#34;None&#34;, it is equivalent to &#34;AllowAll&#34;
+  - When `alertmanagerConfigNamespaceSelector` is &#34;OnNamespaceExceptForAlertmanagerNamespace&#34;, it is equivalent to &#34;AllowAll&#34; for the AlertmanagerConfig resources located in the Alertmanager&#39;s namespace and &#34;DenyAll&#34; for all other resources.
+  - When `alertmanagerConfigNamespaceSelector` is &#34;OnNamespace&#34;, it is equivalent to &#34;AllowAll&#34; for the main AlertmanagerConfig resource (defined in `.spec.alertmanagerConfig.name`) and &#34;DenyAll&#34; for all other resources.
+- &#34;AllowAll&#34; allows any AlertmanagerConfig resource to reference files from the container&#39;s filesystem (use with caution).
+
+By default, the operator uses the &#34;FromAlertmanagerConfigMatcherStrategy&#34; mode. enum: AllowAll, FromAlertmanagerConfigMatcherStrategy, DenyAll">
+  <span class="prop-name">alertmanagerConfigFileSystemMode</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">alertmanagerConfigFileSystemMode defines how the operator handles
+AlertmanagerConfig resources which have references to the Alertmanager
+container&#39;s filesystem (as opposed to secret key references). Users
+controlling the receiver&#39;s service may create an AlertmanagerConfig
+resource with a reference to a container&#39;s file (for instance using
+`botTokenFile` for the Telegram receiver) and exfiltrate sensitive
+content from files located in the Alertmanager container.
+
+Supported values are:
+- &#34;DenyAll&#34; denies any AlertmanagerConfig resource referencing files from the container&#39;s filesystem, non-compliant resources are rejected.
+- &#34;FromAlertmanagerConfigMatcherStrategy&#34; uses the `alertmanagerConfigNamespaceSelector` field to make a decision
+  - When `alertmanagerConfigNamespaceSelector` is &#34;None&#34;, it is equivalent to &#34;AllowAll&#34;
+  - When `alertmanagerConfigNamespaceSelector` is &#34;OnNamespaceExceptForAlertmanagerNamespace&#34;, it is equivalent to &#34;AllowAll&#34; for the AlertmanagerConfig resources located in the Alertmanager&#39;s namespace and &#34;DenyAll&#34; for all other resources.
+  - When `alertmanagerConfigNamespaceSelector` is &#34;OnNamespace&#34;, it is equivalent to &#34;AllowAll&#34; for the main AlertmanagerConfig resource (defined in `.spec.alertmanagerConfig.name`) and &#34;DenyAll&#34; for all other resources.
+- &#34;AllowAll&#34; allows any AlertmanagerConfig resource to reference files from the container&#39;s filesystem (use with caution).
+
+By default, the operator uses the &#34;FromAlertmanagerConfigMatcherStrategy&#34; mode.<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: AllowAll, FromAlertmanagerConfigMatcherStrategy, DenyAll"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">AllowAll, FromAlertmanagerConfigMatcherStrategy, DenyAll</code></div></div>
+  </div>
+</div>
 <details class="prop" data-prop-row data-path="spec.alertmanagerConfigMatcherStrategy" data-path-key="|spec|alertmanagerConfigMatcherStrategy|" data-parent-path="spec" data-name="alertmanagerConfigMatcherStrategy" data-text="alertmanagerConfigMatcherStrategy defines how AlertmanagerConfig objects
 process incoming alerts.">
 <summary>
@@ -2044,10 +2083,12 @@ OAuth2 client&#39;s ID.</div>
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2.clientId.configMap.key" data-path-key="|spec|alertmanagerConfiguration|global|httpConfig|oauth2|clientId|configMap|key|" data-parent-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2.clientId.configMap" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2.clientId.configMap.key" data-path-key="|spec|alertmanagerConfiguration|global|httpConfig|oauth2|clientId|configMap|key|" data-parent-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2.clientId.configMap" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2.clientId.configMap.name" data-path-key="|spec|alertmanagerConfiguration|global|httpConfig|oauth2|clientId|configMap|name|" data-parent-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2.clientId.configMap" data-name="name" data-text="Name of the referent.
@@ -2230,10 +2271,12 @@ It requires Prometheus &gt;= v2.43.0.</div>
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2.tlsConfig.ca.configMap.key" data-path-key="|spec|alertmanagerConfiguration|global|httpConfig|oauth2|tlsConfig|ca|configMap|key|" data-parent-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2.tlsConfig.ca.configMap" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2.tlsConfig.ca.configMap.key" data-path-key="|spec|alertmanagerConfiguration|global|httpConfig|oauth2|tlsConfig|ca|configMap|key|" data-parent-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2.tlsConfig.ca.configMap" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2.tlsConfig.ca.configMap.name" data-path-key="|spec|alertmanagerConfiguration|global|httpConfig|oauth2|tlsConfig|ca|configMap|name|" data-parent-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2.tlsConfig.ca.configMap" data-name="name" data-text="Name of the referent.
@@ -2312,10 +2355,12 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2.tlsConfig.cert.configMap.key" data-path-key="|spec|alertmanagerConfiguration|global|httpConfig|oauth2|tlsConfig|cert|configMap|key|" data-parent-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2.tlsConfig.cert.configMap" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2.tlsConfig.cert.configMap.key" data-path-key="|spec|alertmanagerConfiguration|global|httpConfig|oauth2|tlsConfig|cert|configMap|key|" data-parent-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2.tlsConfig.cert.configMap" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2.tlsConfig.cert.configMap.name" data-path-key="|spec|alertmanagerConfiguration|global|httpConfig|oauth2|tlsConfig|cert|configMap|name|" data-parent-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2.tlsConfig.cert.configMap" data-name="name" data-text="Name of the referent.
@@ -2453,11 +2498,11 @@ It requires Prometheus &gt;= v2.35.0 or Thanos &gt;= v0.28.0.<div class="leaf-co
   </div>
 </div>
 </details>
-<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2.tokenUrl" data-path-key="|spec|alertmanagerConfiguration|global|httpConfig|oauth2|tokenUrl|" data-parent-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2" data-name="tokenUrl" data-text="tokenUrl defines the URL to fetch the token from. minLength: 1">
+<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2.tokenUrl" data-path-key="|spec|alertmanagerConfiguration|global|httpConfig|oauth2|tokenUrl|" data-parent-path="spec.alertmanagerConfiguration.global.httpConfig.oauth2" data-name="tokenUrl" data-text="tokenUrl defines the URL to fetch the token from. pattern: ^(http|https)://.&#43;$">
   <span class="prop-name">tokenUrl</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">tokenUrl defines the URL to fetch the token from.<div class="leaf-constraints">
-<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div>
+<div class="schema-constraint" title="pattern: ^(http|https)://.&#43;$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^(http|https)://.&#43;$</code></div></div>
   </div>
 </div>
   </div>
@@ -2513,10 +2558,12 @@ It requires Prometheus &gt;= v2.43.0, Alertmanager &gt;= v0.25.0 or Thanos &gt;=
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.httpConfig.tlsConfig.ca.configMap.key" data-path-key="|spec|alertmanagerConfiguration|global|httpConfig|tlsConfig|ca|configMap|key|" data-parent-path="spec.alertmanagerConfiguration.global.httpConfig.tlsConfig.ca.configMap" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.httpConfig.tlsConfig.ca.configMap.key" data-path-key="|spec|alertmanagerConfiguration|global|httpConfig|tlsConfig|ca|configMap|key|" data-parent-path="spec.alertmanagerConfiguration.global.httpConfig.tlsConfig.ca.configMap" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.httpConfig.tlsConfig.ca.configMap.name" data-path-key="|spec|alertmanagerConfiguration|global|httpConfig|tlsConfig|ca|configMap|name|" data-parent-path="spec.alertmanagerConfiguration.global.httpConfig.tlsConfig.ca.configMap" data-name="name" data-text="Name of the referent.
@@ -2595,10 +2642,12 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.httpConfig.tlsConfig.cert.configMap.key" data-path-key="|spec|alertmanagerConfiguration|global|httpConfig|tlsConfig|cert|configMap|key|" data-parent-path="spec.alertmanagerConfiguration.global.httpConfig.tlsConfig.cert.configMap" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.httpConfig.tlsConfig.cert.configMap.key" data-path-key="|spec|alertmanagerConfiguration|global|httpConfig|tlsConfig|cert|configMap|key|" data-parent-path="spec.alertmanagerConfiguration.global.httpConfig.tlsConfig.cert.configMap" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.httpConfig.tlsConfig.cert.configMap.name" data-path-key="|spec|alertmanagerConfiguration|global|httpConfig|tlsConfig|cert|configMap|name|" data-parent-path="spec.alertmanagerConfiguration.global.httpConfig.tlsConfig.cert.configMap" data-name="name" data-text="Name of the referent.
@@ -2757,6 +2806,56 @@ It requires Alertmanager &gt;= v0.28.0.<div class="leaf-constraints">
 <div class="schema-constraint" title="pattern: ^(http|https)://.&#43;$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^(http|https)://.&#43;$</code></div></div>
   </div>
 </div>
+  </div>
+</div>
+</details>
+<details class="prop" data-prop-row data-path="spec.alertmanagerConfiguration.global.mattermost" data-path-key="|spec|alertmanagerConfiguration|global|mattermost|" data-parent-path="spec.alertmanagerConfiguration.global" data-name="mattermost" data-text="mattermost defines the default Mattermost Config">
+<summary>
+  <span class="prop-name">mattermost</span>
+  <span class="type-badge">object</span>
+</summary>
+<div class="prop-content"><div class="prop-desc">mattermost defines the default Mattermost Config</div>
+  <div class="prop-children">
+<details class="prop" data-prop-row data-path="spec.alertmanagerConfiguration.global.mattermost.webhookURL" data-path-key="|spec|alertmanagerConfiguration|global|mattermost|webhookURL|" data-parent-path="spec.alertmanagerConfiguration.global.mattermost" data-name="webhookURL" data-text="webhookURL defines the default Mattermost Webhook URL.
+
+It requires Alertmanager &gt;= v0.32.0.">
+<summary>
+  <span class="prop-name">webhookURL</span>
+  <span class="type-badge">object</span>
+</summary>
+<div class="prop-content"><div class="prop-desc">webhookURL defines the default Mattermost Webhook URL.
+
+It requires Alertmanager &gt;= v0.32.0.</div>
+  <div class="prop-children">
+<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.mattermost.webhookURL.key" data-path-key="|spec|alertmanagerConfiguration|global|mattermost|webhookURL|key|" data-parent-path="spec.alertmanagerConfiguration.global.mattermost.webhookURL" data-name="key" data-text="The key of the secret to select from.  Must be a valid secret key.">
+  <span class="prop-name">key</span>
+  <span class="type-badge">string</span> <span class="required-badge">required</span>
+  <div class="leaf-desc">The key of the secret to select from.  Must be a valid secret key.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.mattermost.webhookURL.name" data-path-key="|spec|alertmanagerConfiguration|global|mattermost|webhookURL|name|" data-parent-path="spec.alertmanagerConfiguration.global.mattermost.webhookURL" data-name="name" data-text="Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names">
+  <span class="prop-name">name</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.mattermost.webhookURL.optional" data-path-key="|spec|alertmanagerConfiguration|global|mattermost|webhookURL|optional|" data-parent-path="spec.alertmanagerConfiguration.global.mattermost.webhookURL" data-name="optional" data-text="Specify whether the Secret or its key must be defined">
+  <span class="prop-name">optional</span>
+  <span class="type-badge">boolean</span>
+  <div class="leaf-desc">Specify whether the Secret or its key must be defined
+  </div>
+</div>
+  </div>
+</div>
+</details>
   </div>
 </div>
 </details>
@@ -3078,6 +3177,20 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   <div class="leaf-desc">authUsername represents SMTP Auth using CRAM-MD5, LOGIN and PLAIN. If empty, Alertmanager doesn&#39;t authenticate to the SMTP server.
   </div>
 </div>
+<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.smtp.forceImplicitTLS" data-path-key="|spec|alertmanagerConfiguration|global|smtp|forceImplicitTLS|" data-parent-path="spec.alertmanagerConfiguration.global.smtp" data-name="forceImplicitTLS" data-text="forceImplicitTLS defines whether to force use of implicit TLS (direct TLS connection) for better security.
+true: force use of implicit TLS (direct TLS connection on any port)
+false: force disable implicit TLS (use explicit TLS/STARTTLS if required)
+nil (default): auto-detect based on port (465=implicit, other=explicit) for backward compatibility
+It requires Alertmanager &gt;= v0.31.0.">
+  <span class="prop-name">forceImplicitTLS</span>
+  <span class="type-badge">boolean</span>
+  <div class="leaf-desc">forceImplicitTLS defines whether to force use of implicit TLS (direct TLS connection) for better security.
+true: force use of implicit TLS (direct TLS connection on any port)
+false: force disable implicit TLS (use explicit TLS/STARTTLS if required)
+nil (default): auto-detect based on port (465=implicit, other=explicit) for backward compatibility
+It requires Alertmanager &gt;= v0.31.0.
+  </div>
+</div>
 <div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.smtp.from" data-path-key="|spec|alertmanagerConfiguration|global|smtp|from|" data-parent-path="spec.alertmanagerConfiguration.global.smtp" data-name="from" data-text="from defines the default SMTP From header field.">
   <span class="prop-name">from</span>
   <span class="type-badge">string</span>
@@ -3143,10 +3256,12 @@ Note that Go does not support unencrypted connections to remote SMTP endpoints.
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.smtp.tlsConfig.ca.configMap.key" data-path-key="|spec|alertmanagerConfiguration|global|smtp|tlsConfig|ca|configMap|key|" data-parent-path="spec.alertmanagerConfiguration.global.smtp.tlsConfig.ca.configMap" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.smtp.tlsConfig.ca.configMap.key" data-path-key="|spec|alertmanagerConfiguration|global|smtp|tlsConfig|ca|configMap|key|" data-parent-path="spec.alertmanagerConfiguration.global.smtp.tlsConfig.ca.configMap" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.smtp.tlsConfig.ca.configMap.name" data-path-key="|spec|alertmanagerConfiguration|global|smtp|tlsConfig|ca|configMap|name|" data-parent-path="spec.alertmanagerConfiguration.global.smtp.tlsConfig.ca.configMap" data-name="name" data-text="Name of the referent.
@@ -3225,10 +3340,12 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.smtp.tlsConfig.cert.configMap.key" data-path-key="|spec|alertmanagerConfiguration|global|smtp|tlsConfig|cert|configMap|key|" data-parent-path="spec.alertmanagerConfiguration.global.smtp.tlsConfig.cert.configMap" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.smtp.tlsConfig.cert.configMap.key" data-path-key="|spec|alertmanagerConfiguration|global|smtp|tlsConfig|cert|configMap|key|" data-parent-path="spec.alertmanagerConfiguration.global.smtp.tlsConfig.cert.configMap" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.smtp.tlsConfig.cert.configMap.name" data-path-key="|spec|alertmanagerConfiguration|global|smtp|tlsConfig|cert|configMap|name|" data-parent-path="spec.alertmanagerConfiguration.global.smtp.tlsConfig.cert.configMap" data-name="name" data-text="Name of the referent.
@@ -3385,6 +3502,57 @@ It requires Alertmanager &gt;= v0.24.0. pattern: ^(http|https)://.&#43;$">
 
 It requires Alertmanager &gt;= v0.24.0.<div class="leaf-constraints">
 <div class="schema-constraint" title="pattern: ^(http|https)://.&#43;$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^(http|https)://.&#43;$</code></div></div>
+  </div>
+</div>
+<details class="prop" data-prop-row data-path="spec.alertmanagerConfiguration.global.telegram.botToken" data-path-key="|spec|alertmanagerConfiguration|global|telegram|botToken|" data-parent-path="spec.alertmanagerConfiguration.global.telegram" data-name="botToken" data-text="botToken represents the bot token configuration for Telegram.
+It is mutually exclusive with `botTokenFile`.
+It requires Alertmanager &gt;= v0.31.0.">
+<summary>
+  <span class="prop-name">botToken</span>
+  <span class="type-badge">object</span>
+</summary>
+<div class="prop-content"><div class="prop-desc">botToken represents the bot token configuration for Telegram.
+It is mutually exclusive with `botTokenFile`.
+It requires Alertmanager &gt;= v0.31.0.</div>
+  <div class="prop-children">
+<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.telegram.botToken.key" data-path-key="|spec|alertmanagerConfiguration|global|telegram|botToken|key|" data-parent-path="spec.alertmanagerConfiguration.global.telegram.botToken" data-name="key" data-text="The key of the secret to select from.  Must be a valid secret key.">
+  <span class="prop-name">key</span>
+  <span class="type-badge">string</span> <span class="required-badge">required</span>
+  <div class="leaf-desc">The key of the secret to select from.  Must be a valid secret key.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.telegram.botToken.name" data-path-key="|spec|alertmanagerConfiguration|global|telegram|botToken|name|" data-parent-path="spec.alertmanagerConfiguration.global.telegram.botToken" data-name="name" data-text="Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names">
+  <span class="prop-name">name</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">Name of the referent.
+This field is effectively required, but due to backwards compatibility is
+allowed to be empty. Instances of this type with an empty value here are
+almost certainly wrong.
+More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.telegram.botToken.optional" data-path-key="|spec|alertmanagerConfiguration|global|telegram|botToken|optional|" data-parent-path="spec.alertmanagerConfiguration.global.telegram.botToken" data-name="optional" data-text="Specify whether the Secret or its key must be defined">
+  <span class="prop-name">optional</span>
+  <span class="type-badge">boolean</span>
+  <div class="leaf-desc">Specify whether the Secret or its key must be defined
+  </div>
+</div>
+  </div>
+</div>
+</details>
+<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.global.telegram.botTokenFile" data-path-key="|spec|alertmanagerConfiguration|global|telegram|botTokenFile|" data-parent-path="spec.alertmanagerConfiguration.global.telegram" data-name="botTokenFile" data-text="botTokenFile defines the file to read the Telegram bot token from.
+It is mutually exclusive with `botToken`.
+It requires Alertmanager &gt;= v0.31.0. minLength: 1">
+  <span class="prop-name">botTokenFile</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">botTokenFile defines the file to read the Telegram bot token from.
+It is mutually exclusive with `botToken`.
+It requires Alertmanager &gt;= v0.31.0.<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div>
   </div>
 </div>
   </div>
@@ -3554,10 +3722,12 @@ The operator will not enforce a `namespace` label for routes and inhibition rule
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.templates[].configMap.key" data-path-key="|spec|alertmanagerConfiguration|templates[]|configMap|key|" data-parent-path="spec.alertmanagerConfiguration.templates[].configMap" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.templates[].configMap.key" data-path-key="|spec|alertmanagerConfiguration|templates[]|configMap|key|" data-parent-path="spec.alertmanagerConfiguration.templates[].configMap" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.alertmanagerConfiguration.templates[].configMap.name" data-path-key="|spec|alertmanagerConfiguration|templates[]|configMap|name|" data-parent-path="spec.alertmanagerConfiguration.templates[].configMap" data-name="name" data-text="Name of the referent.
@@ -3625,6 +3795,58 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   </div>
 </div>
 </details>
+<details class="prop" data-prop-row data-path="spec.autoGomemlimit" data-path-key="|spec|autoGomemlimit|" data-parent-path="spec" data-name="autoGomemlimit" data-text="autoGomemlimit defines the automatic GOMEMLIMIT command line flags when
+starting Alertmanager.
+
+It requires Alertmanager &gt;= v0.35.0.">
+<summary>
+  <span class="prop-name">autoGomemlimit</span>
+  <span class="type-badge">object</span>
+</summary>
+<div class="prop-content"><div class="prop-desc">autoGomemlimit defines the automatic GOMEMLIMIT command line flags when
+starting Alertmanager.
+
+It requires Alertmanager &gt;= v0.35.0.</div>
+  <div class="prop-children">
+<div class="prop-leaf" data-prop-row data-path="spec.autoGomemlimit.enabled" data-path-key="|spec|autoGomemlimit|enabled|" data-parent-path="spec.autoGomemlimit" data-name="enabled" data-text="enabled sets GOMEMLIMIT to match the
+Linux container or system memory limit. This corresponds to the
+Alertmanager&#39;s `--auto-gomemlimit` flag.">
+  <span class="prop-name">enabled</span>
+  <span class="type-badge">boolean</span>
+  <div class="leaf-desc">enabled sets GOMEMLIMIT to match the
+Linux container or system memory limit. This corresponds to the
+Alertmanager&#39;s `--auto-gomemlimit` flag.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.autoGomemlimit.ratio" data-path-key="|spec|autoGomemlimit|ratio|" data-parent-path="spec.autoGomemlimit" data-name="ratio" data-text="ratio defines the ratio of reserved GOMEMLIMIT memory to the detected
+maximum container or system memory. The value must be greater than 0 and
+less than or equal to 1. This corresponds to the Alertmanager&#39;s
+`--auto-gomemlimit.ratio` flag. string pattern: ^(\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))(([KMGTPE]i)|[numkMGTPE]|([eE](\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))))?$">
+  <span class="prop-name">ratio</span>
+  <span class="type-badge">string | integer</span>
+  <div class="leaf-desc">ratio defines the ratio of reserved GOMEMLIMIT memory to the detected
+maximum container or system memory. The value must be greater than 0 and
+less than or equal to 1. This corresponds to the Alertmanager&#39;s
+`--auto-gomemlimit.ratio` flag.<div class="leaf-constraints">
+<div class="schema-constraint" title="string pattern: ^(\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))(([KMGTPE]i)|[numkMGTPE]|([eE](\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))))?$"><span class="schema-constraint-label">string pattern:</span> <code class="schema-constraint-value">^(\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))(([KMGTPE]i)|[numkMGTPE]|([eE](\&#43;|-)?(([0-9]&#43;(\.[0-9]*)?)|(\.[0-9]&#43;))))?$</code></div></div>
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.autoGomemlimit.refreshInterval" data-path-key="|spec|autoGomemlimit|refreshInterval|" data-parent-path="spec.autoGomemlimit" data-name="refreshInterval" data-text="refreshInterval defines the interval at which to re-detect the container
+or system memory limit and update GOMEMLIMIT accordingly. It is useful
+when the limit can change at runtime, e.g. with a Vertical Pod Autoscaler.
+This corresponds to the Alertmanager&#39;s `--auto-gomemlimit.refresh-interval` flag. pattern: ^(0|(([0-9]&#43;)h)?(([0-9]&#43;)m)?(([0-9]&#43;)s)?(([0-9]&#43;)ms)?)$">
+  <span class="prop-name">refreshInterval</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">refreshInterval defines the interval at which to re-detect the container
+or system memory limit and update GOMEMLIMIT accordingly. It is useful
+when the limit can change at runtime, e.g. with a Vertical Pod Autoscaler.
+This corresponds to the Alertmanager&#39;s `--auto-gomemlimit.refresh-interval` flag.<div class="leaf-constraints">
+<div class="schema-constraint" title="pattern: ^(0|(([0-9]&#43;)h)?(([0-9]&#43;)m)?(([0-9]&#43;)s)?(([0-9]&#43;)ms)?)$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^(0|(([0-9]&#43;)h)?(([0-9]&#43;)m)?(([0-9]&#43;)s)?(([0-9]&#43;)ms)?)$</code></div></div>
+  </div>
+</div>
+  </div>
+</div>
+</details>
 <div class="prop-leaf" data-prop-row data-path="spec.automountServiceAccountToken" data-path-key="|spec|automountServiceAccountToken|" data-parent-path="spec" data-name="automountServiceAccountToken" data-text="automountServiceAccountToken defines whether a service account token should be automatically mounted in the pod.
 If the service account has `automountServiceAccountToken: true`, set the field to `false` to opt out of automounting API credentials.">
   <span class="prop-name">automountServiceAccountToken</span>
@@ -3664,6 +3886,33 @@ You should only set it when the Alertmanager cluster includes Alertmanager insta
   <span class="type-badge">string</span>
   <div class="leaf-desc">clusterLabel defines the identifier that uniquely identifies the Alertmanager cluster.
 You should only set it when the Alertmanager cluster includes Alertmanager instances which are external to this Alertmanager resource. In practice, the addresses of the external instances are provided via the `.spec.additionalPeers` field.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.clusterPeerName" data-path-key="|spec|clusterPeerName|" data-parent-path="spec" data-name="clusterPeerName" data-text="clusterPeerName defines the name that this Alertmanager instance uses to
+advertise itself to other cluster peers (the `--cluster.peer-name` flag,
+available since Alertmanager v0.30.0).
+
+If not set, the operator defaults to the pod&#39;s name (`$(POD_NAME)`),
+which is injected via the Kubernetes downward API. Setting this field
+lets you override that default with either a literal value or a string
+referencing environment variables that are already available in the
+Alertmanager container (for example `$(POD_NAME).$(NAMESPACE)`).
+
+/ It requires Alertmanager &gt;= 0.30.0. minLength: 1">
+  <span class="prop-name">clusterPeerName</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">clusterPeerName defines the name that this Alertmanager instance uses to
+advertise itself to other cluster peers (the `--cluster.peer-name` flag,
+available since Alertmanager v0.30.0).
+
+If not set, the operator defaults to the pod&#39;s name (`$(POD_NAME)`),
+which is injected via the Kubernetes downward API. Setting this field
+lets you override that default with either a literal value or a string
+referencing environment variables that are already available in the
+Alertmanager container (for example `$(POD_NAME).$(NAMESPACE)`).
+
+/ It requires Alertmanager &gt;= 0.30.0.<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div>
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.clusterPeerTimeout" data-path-key="|spec|clusterPeerTimeout|" data-parent-path="spec" data-name="clusterPeerTimeout" data-text="clusterPeerTimeout defines the timeout for cluster peering. pattern: ^(0|(([0-9]&#43;)h)?(([0-9]&#43;)m)?(([0-9]&#43;)s)?(([0-9]&#43;)ms)?)$">
@@ -3712,10 +3961,12 @@ It requires Alertmanager &gt;= 0.24.0.</div>
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.clusterTLS.client.ca.configMap.key" data-path-key="|spec|clusterTLS|client|ca|configMap|key|" data-parent-path="spec.clusterTLS.client.ca.configMap" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.clusterTLS.client.ca.configMap.key" data-path-key="|spec|clusterTLS|client|ca|configMap|key|" data-parent-path="spec.clusterTLS.client.ca.configMap" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.clusterTLS.client.ca.configMap.name" data-path-key="|spec|clusterTLS|client|ca|configMap|name|" data-parent-path="spec.clusterTLS.client.ca.configMap" data-name="name" data-text="Name of the referent.
@@ -3794,10 +4045,12 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.clusterTLS.client.cert.configMap.key" data-path-key="|spec|clusterTLS|client|cert|configMap|key|" data-parent-path="spec.clusterTLS.client.cert.configMap" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.clusterTLS.client.cert.configMap.key" data-path-key="|spec|clusterTLS|client|cert|configMap|key|" data-parent-path="spec.clusterTLS.client.cert.configMap" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.clusterTLS.client.cert.configMap.name" data-path-key="|spec|clusterTLS|client|cert|configMap|name|" data-parent-path="spec.clusterTLS.client.cert.configMap" data-name="name" data-text="Name of the referent.
@@ -3964,10 +4217,12 @@ It is mutually exclusive with `certFile`.</div>
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.clusterTLS.server.cert.configMap.key" data-path-key="|spec|clusterTLS|server|cert|configMap|key|" data-parent-path="spec.clusterTLS.server.cert.configMap" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.clusterTLS.server.cert.configMap.key" data-path-key="|spec|clusterTLS|server|cert|configMap|key|" data-parent-path="spec.clusterTLS.server.cert.configMap" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.clusterTLS.server.cert.configMap.name" data-path-key="|spec|clusterTLS|server|cert|configMap|name|" data-parent-path="spec.clusterTLS.server.cert.configMap" data-name="name" data-text="Name of the referent.
@@ -4063,13 +4318,14 @@ https://golang.org/pkg/crypto/tls/#pkg-constants
 <div class="prop-leaf" data-prop-row data-path="spec.clusterTLS.server.clientAuthType" data-path-key="|spec|clusterTLS|server|clientAuthType|" data-parent-path="spec.clusterTLS.server" data-name="clientAuthType" data-text="clientAuthType defines the server policy for client TLS authentication.
 
 For more detail on clientAuth options:
-https://golang.org/pkg/crypto/tls/#ClientAuthType">
+https://golang.org/pkg/crypto/tls/#ClientAuthType enum: NoClientCert, RequestClientCert, RequireAnyClientCert, VerifyClientCertIfGiven, RequireAndVerifyClientCert">
   <span class="prop-name">clientAuthType</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">clientAuthType defines the server policy for client TLS authentication.
 
 For more detail on clientAuth options:
-https://golang.org/pkg/crypto/tls/#ClientAuthType
+https://golang.org/pkg/crypto/tls/#ClientAuthType<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: NoClientCert, RequestClientCert, RequireAnyClientCert, VerifyClientCertIfGiven, RequireAndVerifyClientCert"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">NoClientCert, RequestClientCert, RequireAnyClientCert, VerifyClientCertIfGiven, RequireAndVerifyClientCert</code></div></div>
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.clusterTLS.server.clientCAFile" data-path-key="|spec|clusterTLS|server|clientCAFile|" data-parent-path="spec.clusterTLS.server" data-name="clientCAFile" data-text="clientCAFile defines the path to the CA certificate file for client certificate authentication to
@@ -4104,10 +4360,12 @@ It is mutually exclusive with `clientCAFile`.</div>
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.clusterTLS.server.client_ca.configMap.key" data-path-key="|spec|clusterTLS|server|client_ca|configMap|key|" data-parent-path="spec.clusterTLS.server.client_ca.configMap" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.clusterTLS.server.client_ca.configMap.key" data-path-key="|spec|clusterTLS|server|client_ca|configMap|key|" data-parent-path="spec.clusterTLS.server.client_ca.configMap" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.clusterTLS.server.client_ca.configMap.name" data-path-key="|spec|clusterTLS|server|client_ca|configMap|name|" data-parent-path="spec.clusterTLS.server.client_ca.configMap" data-name="name" data-text="Name of the referent.
@@ -4316,26 +4574,38 @@ operator provisions a minimal Alertmanager configuration with one empty
 receiver (effectively dropping alert notifications).
   </div>
 </div>
-<details class="prop" data-prop-row data-path="spec.containers" data-path-key="|spec|containers|" data-parent-path="spec" data-name="containers" data-text="containers allows injecting additional containers. This is meant to
-allow adding an authentication proxy to an Alertmanager pod.
-Containers described here modify an operator generated container if they
-share the same name and modifications are done via a strategic merge
-patch. The current container names are: `alertmanager` and
-`config-reloader`. Overriding containers is entirely outside the scope
-of what the maintainers will support and by doing so, you accept that
-this behaviour may break at any time without notice.">
+<details class="prop" data-prop-row data-path="spec.containers" data-path-key="|spec|containers|" data-parent-path="spec" data-name="containers" data-text="containers allows injecting additional containers or modifying operator
+generated containers. This can be used to allow adding an authentication
+proxy to the Pods or to change the behavior of an operator generated
+container. Containers described here modify an operator generated
+container if they share the same name and modifications are done via a
+strategic merge patch.
+
+The names of containers managed by the operator are:
+* `alertmanager`
+* `config-reloader`
+* `thanos-sidecar`
+
+Overriding containers which are managed by the operator require careful
+testing, especially when upgrading to a new version of the operator.">
 <summary>
   <span class="prop-name">containers</span>
   <span class="type-badge">[]object</span>
 </summary>
-<div class="prop-content"><div class="prop-desc">containers allows injecting additional containers. This is meant to
-allow adding an authentication proxy to an Alertmanager pod.
-Containers described here modify an operator generated container if they
-share the same name and modifications are done via a strategic merge
-patch. The current container names are: `alertmanager` and
-`config-reloader`. Overriding containers is entirely outside the scope
-of what the maintainers will support and by doing so, you accept that
-this behaviour may break at any time without notice.</div>
+<div class="prop-content"><div class="prop-desc">containers allows injecting additional containers or modifying operator
+generated containers. This can be used to allow adding an authentication
+proxy to the Pods or to change the behavior of an operator generated
+container. Containers described here modify an operator generated
+container if they share the same name and modifications are done via a
+strategic merge patch.
+
+The names of containers managed by the operator are:
+* `alertmanager`
+* `config-reloader`
+* `thanos-sidecar`
+
+Overriding containers which are managed by the operator require careful
+testing, especially when upgrading to a new version of the operator.</div>
   <div class="prop-children">
 <div class="prop-leaf" data-prop-row data-path="spec.containers[].args" data-path-key="|spec|containers[]|args|" data-parent-path="spec.containers" data-name="args" data-text="Arguments to the entrypoint.
 The container image&#39;s CMD is used if this is not provided.
@@ -4430,10 +4700,12 @@ Defaults to &#34;&#34;.
 </summary>
 <div class="prop-content"><div class="prop-desc">Selects a key of a ConfigMap.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.containers[].env[].valueFrom.configMapKeyRef.key" data-path-key="|spec|containers[]|env[]|valueFrom|configMapKeyRef|key|" data-parent-path="spec.containers[].env[].valueFrom.configMapKeyRef" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.containers[].env[].valueFrom.configMapKeyRef.key" data-path-key="|spec|containers[]|env[]|valueFrom|configMapKeyRef|key|" data-parent-path="spec.containers[].env[].valueFrom.configMapKeyRef" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.containers[].env[].valueFrom.configMapKeyRef.name" data-path-key="|spec|containers[]|env[]|valueFrom|configMapKeyRef|name|" data-parent-path="spec.containers[].env[].valueFrom.configMapKeyRef" data-name="name" data-text="Name of the referent.
@@ -4825,6 +5097,14 @@ Number must be in the range 1 to 65535.
 Name must be an IANA_SVC_NAME.
   </div>
 </div>
+<div class="prop-leaf" data-prop-row data-path="spec.containers[].lifecycle.postStart.httpGet.protocol" data-path-key="|spec|containers[]|lifecycle|postStart|httpGet|protocol|" data-parent-path="spec.containers[].lifecycle.postStart.httpGet" data-name="protocol" data-text="Protocol selects the wire protocol for the probe connection.
+Nil defaults to HTTP/1.1.">
+  <span class="prop-name">protocol</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">Protocol selects the wire protocol for the probe connection.
+Nil defaults to HTTP/1.1.
+  </div>
+</div>
 <div class="prop-leaf" data-prop-row data-path="spec.containers[].lifecycle.postStart.httpGet.scheme" data-path-key="|spec|containers[]|lifecycle|postStart|httpGet|scheme|" data-parent-path="spec.containers[].lifecycle.postStart.httpGet" data-name="scheme" data-text="Scheme to use for connecting to the host.
 Defaults to HTTP.">
   <span class="prop-name">scheme</span>
@@ -4988,6 +5268,14 @@ Number must be in the range 1 to 65535.
 Name must be an IANA_SVC_NAME.
   </div>
 </div>
+<div class="prop-leaf" data-prop-row data-path="spec.containers[].lifecycle.preStop.httpGet.protocol" data-path-key="|spec|containers[]|lifecycle|preStop|httpGet|protocol|" data-parent-path="spec.containers[].lifecycle.preStop.httpGet" data-name="protocol" data-text="Protocol selects the wire protocol for the probe connection.
+Nil defaults to HTTP/1.1.">
+  <span class="prop-name">protocol</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">Protocol selects the wire protocol for the probe connection.
+Nil defaults to HTTP/1.1.
+  </div>
+</div>
 <div class="prop-leaf" data-prop-row data-path="spec.containers[].lifecycle.preStop.httpGet.scheme" data-path-key="|spec|containers[]|lifecycle|preStop|httpGet|scheme|" data-parent-path="spec.containers[].lifecycle.preStop.httpGet" data-name="scheme" data-text="Scheme to use for connecting to the host.
 Defaults to HTTP.">
   <span class="prop-name">scheme</span>
@@ -5115,6 +5403,18 @@ Defaults to 3. Minimum value is 1.<div class="leaf-constraints">
 </summary>
 <div class="prop-content"><div class="prop-desc">GRPC specifies a GRPC HealthCheckRequest.</div>
   <div class="prop-children">
+<div class="prop-leaf" data-prop-row data-path="spec.containers[].livenessProbe.grpc.mode" data-path-key="|spec|containers[]|livenessProbe|grpc|mode|" data-parent-path="spec.containers[].livenessProbe.grpc" data-name="mode" data-text="mode specifies the connection mode for the gRPC health probe.
+Set to &#34;TLS&#34; to use TLS without certificate verification.
+Set to &#34;Plaintext&#34; to use a plaintext (insecure) connection explicitly.
+If not specified, the probe uses a plaintext (insecure) connection.">
+  <span class="prop-name">mode</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">mode specifies the connection mode for the gRPC health probe.
+Set to &#34;TLS&#34; to use TLS without certificate verification.
+Set to &#34;Plaintext&#34; to use a plaintext (insecure) connection explicitly.
+If not specified, the probe uses a plaintext (insecure) connection.
+  </div>
+</div>
 <div class="prop-leaf" data-prop-row data-path="spec.containers[].livenessProbe.grpc.port" data-path-key="|spec|containers[]|livenessProbe|grpc|port|" data-parent-path="spec.containers[].livenessProbe.grpc" data-name="port" data-text="Port number of the gRPC service. Number must be in the range 1 to 65535. format: int32">
   <span class="prop-name">port</span>
   <span class="type-badge">integer</span> <span class="required-badge">required</span>
@@ -5190,6 +5490,14 @@ Name must be an IANA_SVC_NAME.">
   <div class="leaf-desc">Name or number of the port to access on the container.
 Number must be in the range 1 to 65535.
 Name must be an IANA_SVC_NAME.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.containers[].livenessProbe.httpGet.protocol" data-path-key="|spec|containers[]|livenessProbe|httpGet|protocol|" data-parent-path="spec.containers[].livenessProbe.httpGet" data-name="protocol" data-text="Protocol selects the wire protocol for the probe connection.
+Nil defaults to HTTP/1.1.">
+  <span class="prop-name">protocol</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">Protocol selects the wire protocol for the probe connection.
+Nil defaults to HTTP/1.1.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.containers[].livenessProbe.httpGet.scheme" data-path-key="|spec|containers[]|livenessProbe|httpGet|scheme|" data-parent-path="spec.containers[].livenessProbe.httpGet" data-name="scheme" data-text="Scheme to use for connecting to the host.
@@ -5426,6 +5734,18 @@ Defaults to 3. Minimum value is 1.<div class="leaf-constraints">
 </summary>
 <div class="prop-content"><div class="prop-desc">GRPC specifies a GRPC HealthCheckRequest.</div>
   <div class="prop-children">
+<div class="prop-leaf" data-prop-row data-path="spec.containers[].readinessProbe.grpc.mode" data-path-key="|spec|containers[]|readinessProbe|grpc|mode|" data-parent-path="spec.containers[].readinessProbe.grpc" data-name="mode" data-text="mode specifies the connection mode for the gRPC health probe.
+Set to &#34;TLS&#34; to use TLS without certificate verification.
+Set to &#34;Plaintext&#34; to use a plaintext (insecure) connection explicitly.
+If not specified, the probe uses a plaintext (insecure) connection.">
+  <span class="prop-name">mode</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">mode specifies the connection mode for the gRPC health probe.
+Set to &#34;TLS&#34; to use TLS without certificate verification.
+Set to &#34;Plaintext&#34; to use a plaintext (insecure) connection explicitly.
+If not specified, the probe uses a plaintext (insecure) connection.
+  </div>
+</div>
 <div class="prop-leaf" data-prop-row data-path="spec.containers[].readinessProbe.grpc.port" data-path-key="|spec|containers[]|readinessProbe|grpc|port|" data-parent-path="spec.containers[].readinessProbe.grpc" data-name="port" data-text="Port number of the gRPC service. Number must be in the range 1 to 65535. format: int32">
   <span class="prop-name">port</span>
   <span class="type-badge">integer</span> <span class="required-badge">required</span>
@@ -5501,6 +5821,14 @@ Name must be an IANA_SVC_NAME.">
   <div class="leaf-desc">Name or number of the port to access on the container.
 Number must be in the range 1 to 65535.
 Name must be an IANA_SVC_NAME.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.containers[].readinessProbe.httpGet.protocol" data-path-key="|spec|containers[]|readinessProbe|httpGet|protocol|" data-parent-path="spec.containers[].readinessProbe.httpGet" data-name="protocol" data-text="Protocol selects the wire protocol for the probe connection.
+Nil defaults to HTTP/1.1.">
+  <span class="prop-name">protocol</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">Protocol selects the wire protocol for the probe connection.
+Nil defaults to HTTP/1.1.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.containers[].readinessProbe.httpGet.scheme" data-path-key="|spec|containers[]|readinessProbe|httpGet|scheme|" data-parent-path="spec.containers[].readinessProbe.httpGet" data-name="scheme" data-text="Scheme to use for connecting to the host.
@@ -5606,12 +5934,14 @@ More info: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle#cont
   </div>
 </div>
 </details>
-<details class="prop" data-prop-row data-path="spec.containers[].resizePolicy" data-path-key="|spec|containers[]|resizePolicy|" data-parent-path="spec.containers" data-name="resizePolicy" data-text="Resources resize policy for the container.">
+<details class="prop" data-prop-row data-path="spec.containers[].resizePolicy" data-path-key="|spec|containers[]|resizePolicy|" data-parent-path="spec.containers" data-name="resizePolicy" data-text="Resources resize policy for the container.
+This field cannot be set on ephemeral containers.">
 <summary>
   <span class="prop-name">resizePolicy</span>
   <span class="type-badge">[]object</span>
 </summary>
-<div class="prop-content"><div class="prop-desc">Resources resize policy for the container.</div>
+<div class="prop-content"><div class="prop-desc">Resources resize policy for the container.
+This field cannot be set on ephemeral containers.</div>
   <div class="prop-children">
 <div class="prop-leaf" data-prop-row data-path="spec.containers[].resizePolicy[].resourceName" data-path-key="|spec|containers[]|resizePolicy[]|resourceName|" data-parent-path="spec.containers[].resizePolicy" data-name="resourceName" data-text="Name of the resource to which this resource resize policy applies.
 Supported values: cpu, memory.">
@@ -5926,14 +6256,12 @@ Note that this field cannot be set when spec.os.name is windows.
 <div class="prop-leaf" data-prop-row data-path="spec.containers[].securityContext.procMount" data-path-key="|spec|containers[]|securityContext|procMount|" data-parent-path="spec.containers[].securityContext" data-name="procMount" data-text="procMount denotes the type of proc mount to use for the containers.
 The default value is Default which uses the container runtime defaults for
 readonly paths and masked paths.
-This requires the ProcMountType feature flag to be enabled.
 Note that this field cannot be set when spec.os.name is windows.">
   <span class="prop-name">procMount</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">procMount denotes the type of proc mount to use for the containers.
 The default value is Default which uses the container runtime defaults for
 readonly paths and masked paths.
-This requires the ProcMountType feature flag to be enabled.
 Note that this field cannot be set when spec.os.name is windows.
   </div>
 </div>
@@ -6197,6 +6525,18 @@ Defaults to 3. Minimum value is 1.<div class="leaf-constraints">
 </summary>
 <div class="prop-content"><div class="prop-desc">GRPC specifies a GRPC HealthCheckRequest.</div>
   <div class="prop-children">
+<div class="prop-leaf" data-prop-row data-path="spec.containers[].startupProbe.grpc.mode" data-path-key="|spec|containers[]|startupProbe|grpc|mode|" data-parent-path="spec.containers[].startupProbe.grpc" data-name="mode" data-text="mode specifies the connection mode for the gRPC health probe.
+Set to &#34;TLS&#34; to use TLS without certificate verification.
+Set to &#34;Plaintext&#34; to use a plaintext (insecure) connection explicitly.
+If not specified, the probe uses a plaintext (insecure) connection.">
+  <span class="prop-name">mode</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">mode specifies the connection mode for the gRPC health probe.
+Set to &#34;TLS&#34; to use TLS without certificate verification.
+Set to &#34;Plaintext&#34; to use a plaintext (insecure) connection explicitly.
+If not specified, the probe uses a plaintext (insecure) connection.
+  </div>
+</div>
 <div class="prop-leaf" data-prop-row data-path="spec.containers[].startupProbe.grpc.port" data-path-key="|spec|containers[]|startupProbe|grpc|port|" data-parent-path="spec.containers[].startupProbe.grpc" data-name="port" data-text="Port number of the gRPC service. Number must be in the range 1 to 65535. format: int32">
   <span class="prop-name">port</span>
   <span class="type-badge">integer</span> <span class="required-badge">required</span>
@@ -6272,6 +6612,14 @@ Name must be an IANA_SVC_NAME.">
   <div class="leaf-desc">Name or number of the port to access on the container.
 Number must be in the range 1 to 65535.
 Name must be an IANA_SVC_NAME.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.containers[].startupProbe.httpGet.protocol" data-path-key="|spec|containers[]|startupProbe|httpGet|protocol|" data-parent-path="spec.containers[].startupProbe.httpGet" data-name="protocol" data-text="Protocol selects the wire protocol for the probe connection.
+Nil defaults to HTTP/1.1.">
+  <span class="prop-name">protocol</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">Protocol selects the wire protocol for the probe connection.
+Nil defaults to HTTP/1.1.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.containers[].startupProbe.httpGet.scheme" data-path-key="|spec|containers[]|startupProbe|httpGet|scheme|" data-parent-path="spec.containers[].startupProbe.httpGet" data-name="scheme" data-text="Scheme to use for connecting to the host.
@@ -6480,12 +6828,26 @@ Cannot be updated.">
 <div class="prop-content"><div class="prop-desc">Pod volumes to mount into the container&#39;s filesystem.
 Cannot be updated.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.containers[].volumeMounts[].mountPath" data-path-key="|spec|containers[]|volumeMounts[]|mountPath|" data-parent-path="spec.containers[].volumeMounts" data-name="mountPath" data-text="Path within the container at which the volume should be mounted.  Must
-not contain &#39;:&#39;.">
+<div class="prop-leaf" data-prop-row data-path="spec.containers[].volumeMounts[].bindMountOptions" data-path-key="|spec|containers[]|volumeMounts[]|bindMountOptions|" data-parent-path="spec.containers[].volumeMounts" data-name="bindMountOptions" data-text="bindMountOptions is the list of additional bind mount options to apply when
+mounting this volume into the container. Allowed values are noexec,
+nodev, and nosuid. These are Linux mount options and have no effect on
+Windows nodes.
+This field is not supported with image volumes.
+This is an alpha field and requires enabling the VolumeBindMountOptions feature gate.">
+  <span class="prop-name">bindMountOptions</span>
+  <span class="type-badge">[]string</span>
+  <div class="leaf-desc">bindMountOptions is the list of additional bind mount options to apply when
+mounting this volume into the container. Allowed values are noexec,
+nodev, and nosuid. These are Linux mount options and have no effect on
+Windows nodes.
+This field is not supported with image volumes.
+This is an alpha field and requires enabling the VolumeBindMountOptions feature gate.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.containers[].volumeMounts[].mountPath" data-path-key="|spec|containers[]|volumeMounts[]|mountPath|" data-parent-path="spec.containers[].volumeMounts" data-name="mountPath" data-text="Path within the container at which the volume should be mounted.">
   <span class="prop-name">mountPath</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">Path within the container at which the volume should be mounted.  Must
-not contain &#39;:&#39;.
+  <div class="leaf-desc">Path within the container at which the volume should be mounted.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.containers[].volumeMounts[].mountPropagation" data-path-key="|spec|containers[]|volumeMounts[]|mountPropagation|" data-parent-path="spec.containers[].volumeMounts" data-name="mountPropagation" data-text="mountPropagation determines how mounts are propagated from the host
@@ -6801,28 +7163,40 @@ More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/nam
   </div>
 </div>
 </details>
-<details class="prop" data-prop-row data-path="spec.initContainers" data-path-key="|spec|initContainers|" data-parent-path="spec" data-name="initContainers" data-text="initContainers allows adding initContainers to the pod definition. Those can be used to e.g.
-fetch secrets for injection into the Alertmanager configuration from external sources. Any
-errors during the execution of an initContainer will lead to a restart of the Pod. More info: https://kubernetes.io/docs/concepts/workloads/pods/init-containers/
-InitContainers described here modify an operator
-generated init containers if they share the same name and modifications are
-done via a strategic merge patch. The current init container name is:
-`init-config-reloader`. Overriding init containers is entirely outside the
-scope of what the maintainers will support and by doing so, you accept that
-this behaviour may break at any time without notice.">
+<details class="prop" data-prop-row data-path="spec.initContainers" data-path-key="|spec|initContainers|" data-parent-path="spec" data-name="initContainers" data-text="initContainers allows injecting initContainers to the Pod definition. Those
+can be used to e.g.  fetch secrets for injection into the Prometheus
+configuration from external sources. Any errors during the execution of
+an initContainer will lead to a restart of the Pod. More info:
+https://kubernetes.io/docs/concepts/workloads/pods/init-containers/
+InitContainers described here modify an operator generated init
+containers if they share the same name and modifications are done via a
+strategic merge patch.
+
+The names of init container name managed by the operator are:
+* `init-config-reloader`.
+
+Overriding init containers which are managed by the operator require
+careful testing, especially when upgrading to a new version of the
+operator.">
 <summary>
   <span class="prop-name">initContainers</span>
   <span class="type-badge">[]object</span>
 </summary>
-<div class="prop-content"><div class="prop-desc">initContainers allows adding initContainers to the pod definition. Those can be used to e.g.
-fetch secrets for injection into the Alertmanager configuration from external sources. Any
-errors during the execution of an initContainer will lead to a restart of the Pod. More info: https://kubernetes.io/docs/concepts/workloads/pods/init-containers/
-InitContainers described here modify an operator
-generated init containers if they share the same name and modifications are
-done via a strategic merge patch. The current init container name is:
-`init-config-reloader`. Overriding init containers is entirely outside the
-scope of what the maintainers will support and by doing so, you accept that
-this behaviour may break at any time without notice.</div>
+<div class="prop-content"><div class="prop-desc">initContainers allows injecting initContainers to the Pod definition. Those
+can be used to e.g.  fetch secrets for injection into the Prometheus
+configuration from external sources. Any errors during the execution of
+an initContainer will lead to a restart of the Pod. More info:
+https://kubernetes.io/docs/concepts/workloads/pods/init-containers/
+InitContainers described here modify an operator generated init
+containers if they share the same name and modifications are done via a
+strategic merge patch.
+
+The names of init container name managed by the operator are:
+* `init-config-reloader`.
+
+Overriding init containers which are managed by the operator require
+careful testing, especially when upgrading to a new version of the
+operator.</div>
   <div class="prop-children">
 <div class="prop-leaf" data-prop-row data-path="spec.initContainers[].args" data-path-key="|spec|initContainers[]|args|" data-parent-path="spec.initContainers" data-name="args" data-text="Arguments to the entrypoint.
 The container image&#39;s CMD is used if this is not provided.
@@ -6917,10 +7291,12 @@ Defaults to &#34;&#34;.
 </summary>
 <div class="prop-content"><div class="prop-desc">Selects a key of a ConfigMap.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.initContainers[].env[].valueFrom.configMapKeyRef.key" data-path-key="|spec|initContainers[]|env[]|valueFrom|configMapKeyRef|key|" data-parent-path="spec.initContainers[].env[].valueFrom.configMapKeyRef" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.initContainers[].env[].valueFrom.configMapKeyRef.key" data-path-key="|spec|initContainers[]|env[]|valueFrom|configMapKeyRef|key|" data-parent-path="spec.initContainers[].env[].valueFrom.configMapKeyRef" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.initContainers[].env[].valueFrom.configMapKeyRef.name" data-path-key="|spec|initContainers[]|env[]|valueFrom|configMapKeyRef|name|" data-parent-path="spec.initContainers[].env[].valueFrom.configMapKeyRef" data-name="name" data-text="Name of the referent.
@@ -7312,6 +7688,14 @@ Number must be in the range 1 to 65535.
 Name must be an IANA_SVC_NAME.
   </div>
 </div>
+<div class="prop-leaf" data-prop-row data-path="spec.initContainers[].lifecycle.postStart.httpGet.protocol" data-path-key="|spec|initContainers[]|lifecycle|postStart|httpGet|protocol|" data-parent-path="spec.initContainers[].lifecycle.postStart.httpGet" data-name="protocol" data-text="Protocol selects the wire protocol for the probe connection.
+Nil defaults to HTTP/1.1.">
+  <span class="prop-name">protocol</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">Protocol selects the wire protocol for the probe connection.
+Nil defaults to HTTP/1.1.
+  </div>
+</div>
 <div class="prop-leaf" data-prop-row data-path="spec.initContainers[].lifecycle.postStart.httpGet.scheme" data-path-key="|spec|initContainers[]|lifecycle|postStart|httpGet|scheme|" data-parent-path="spec.initContainers[].lifecycle.postStart.httpGet" data-name="scheme" data-text="Scheme to use for connecting to the host.
 Defaults to HTTP.">
   <span class="prop-name">scheme</span>
@@ -7475,6 +7859,14 @@ Number must be in the range 1 to 65535.
 Name must be an IANA_SVC_NAME.
   </div>
 </div>
+<div class="prop-leaf" data-prop-row data-path="spec.initContainers[].lifecycle.preStop.httpGet.protocol" data-path-key="|spec|initContainers[]|lifecycle|preStop|httpGet|protocol|" data-parent-path="spec.initContainers[].lifecycle.preStop.httpGet" data-name="protocol" data-text="Protocol selects the wire protocol for the probe connection.
+Nil defaults to HTTP/1.1.">
+  <span class="prop-name">protocol</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">Protocol selects the wire protocol for the probe connection.
+Nil defaults to HTTP/1.1.
+  </div>
+</div>
 <div class="prop-leaf" data-prop-row data-path="spec.initContainers[].lifecycle.preStop.httpGet.scheme" data-path-key="|spec|initContainers[]|lifecycle|preStop|httpGet|scheme|" data-parent-path="spec.initContainers[].lifecycle.preStop.httpGet" data-name="scheme" data-text="Scheme to use for connecting to the host.
 Defaults to HTTP.">
   <span class="prop-name">scheme</span>
@@ -7602,6 +7994,18 @@ Defaults to 3. Minimum value is 1.<div class="leaf-constraints">
 </summary>
 <div class="prop-content"><div class="prop-desc">GRPC specifies a GRPC HealthCheckRequest.</div>
   <div class="prop-children">
+<div class="prop-leaf" data-prop-row data-path="spec.initContainers[].livenessProbe.grpc.mode" data-path-key="|spec|initContainers[]|livenessProbe|grpc|mode|" data-parent-path="spec.initContainers[].livenessProbe.grpc" data-name="mode" data-text="mode specifies the connection mode for the gRPC health probe.
+Set to &#34;TLS&#34; to use TLS without certificate verification.
+Set to &#34;Plaintext&#34; to use a plaintext (insecure) connection explicitly.
+If not specified, the probe uses a plaintext (insecure) connection.">
+  <span class="prop-name">mode</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">mode specifies the connection mode for the gRPC health probe.
+Set to &#34;TLS&#34; to use TLS without certificate verification.
+Set to &#34;Plaintext&#34; to use a plaintext (insecure) connection explicitly.
+If not specified, the probe uses a plaintext (insecure) connection.
+  </div>
+</div>
 <div class="prop-leaf" data-prop-row data-path="spec.initContainers[].livenessProbe.grpc.port" data-path-key="|spec|initContainers[]|livenessProbe|grpc|port|" data-parent-path="spec.initContainers[].livenessProbe.grpc" data-name="port" data-text="Port number of the gRPC service. Number must be in the range 1 to 65535. format: int32">
   <span class="prop-name">port</span>
   <span class="type-badge">integer</span> <span class="required-badge">required</span>
@@ -7677,6 +8081,14 @@ Name must be an IANA_SVC_NAME.">
   <div class="leaf-desc">Name or number of the port to access on the container.
 Number must be in the range 1 to 65535.
 Name must be an IANA_SVC_NAME.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.initContainers[].livenessProbe.httpGet.protocol" data-path-key="|spec|initContainers[]|livenessProbe|httpGet|protocol|" data-parent-path="spec.initContainers[].livenessProbe.httpGet" data-name="protocol" data-text="Protocol selects the wire protocol for the probe connection.
+Nil defaults to HTTP/1.1.">
+  <span class="prop-name">protocol</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">Protocol selects the wire protocol for the probe connection.
+Nil defaults to HTTP/1.1.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.initContainers[].livenessProbe.httpGet.scheme" data-path-key="|spec|initContainers[]|livenessProbe|httpGet|scheme|" data-parent-path="spec.initContainers[].livenessProbe.httpGet" data-name="scheme" data-text="Scheme to use for connecting to the host.
@@ -7913,6 +8325,18 @@ Defaults to 3. Minimum value is 1.<div class="leaf-constraints">
 </summary>
 <div class="prop-content"><div class="prop-desc">GRPC specifies a GRPC HealthCheckRequest.</div>
   <div class="prop-children">
+<div class="prop-leaf" data-prop-row data-path="spec.initContainers[].readinessProbe.grpc.mode" data-path-key="|spec|initContainers[]|readinessProbe|grpc|mode|" data-parent-path="spec.initContainers[].readinessProbe.grpc" data-name="mode" data-text="mode specifies the connection mode for the gRPC health probe.
+Set to &#34;TLS&#34; to use TLS without certificate verification.
+Set to &#34;Plaintext&#34; to use a plaintext (insecure) connection explicitly.
+If not specified, the probe uses a plaintext (insecure) connection.">
+  <span class="prop-name">mode</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">mode specifies the connection mode for the gRPC health probe.
+Set to &#34;TLS&#34; to use TLS without certificate verification.
+Set to &#34;Plaintext&#34; to use a plaintext (insecure) connection explicitly.
+If not specified, the probe uses a plaintext (insecure) connection.
+  </div>
+</div>
 <div class="prop-leaf" data-prop-row data-path="spec.initContainers[].readinessProbe.grpc.port" data-path-key="|spec|initContainers[]|readinessProbe|grpc|port|" data-parent-path="spec.initContainers[].readinessProbe.grpc" data-name="port" data-text="Port number of the gRPC service. Number must be in the range 1 to 65535. format: int32">
   <span class="prop-name">port</span>
   <span class="type-badge">integer</span> <span class="required-badge">required</span>
@@ -7988,6 +8412,14 @@ Name must be an IANA_SVC_NAME.">
   <div class="leaf-desc">Name or number of the port to access on the container.
 Number must be in the range 1 to 65535.
 Name must be an IANA_SVC_NAME.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.initContainers[].readinessProbe.httpGet.protocol" data-path-key="|spec|initContainers[]|readinessProbe|httpGet|protocol|" data-parent-path="spec.initContainers[].readinessProbe.httpGet" data-name="protocol" data-text="Protocol selects the wire protocol for the probe connection.
+Nil defaults to HTTP/1.1.">
+  <span class="prop-name">protocol</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">Protocol selects the wire protocol for the probe connection.
+Nil defaults to HTTP/1.1.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.initContainers[].readinessProbe.httpGet.scheme" data-path-key="|spec|initContainers[]|readinessProbe|httpGet|scheme|" data-parent-path="spec.initContainers[].readinessProbe.httpGet" data-name="scheme" data-text="Scheme to use for connecting to the host.
@@ -8093,12 +8525,14 @@ More info: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle#cont
   </div>
 </div>
 </details>
-<details class="prop" data-prop-row data-path="spec.initContainers[].resizePolicy" data-path-key="|spec|initContainers[]|resizePolicy|" data-parent-path="spec.initContainers" data-name="resizePolicy" data-text="Resources resize policy for the container.">
+<details class="prop" data-prop-row data-path="spec.initContainers[].resizePolicy" data-path-key="|spec|initContainers[]|resizePolicy|" data-parent-path="spec.initContainers" data-name="resizePolicy" data-text="Resources resize policy for the container.
+This field cannot be set on ephemeral containers.">
 <summary>
   <span class="prop-name">resizePolicy</span>
   <span class="type-badge">[]object</span>
 </summary>
-<div class="prop-content"><div class="prop-desc">Resources resize policy for the container.</div>
+<div class="prop-content"><div class="prop-desc">Resources resize policy for the container.
+This field cannot be set on ephemeral containers.</div>
   <div class="prop-children">
 <div class="prop-leaf" data-prop-row data-path="spec.initContainers[].resizePolicy[].resourceName" data-path-key="|spec|initContainers[]|resizePolicy[]|resourceName|" data-parent-path="spec.initContainers[].resizePolicy" data-name="resourceName" data-text="Name of the resource to which this resource resize policy applies.
 Supported values: cpu, memory.">
@@ -8413,14 +8847,12 @@ Note that this field cannot be set when spec.os.name is windows.
 <div class="prop-leaf" data-prop-row data-path="spec.initContainers[].securityContext.procMount" data-path-key="|spec|initContainers[]|securityContext|procMount|" data-parent-path="spec.initContainers[].securityContext" data-name="procMount" data-text="procMount denotes the type of proc mount to use for the containers.
 The default value is Default which uses the container runtime defaults for
 readonly paths and masked paths.
-This requires the ProcMountType feature flag to be enabled.
 Note that this field cannot be set when spec.os.name is windows.">
   <span class="prop-name">procMount</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">procMount denotes the type of proc mount to use for the containers.
 The default value is Default which uses the container runtime defaults for
 readonly paths and masked paths.
-This requires the ProcMountType feature flag to be enabled.
 Note that this field cannot be set when spec.os.name is windows.
   </div>
 </div>
@@ -8684,6 +9116,18 @@ Defaults to 3. Minimum value is 1.<div class="leaf-constraints">
 </summary>
 <div class="prop-content"><div class="prop-desc">GRPC specifies a GRPC HealthCheckRequest.</div>
   <div class="prop-children">
+<div class="prop-leaf" data-prop-row data-path="spec.initContainers[].startupProbe.grpc.mode" data-path-key="|spec|initContainers[]|startupProbe|grpc|mode|" data-parent-path="spec.initContainers[].startupProbe.grpc" data-name="mode" data-text="mode specifies the connection mode for the gRPC health probe.
+Set to &#34;TLS&#34; to use TLS without certificate verification.
+Set to &#34;Plaintext&#34; to use a plaintext (insecure) connection explicitly.
+If not specified, the probe uses a plaintext (insecure) connection.">
+  <span class="prop-name">mode</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">mode specifies the connection mode for the gRPC health probe.
+Set to &#34;TLS&#34; to use TLS without certificate verification.
+Set to &#34;Plaintext&#34; to use a plaintext (insecure) connection explicitly.
+If not specified, the probe uses a plaintext (insecure) connection.
+  </div>
+</div>
 <div class="prop-leaf" data-prop-row data-path="spec.initContainers[].startupProbe.grpc.port" data-path-key="|spec|initContainers[]|startupProbe|grpc|port|" data-parent-path="spec.initContainers[].startupProbe.grpc" data-name="port" data-text="Port number of the gRPC service. Number must be in the range 1 to 65535. format: int32">
   <span class="prop-name">port</span>
   <span class="type-badge">integer</span> <span class="required-badge">required</span>
@@ -8759,6 +9203,14 @@ Name must be an IANA_SVC_NAME.">
   <div class="leaf-desc">Name or number of the port to access on the container.
 Number must be in the range 1 to 65535.
 Name must be an IANA_SVC_NAME.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.initContainers[].startupProbe.httpGet.protocol" data-path-key="|spec|initContainers[]|startupProbe|httpGet|protocol|" data-parent-path="spec.initContainers[].startupProbe.httpGet" data-name="protocol" data-text="Protocol selects the wire protocol for the probe connection.
+Nil defaults to HTTP/1.1.">
+  <span class="prop-name">protocol</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">Protocol selects the wire protocol for the probe connection.
+Nil defaults to HTTP/1.1.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.initContainers[].startupProbe.httpGet.scheme" data-path-key="|spec|initContainers[]|startupProbe|httpGet|scheme|" data-parent-path="spec.initContainers[].startupProbe.httpGet" data-name="scheme" data-text="Scheme to use for connecting to the host.
@@ -8967,12 +9419,26 @@ Cannot be updated.">
 <div class="prop-content"><div class="prop-desc">Pod volumes to mount into the container&#39;s filesystem.
 Cannot be updated.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.initContainers[].volumeMounts[].mountPath" data-path-key="|spec|initContainers[]|volumeMounts[]|mountPath|" data-parent-path="spec.initContainers[].volumeMounts" data-name="mountPath" data-text="Path within the container at which the volume should be mounted.  Must
-not contain &#39;:&#39;.">
+<div class="prop-leaf" data-prop-row data-path="spec.initContainers[].volumeMounts[].bindMountOptions" data-path-key="|spec|initContainers[]|volumeMounts[]|bindMountOptions|" data-parent-path="spec.initContainers[].volumeMounts" data-name="bindMountOptions" data-text="bindMountOptions is the list of additional bind mount options to apply when
+mounting this volume into the container. Allowed values are noexec,
+nodev, and nosuid. These are Linux mount options and have no effect on
+Windows nodes.
+This field is not supported with image volumes.
+This is an alpha field and requires enabling the VolumeBindMountOptions feature gate.">
+  <span class="prop-name">bindMountOptions</span>
+  <span class="type-badge">[]string</span>
+  <div class="leaf-desc">bindMountOptions is the list of additional bind mount options to apply when
+mounting this volume into the container. Allowed values are noexec,
+nodev, and nosuid. These are Linux mount options and have no effect on
+Windows nodes.
+This field is not supported with image volumes.
+This is an alpha field and requires enabling the VolumeBindMountOptions feature gate.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.initContainers[].volumeMounts[].mountPath" data-path-key="|spec|initContainers[]|volumeMounts[]|mountPath|" data-parent-path="spec.initContainers[].volumeMounts" data-name="mountPath" data-text="Path within the container at which the volume should be mounted.">
   <span class="prop-name">mountPath</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">Path within the container at which the volume should be mounted.  Must
-not contain &#39;:&#39;.
+  <div class="leaf-desc">Path within the container at which the volume should be mounted.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.initContainers[].volumeMounts[].mountPropagation" data-path-key="|spec|initContainers[]|volumeMounts[]|mountPropagation|" data-parent-path="spec.initContainers[].volumeMounts" data-name="mountPropagation" data-text="mountPropagation determines how mounts are propagated from the host
@@ -9429,6 +9895,13 @@ and the actual ExternalURL is still true, but the server serves requests
 under a different route prefix. For example for use with `kubectl proxy`.
   </div>
 </div>
+<div class="prop-leaf" data-prop-row data-path="spec.schedulerName" data-path-key="|spec|schedulerName|" data-parent-path="spec" data-name="schedulerName" data-text="schedulerName defines the scheduler to use for Pod scheduling. If not specified, the default scheduler is used. minLength: 1">
+  <span class="prop-name">schedulerName</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">schedulerName defines the scheduler to use for Pod scheduling. If not specified, the default scheduler is used.<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div>
+  </div>
+</div>
 <div class="prop-leaf" data-prop-row data-path="spec.secrets" data-path-key="|spec|secrets|" data-parent-path="spec" data-name="secrets" data-text="secrets is a list of Secrets in the same namespace as the Alertmanager
 object, which shall be mounted into the Alertmanager Pods.
 Each Secret is added to the StatefulSet definition as a volume named `secret-&lt;secret-name&gt;`.
@@ -9594,11 +10067,8 @@ It is not possible to share the same volume among privileged and unprivileged Po
 Eligible volumes are in-tree FibreChannel and iSCSI volumes, and all CSI volumes
 whose CSI driver announces SELinux support by setting spec.seLinuxMount: true in their
 CSIDriver instance. Other volumes are always re-labelled recursively.
-&#34;MountOption&#34; value is allowed only when SELinuxMount feature gate is enabled.
 
-If not specified and SELinuxMount feature gate is enabled, &#34;MountOption&#34; is used.
-If not specified and SELinuxMount feature gate is disabled, &#34;MountOption&#34; is used for ReadWriteOncePod volumes
-and &#34;Recursive&#34; for all other volumes.
+If not specified, &#34;MountOption&#34; is used.
 
 This field affects only Pods that have SELinux label set, either in PodSecurityContext or in SecurityContext of all containers.
 
@@ -9619,11 +10089,8 @@ It is not possible to share the same volume among privileged and unprivileged Po
 Eligible volumes are in-tree FibreChannel and iSCSI volumes, and all CSI volumes
 whose CSI driver announces SELinux support by setting spec.seLinuxMount: true in their
 CSIDriver instance. Other volumes are always re-labelled recursively.
-&#34;MountOption&#34; value is allowed only when SELinuxMount feature gate is enabled.
 
-If not specified and SELinuxMount feature gate is enabled, &#34;MountOption&#34; is used.
-If not specified and SELinuxMount feature gate is disabled, &#34;MountOption&#34; is used for ReadWriteOncePod volumes
-and &#34;Recursive&#34; for all other volumes.
+If not specified, &#34;MountOption&#34; is used.
 
 This field affects only Pods that have SELinux label set, either in PodSecurityContext or in SecurityContext of all containers.
 
@@ -9909,6 +10376,27 @@ Must be an empty string (default) or Memory.
 More info: https://kubernetes.io/docs/concepts/storage/volumes#emptydir
   </div>
 </div>
+<div class="prop-leaf" data-prop-row data-path="spec.storage.emptyDir.mode" data-path-key="|spec|storage|emptyDir|mode|" data-parent-path="spec.storage.emptyDir" data-name="mode" data-text="mode specifies the permission bits for the emptyDir directory, in numeric
+notation (e.g., 0755, 01777). Must be a value between 0000 and 01777.
+If not specified, defaults to 0777.
+This might be in conflict with other options that affect the file
+mode, like fsGroup. If fsGroup is specified, the fsGroup permissions
+will override the mode specified here.
+This field has no effect on Windows.
+This field is alpha and requires EmptyDirVolumeMode featuregate to be enabled. format: int32">
+  <span class="prop-name">mode</span>
+  <span class="type-badge">integer</span>
+  <div class="leaf-desc">mode specifies the permission bits for the emptyDir directory, in numeric
+notation (e.g., 0755, 01777). Must be a value between 0000 and 01777.
+If not specified, defaults to 0777.
+This might be in conflict with other options that affect the file
+mode, like fsGroup. If fsGroup is specified, the fsGroup permissions
+will override the mode specified here.
+This field has no effect on Windows.
+This field is alpha and requires EmptyDirVolumeMode featuregate to be enabled.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
+  </div>
+</div>
 <div class="prop-leaf" data-prop-row data-path="spec.storage.emptyDir.sizeLimit" data-path-key="|spec|storage|emptyDir|sizeLimit|" data-parent-path="spec.storage.emptyDir" data-name="sizeLimit" data-text="sizeLimit is the total amount of local storage required for this EmptyDir volume.
 The size limit is also applicable for memory medium.
 The maximum usage on memory medium EmptyDir would be the minimum value between
@@ -10025,8 +10513,8 @@ More info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#access
 * An existing PVC (PersistentVolumeClaim)
 If the provisioner or an external controller can support the specified data source,
 it will create a new volume based on the contents of the specified data source.
-When the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,
-and dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.
+dataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be
+copied to dataSource when dataSourceRef.namespace is not specified.
 If the namespace is specified, then dataSourceRef will not be copied to dataSource.">
 <summary>
   <span class="prop-name">dataSource</span>
@@ -10037,8 +10525,8 @@ If the namespace is specified, then dataSourceRef will not be copied to dataSour
 * An existing PVC (PersistentVolumeClaim)
 If the provisioner or an external controller can support the specified data source,
 it will create a new volume based on the contents of the specified data source.
-When the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,
-and dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.
+dataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be
+copied to dataSource when dataSourceRef.namespace is not specified.
 If the namespace is specified, then dataSourceRef will not be copied to dataSource.</div>
   <div class="prop-children">
 <div class="prop-leaf" data-prop-row data-path="spec.storage.ephemeral.volumeClaimTemplate.spec.dataSource.apiGroup" data-path-key="|spec|storage|ephemeral|volumeClaimTemplate|spec|dataSource|apiGroup|" data-parent-path="spec.storage.ephemeral.volumeClaimTemplate.spec.dataSource" data-name="apiGroup" data-text="APIGroup is the group for the resource being referenced.
@@ -10087,7 +10575,6 @@ There are three important differences between dataSource and dataSourceRef:
   specified.
 * While dataSource only allows local objects, dataSourceRef allows objects
   in any namespaces.
-(Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.
 (Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.">
 <summary>
   <span class="prop-name">dataSourceRef</span>
@@ -10114,7 +10601,6 @@ There are three important differences between dataSource and dataSourceRef:
   specified.
 * While dataSource only allows local objects, dataSourceRef allows objects
   in any namespaces.
-(Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.
 (Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.</div>
   <div class="prop-children">
 <div class="prop-leaf" data-prop-row data-path="spec.storage.ephemeral.volumeClaimTemplate.spec.dataSourceRef.apiGroup" data-path-key="|spec|storage|ephemeral|volumeClaimTemplate|spec|dataSourceRef|apiGroup|" data-parent-path="spec.storage.ephemeral.volumeClaimTemplate.spec.dataSourceRef" data-name="apiGroup" data-text="APIGroup is the group for the resource being referenced.
@@ -10153,7 +10639,7 @@ Note that when a namespace is specified, a gateway.networking.k8s.io/ReferenceGr
 </div>
 </details>
 <details class="prop" data-prop-row data-path="spec.storage.ephemeral.volumeClaimTemplate.spec.resources" data-path-key="|spec|storage|ephemeral|volumeClaimTemplate|spec|resources|" data-parent-path="spec.storage.ephemeral.volumeClaimTemplate.spec" data-name="resources" data-text="resources represents the minimum resources the volume should have.
-If RecoverVolumeExpansionFailure feature is enabled users are allowed to specify resource requirements
+Users are allowed to specify resource requirements
 that are lower than previous value but must still be higher than capacity recorded in the
 status field of the claim.
 More info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#resources">
@@ -10162,7 +10648,7 @@ More info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#resour
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">resources represents the minimum resources the volume should have.
-If RecoverVolumeExpansionFailure feature is enabled users are allowed to specify resource requirements
+Users are allowed to specify resource requirements
 that are lower than previous value but must still be higher than capacity recorded in the
 status field of the claim.
 More info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#resources</div>
@@ -10410,8 +10896,8 @@ More info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#access
 * An existing PVC (PersistentVolumeClaim)
 If the provisioner or an external controller can support the specified data source,
 it will create a new volume based on the contents of the specified data source.
-When the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,
-and dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.
+dataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be
+copied to dataSource when dataSourceRef.namespace is not specified.
 If the namespace is specified, then dataSourceRef will not be copied to dataSource.">
 <summary>
   <span class="prop-name">dataSource</span>
@@ -10422,8 +10908,8 @@ If the namespace is specified, then dataSourceRef will not be copied to dataSour
 * An existing PVC (PersistentVolumeClaim)
 If the provisioner or an external controller can support the specified data source,
 it will create a new volume based on the contents of the specified data source.
-When the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,
-and dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.
+dataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be
+copied to dataSource when dataSourceRef.namespace is not specified.
 If the namespace is specified, then dataSourceRef will not be copied to dataSource.</div>
   <div class="prop-children">
 <div class="prop-leaf" data-prop-row data-path="spec.storage.volumeClaimTemplate.spec.dataSource.apiGroup" data-path-key="|spec|storage|volumeClaimTemplate|spec|dataSource|apiGroup|" data-parent-path="spec.storage.volumeClaimTemplate.spec.dataSource" data-name="apiGroup" data-text="APIGroup is the group for the resource being referenced.
@@ -10472,7 +10958,6 @@ There are three important differences between dataSource and dataSourceRef:
   specified.
 * While dataSource only allows local objects, dataSourceRef allows objects
   in any namespaces.
-(Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.
 (Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.">
 <summary>
   <span class="prop-name">dataSourceRef</span>
@@ -10499,7 +10984,6 @@ There are three important differences between dataSource and dataSourceRef:
   specified.
 * While dataSource only allows local objects, dataSourceRef allows objects
   in any namespaces.
-(Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.
 (Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.</div>
   <div class="prop-children">
 <div class="prop-leaf" data-prop-row data-path="spec.storage.volumeClaimTemplate.spec.dataSourceRef.apiGroup" data-path-key="|spec|storage|volumeClaimTemplate|spec|dataSourceRef|apiGroup|" data-parent-path="spec.storage.volumeClaimTemplate.spec.dataSourceRef" data-name="apiGroup" data-text="APIGroup is the group for the resource being referenced.
@@ -10538,7 +11022,7 @@ Note that when a namespace is specified, a gateway.networking.k8s.io/ReferenceGr
 </div>
 </details>
 <details class="prop" data-prop-row data-path="spec.storage.volumeClaimTemplate.spec.resources" data-path-key="|spec|storage|volumeClaimTemplate|spec|resources|" data-parent-path="spec.storage.volumeClaimTemplate.spec" data-name="resources" data-text="resources represents the minimum resources the volume should have.
-If RecoverVolumeExpansionFailure feature is enabled users are allowed to specify resource requirements
+Users are allowed to specify resource requirements
 that are lower than previous value but must still be higher than capacity recorded in the
 status field of the claim.
 More info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#resources">
@@ -10547,7 +11031,7 @@ More info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#resour
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">resources represents the minimum resources the volume should have.
-If RecoverVolumeExpansionFailure feature is enabled users are allowed to specify resource requirements
+Users are allowed to specify resource requirements
 that are lower than previous value but must still be higher than capacity recorded in the
 status field of the claim.
 More info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#resources</div>
@@ -10727,9 +11211,7 @@ When this field is not set, it means that no resize operation is in progress for
 A controller that receives PVC update with previously unknown resourceName or ClaimResourceStatus
 should ignore the update for the purpose it was designed. For example - a controller that
 only is responsible for resizing capacity of the volume, should ignore PVC updates that change other valid
-resources associated with PVC.
-
-This is an alpha field and requires enabling RecoverVolumeExpansionFailure feature.">
+resources associated with PVC.">
   <span class="prop-name">allocatedResourceStatuses</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">allocatedResourceStatuses stores status of resource being resized for the given PVC.
@@ -10765,8 +11247,6 @@ A controller that receives PVC update with previously unknown resourceName or Cl
 should ignore the update for the purpose it was designed. For example - a controller that
 only is responsible for resizing capacity of the volume, should ignore PVC updates that change other valid
 resources associated with PVC.
-
-This is an alpha field and requires enabling RecoverVolumeExpansionFailure feature.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.storage.volumeClaimTemplate.status.allocatedResources" data-path-key="|spec|storage|volumeClaimTemplate|status|allocatedResources|" data-parent-path="spec.storage.volumeClaimTemplate.status" data-name="allocatedResources" data-text="allocatedResources tracks the resources allocated to a PVC including its capacity.
@@ -10788,9 +11268,7 @@ is equal or lower than the requested capacity.
 A controller that receives PVC update with previously unknown resourceName
 should ignore the update for the purpose it was designed. For example - a controller that
 only is responsible for resizing capacity of the volume, should ignore PVC updates that change other valid
-resources associated with PVC.
-
-This is an alpha field and requires enabling RecoverVolumeExpansionFailure feature.">
+resources associated with PVC.">
   <span class="prop-name">allocatedResources</span>
   <span class="type-badge">object</span>
   <div class="leaf-desc">allocatedResources tracks the resources allocated to a PVC including its capacity.
@@ -10813,8 +11291,6 @@ A controller that receives PVC update with previously unknown resourceName
 should ignore the update for the purpose it was designed. For example - a controller that
 only is responsible for resizing capacity of the volume, should ignore PVC updates that change other valid
 resources associated with PVC.
-
-This is an alpha field and requires enabling RecoverVolumeExpansionFailure feature.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.storage.volumeClaimTemplate.status.capacity" data-path-key="|spec|storage|volumeClaimTemplate|status|capacity|" data-parent-path="spec.storage.volumeClaimTemplate.status" data-name="capacity" data-text="capacity represents the actual resources of the underlying volume.">
@@ -10891,6 +11367,75 @@ When unset, there is no VolumeAttributeClass applied to this PersistentVolumeCla
 When unset, there is no VolumeAttributeClass applied to this PersistentVolumeClaim
   </div>
 </div>
+<details class="prop" data-prop-row data-path="spec.storage.volumeClaimTemplate.status.healthStatus" data-path-key="|spec|storage|volumeClaimTemplate|status|healthStatus|" data-parent-path="spec.storage.volumeClaimTemplate.status" data-name="healthStatus" data-text="healthStatus contains the latest controller-reported health information
+for the volume bound to this claim.">
+<summary>
+  <span class="prop-name">healthStatus</span>
+  <span class="type-badge">object</span>
+</summary>
+<div class="prop-content"><div class="prop-desc">healthStatus contains the latest controller-reported health information
+for the volume bound to this claim.</div>
+  <div class="prop-children">
+<details class="prop" data-prop-row data-path="spec.storage.volumeClaimTemplate.status.healthStatus.healthConditions" data-path-key="|spec|storage|volumeClaimTemplate|status|healthStatus|healthConditions|" data-parent-path="spec.storage.volumeClaimTemplate.status.healthStatus" data-name="healthConditions" data-text="conditions is the set of adverse conditions reported by
+the CSI controller plugin. An empty list means no adverse condition.
+At most 16 conditions may be reported. maxItems: 16">
+<summary>
+  <span class="prop-name">healthConditions</span>
+  <span class="type-badge">[]object</span>
+</summary>
+<div class="prop-content"><div class="prop-desc">conditions is the set of adverse conditions reported by
+the CSI controller plugin. An empty list means no adverse condition.
+At most 16 conditions may be reported.</div><div class="prop-constraints">
+<div class="schema-constraint" title="maxItems: 16"><span class="schema-constraint-label">maxItems:</span> <code class="schema-constraint-value">16</code></div></div>
+  <div class="prop-children">
+<div class="prop-leaf" data-prop-row data-path="spec.storage.volumeClaimTemplate.status.healthStatus.healthConditions[].message" data-path-key="|spec|storage|volumeClaimTemplate|status|healthStatus|healthConditions[]|message|" data-parent-path="spec.storage.volumeClaimTemplate.status.healthStatus.healthConditions" data-name="message" data-text="message is a human-readable description.
+Maximum permitted length of a message is 1024 bytes.">
+  <span class="prop-name">message</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">message is a human-readable description.
+Maximum permitted length of a message is 1024 bytes.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.storage.volumeClaimTemplate.status.healthStatus.healthConditions[].reason" data-path-key="|spec|storage|volumeClaimTemplate|status|healthStatus|healthConditions[]|reason|" data-parent-path="spec.storage.volumeClaimTemplate.status.healthStatus.healthConditions" data-name="reason" data-text="reason is a brief CamelCase machine-parseable reason.
+Together with status it forms the unique identity of a condition entry.
+Maximum permitted length of a reason is 256 bytes. minLength: 1">
+  <span class="prop-name">reason</span>
+  <span class="type-badge">string</span> <span class="required-badge">required</span>
+  <div class="leaf-desc">reason is a brief CamelCase machine-parseable reason.
+Together with status it forms the unique identity of a condition entry.
+Maximum permitted length of a reason is 256 bytes.<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div>
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.storage.volumeClaimTemplate.status.healthStatus.healthConditions[].status" data-path-key="|spec|storage|volumeClaimTemplate|status|healthStatus|healthConditions[]|status|" data-parent-path="spec.storage.volumeClaimTemplate.status.healthStatus.healthConditions" data-name="status" data-text="status is the machine-parseable health category.
+Possible values:
+- &#34;Inaccessible&#34;: the volume cannot be accessed.
+- &#34;DataLoss&#34;: data loss has been detected on the volume.
+- &#34;Degraded&#34;: the volume is functioning with reduced capability. enum: DataLoss, Degraded, Inaccessible minLength: 1">
+  <span class="prop-name">status</span>
+  <span class="type-badge">string</span> <span class="required-badge">required</span>
+  <div class="leaf-desc">status is the machine-parseable health category.
+Possible values:
+- &#34;Inaccessible&#34;: the volume cannot be accessed.
+- &#34;DataLoss&#34;: data loss has been detected on the volume.
+- &#34;Degraded&#34;: the volume is functioning with reduced capability.<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: DataLoss, Degraded, Inaccessible"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">DataLoss, Degraded, Inaccessible</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div>
+  </div>
+</div>
+  </div>
+</div>
+</details>
+<div class="prop-leaf" data-prop-row data-path="spec.storage.volumeClaimTemplate.status.healthStatus.lastTransitionTime" data-path-key="|spec|storage|volumeClaimTemplate|status|healthStatus|lastTransitionTime|" data-parent-path="spec.storage.volumeClaimTemplate.status.healthStatus" data-name="lastTransitionTime" data-text="lastTransitionTime is when the current set of conditions first appeared. format: date-time">
+  <span class="prop-name">lastTransitionTime</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">lastTransitionTime is when the current set of conditions first appeared.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: date-time"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">date-time</code></div></div>
+  </div>
+</div>
+  </div>
+</div>
+</details>
 <details class="prop" data-prop-row data-path="spec.storage.volumeClaimTemplate.status.modifyVolumeStatus" data-path-key="|spec|storage|volumeClaimTemplate|status|modifyVolumeStatus|" data-parent-path="spec.storage.volumeClaimTemplate.status" data-name="modifyVolumeStatus" data-text="ModifyVolumeStatus represents the status object of ControllerModifyVolume operation.
 When this is unset, there is no ModifyVolume operation being attempted.">
 <summary>
@@ -10998,15 +11543,17 @@ If the key is empty, operator must be Exists; this combination means to match al
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.tolerations[].operator" data-path-key="|spec|tolerations[]|operator|" data-parent-path="spec.tolerations" data-name="operator" data-text="Operator represents a key&#39;s relationship to the value.
-Valid operators are Exists and Equal. Defaults to Equal.
+Valid operators are Exists, Equal, Lt, and Gt. Defaults to Equal.
 Exists is equivalent to wildcard for value, so that a pod can
-tolerate all taints of a particular category.">
+tolerate all taints of a particular category.
+Lt and Gt perform numeric comparisons (requires feature gate TaintTolerationComparisonOperators).">
   <span class="prop-name">operator</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">Operator represents a key&#39;s relationship to the value.
-Valid operators are Exists and Equal. Defaults to Equal.
+Valid operators are Exists, Equal, Lt, and Gt. Defaults to Equal.
 Exists is equivalent to wildcard for value, so that a pod can
 tolerate all taints of a particular category.
+Lt and Gt perform numeric comparisons (requires feature gate TaintTolerationComparisonOperators).
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.tolerations[].tolerationSeconds" data-path-key="|spec|tolerations[]|tolerationSeconds|" data-parent-path="spec.tolerations" data-name="tolerationSeconds" data-text="TolerationSeconds represents the period of time the toleration (which must be
@@ -11383,12 +11930,26 @@ that are generated as a result of StorageSpec objects.">
 VolumeMounts specified will be appended to other VolumeMounts in the alertmanager container,
 that are generated as a result of StorageSpec objects.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.volumeMounts[].mountPath" data-path-key="|spec|volumeMounts[]|mountPath|" data-parent-path="spec.volumeMounts" data-name="mountPath" data-text="Path within the container at which the volume should be mounted.  Must
-not contain &#39;:&#39;.">
+<div class="prop-leaf" data-prop-row data-path="spec.volumeMounts[].bindMountOptions" data-path-key="|spec|volumeMounts[]|bindMountOptions|" data-parent-path="spec.volumeMounts" data-name="bindMountOptions" data-text="bindMountOptions is the list of additional bind mount options to apply when
+mounting this volume into the container. Allowed values are noexec,
+nodev, and nosuid. These are Linux mount options and have no effect on
+Windows nodes.
+This field is not supported with image volumes.
+This is an alpha field and requires enabling the VolumeBindMountOptions feature gate.">
+  <span class="prop-name">bindMountOptions</span>
+  <span class="type-badge">[]string</span>
+  <div class="leaf-desc">bindMountOptions is the list of additional bind mount options to apply when
+mounting this volume into the container. Allowed values are noexec,
+nodev, and nosuid. These are Linux mount options and have no effect on
+Windows nodes.
+This field is not supported with image volumes.
+This is an alpha field and requires enabling the VolumeBindMountOptions feature gate.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.volumeMounts[].mountPath" data-path-key="|spec|volumeMounts[]|mountPath|" data-parent-path="spec.volumeMounts" data-name="mountPath" data-text="Path within the container at which the volume should be mounted.">
   <span class="prop-name">mountPath</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">Path within the container at which the volume should be mounted.  Must
-not contain &#39;:&#39;.
+  <div class="leaf-desc">Path within the container at which the volume should be mounted.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.volumeMounts[].mountPropagation" data-path-key="|spec|volumeMounts[]|mountPropagation|" data-parent-path="spec.volumeMounts" data-name="mountPropagation" data-text="mountPropagation determines how mounts are propagated from the host
@@ -11816,6 +12377,17 @@ mode, like fsGroup, and the result can be other mode bits set.<div class="leaf-c
 <div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
   </div>
 </div>
+<div class="prop-leaf" data-prop-row data-path="spec.volumes[].configMap.defaultUser" data-path-key="|spec|volumes[]|configMap|defaultUser|" data-parent-path="spec.volumes[].configMap" data-name="defaultUser" data-text="defaultUser is Optional: The owner UID of the created files by default.
+The defaultUser field is only used as a fallback when the item-level user field is unset.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled. format: int64">
+  <span class="prop-name">defaultUser</span>
+  <span class="type-badge">integer</span>
+  <div class="leaf-desc">defaultUser is Optional: The owner UID of the created files by default.
+The defaultUser field is only used as a fallback when the item-level user field is unset.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
+  </div>
+</div>
 <details class="prop" data-prop-row data-path="spec.volumes[].configMap.items" data-path-key="|spec|volumes[]|configMap|items|" data-parent-path="spec.volumes[].configMap" data-name="items" data-text="items if unspecified, each key-value pair in the Data field of the referenced
 ConfigMap will be projected into the volume as a file whose name is the
 key and content is the value. If specified, the listed keys will be
@@ -11868,6 +12440,17 @@ May not start with the string &#39;..&#39;.">
 May not be an absolute path.
 May not contain the path element &#39;..&#39;.
 May not start with the string &#39;..&#39;.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.volumes[].configMap.items[].user" data-path-key="|spec|volumes[]|configMap|items[]|user|" data-parent-path="spec.volumes[].configMap.items" data-name="user" data-text="user is Optional: The owner UID of the created file.
+If specified, the item-level user field takes precedence over defaultUser.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled. format: int64">
+  <span class="prop-name">user</span>
+  <span class="type-badge">integer</span>
+  <div class="leaf-desc">user is Optional: The owner UID of the created file.
+If specified, the item-level user field takes precedence over defaultUser.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
   </div>
@@ -12000,6 +12583,17 @@ mode, like fsGroup, and the result can be other mode bits set.<div class="leaf-c
 <div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
   </div>
 </div>
+<div class="prop-leaf" data-prop-row data-path="spec.volumes[].downwardAPI.defaultUser" data-path-key="|spec|volumes[]|downwardAPI|defaultUser|" data-parent-path="spec.volumes[].downwardAPI" data-name="defaultUser" data-text="defaultUser is Optional: The owner UID of the created files by default.
+The defaultUser field is only used as a fallback when the item-level user field is unset.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled. format: int64">
+  <span class="prop-name">defaultUser</span>
+  <span class="type-badge">integer</span>
+  <div class="leaf-desc">defaultUser is Optional: The owner UID of the created files by default.
+The defaultUser field is only used as a fallback when the item-level user field is unset.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
+  </div>
+</div>
 <details class="prop" data-prop-row data-path="spec.volumes[].downwardAPI.items" data-path-key="|spec|volumes[]|downwardAPI|items|" data-parent-path="spec.volumes[].downwardAPI" data-name="items" data-text="Items is a list of downward API volume file">
 <summary>
   <span class="prop-name">items</span>
@@ -12083,6 +12677,17 @@ mode, like fsGroup, and the result can be other mode bits set.<div class="leaf-c
   </div>
 </div>
 </details>
+<div class="prop-leaf" data-prop-row data-path="spec.volumes[].downwardAPI.items[].user" data-path-key="|spec|volumes[]|downwardAPI|items[]|user|" data-parent-path="spec.volumes[].downwardAPI.items" data-name="user" data-text="user is Optional: The owner UID of the created file.
+If specified, the item-level user field takes precedence over defaultUser.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled. format: int64">
+  <span class="prop-name">user</span>
+  <span class="type-badge">integer</span>
+  <div class="leaf-desc">user is Optional: The owner UID of the created file.
+If specified, the item-level user field takes precedence over defaultUser.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
+  </div>
+</div>
   </div>
 </div>
 </details>
@@ -12108,6 +12713,27 @@ More info: https://kubernetes.io/docs/concepts/storage/volumes#emptydir">
 The default is &#34;&#34; which means to use the node&#39;s default medium.
 Must be an empty string (default) or Memory.
 More info: https://kubernetes.io/docs/concepts/storage/volumes#emptydir
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.volumes[].emptyDir.mode" data-path-key="|spec|volumes[]|emptyDir|mode|" data-parent-path="spec.volumes[].emptyDir" data-name="mode" data-text="mode specifies the permission bits for the emptyDir directory, in numeric
+notation (e.g., 0755, 01777). Must be a value between 0000 and 01777.
+If not specified, defaults to 0777.
+This might be in conflict with other options that affect the file
+mode, like fsGroup. If fsGroup is specified, the fsGroup permissions
+will override the mode specified here.
+This field has no effect on Windows.
+This field is alpha and requires EmptyDirVolumeMode featuregate to be enabled. format: int32">
+  <span class="prop-name">mode</span>
+  <span class="type-badge">integer</span>
+  <div class="leaf-desc">mode specifies the permission bits for the emptyDir directory, in numeric
+notation (e.g., 0755, 01777). Must be a value between 0000 and 01777.
+If not specified, defaults to 0777.
+This might be in conflict with other options that affect the file
+mode, like fsGroup. If fsGroup is specified, the fsGroup permissions
+will override the mode specified here.
+This field has no effect on Windows.
+This field is alpha and requires EmptyDirVolumeMode featuregate to be enabled.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.volumes[].emptyDir.sizeLimit" data-path-key="|spec|volumes[]|emptyDir|sizeLimit|" data-parent-path="spec.volumes[].emptyDir" data-name="sizeLimit" data-text="sizeLimit is the total amount of local storage required for this EmptyDir volume.
@@ -12266,8 +12892,8 @@ More info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#access
 * An existing PVC (PersistentVolumeClaim)
 If the provisioner or an external controller can support the specified data source,
 it will create a new volume based on the contents of the specified data source.
-When the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,
-and dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.
+dataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be
+copied to dataSource when dataSourceRef.namespace is not specified.
 If the namespace is specified, then dataSourceRef will not be copied to dataSource.">
 <summary>
   <span class="prop-name">dataSource</span>
@@ -12278,8 +12904,8 @@ If the namespace is specified, then dataSourceRef will not be copied to dataSour
 * An existing PVC (PersistentVolumeClaim)
 If the provisioner or an external controller can support the specified data source,
 it will create a new volume based on the contents of the specified data source.
-When the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,
-and dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.
+dataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be
+copied to dataSource when dataSourceRef.namespace is not specified.
 If the namespace is specified, then dataSourceRef will not be copied to dataSource.</div>
   <div class="prop-children">
 <div class="prop-leaf" data-prop-row data-path="spec.volumes[].ephemeral.volumeClaimTemplate.spec.dataSource.apiGroup" data-path-key="|spec|volumes[]|ephemeral|volumeClaimTemplate|spec|dataSource|apiGroup|" data-parent-path="spec.volumes[].ephemeral.volumeClaimTemplate.spec.dataSource" data-name="apiGroup" data-text="APIGroup is the group for the resource being referenced.
@@ -12328,7 +12954,6 @@ There are three important differences between dataSource and dataSourceRef:
   specified.
 * While dataSource only allows local objects, dataSourceRef allows objects
   in any namespaces.
-(Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.
 (Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.">
 <summary>
   <span class="prop-name">dataSourceRef</span>
@@ -12355,7 +12980,6 @@ There are three important differences between dataSource and dataSourceRef:
   specified.
 * While dataSource only allows local objects, dataSourceRef allows objects
   in any namespaces.
-(Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.
 (Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.</div>
   <div class="prop-children">
 <div class="prop-leaf" data-prop-row data-path="spec.volumes[].ephemeral.volumeClaimTemplate.spec.dataSourceRef.apiGroup" data-path-key="|spec|volumes[]|ephemeral|volumeClaimTemplate|spec|dataSourceRef|apiGroup|" data-parent-path="spec.volumes[].ephemeral.volumeClaimTemplate.spec.dataSourceRef" data-name="apiGroup" data-text="APIGroup is the group for the resource being referenced.
@@ -12394,7 +13018,7 @@ Note that when a namespace is specified, a gateway.networking.k8s.io/ReferenceGr
 </div>
 </details>
 <details class="prop" data-prop-row data-path="spec.volumes[].ephemeral.volumeClaimTemplate.spec.resources" data-path-key="|spec|volumes[]|ephemeral|volumeClaimTemplate|spec|resources|" data-parent-path="spec.volumes[].ephemeral.volumeClaimTemplate.spec" data-name="resources" data-text="resources represents the minimum resources the volume should have.
-If RecoverVolumeExpansionFailure feature is enabled users are allowed to specify resource requirements
+Users are allowed to specify resource requirements
 that are lower than previous value but must still be higher than capacity recorded in the
 status field of the claim.
 More info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#resources">
@@ -12403,7 +13027,7 @@ More info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#resour
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">resources represents the minimum resources the volume should have.
-If RecoverVolumeExpansionFailure feature is enabled users are allowed to specify resource requirements
+Users are allowed to specify resource requirements
 that are lower than previous value but must still be higher than capacity recorded in the
 status field of the claim.
 More info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#resources</div>
@@ -12881,7 +13505,7 @@ The volume gets re-resolved if the pod gets deleted and recreated, which means t
 A failure to resolve or pull the image during pod startup will block containers from starting and may add significant latency. Failures will be retried using normal volume backoff and will be reported on the pod reason and message.
 The types of objects that may be mounted by this volume are defined by the container runtime implementation on a host machine and at minimum must include all valid types supported by the container image field.
 The OCI object gets mounted in a single directory (spec.containers[*].volumeMounts.mountPath) by merging the manifest layers in the same way as for container images.
-The volume will be mounted read-only (ro) and non-executable files (noexec).
+The volume will be mounted read-only (ro).
 Sub path mounts for containers are not supported (spec.containers[*].volumeMounts.subpath) before 1.33.
 The field spec.securityContext.fsGroupChangePolicy has no effect on this volume type.">
 <summary>
@@ -12899,7 +13523,7 @@ The volume gets re-resolved if the pod gets deleted and recreated, which means t
 A failure to resolve or pull the image during pod startup will block containers from starting and may add significant latency. Failures will be retried using normal volume backoff and will be reported on the pod reason and message.
 The types of objects that may be mounted by this volume are defined by the container runtime implementation on a host machine and at minimum must include all valid types supported by the container image field.
 The OCI object gets mounted in a single directory (spec.containers[*].volumeMounts.mountPath) by merging the manifest layers in the same way as for container images.
-The volume will be mounted read-only (ro) and non-executable files (noexec).
+The volume will be mounted read-only (ro).
 Sub path mounts for containers are not supported (spec.containers[*].volumeMounts.subpath) before 1.33.
 The field spec.securityContext.fsGroupChangePolicy has no effect on this volume type.</div>
   <div class="prop-children">
@@ -13161,16 +13785,14 @@ Ex. &#34;ext4&#34;, &#34;xfs&#34;, &#34;ntfs&#34;. Implicitly inferred to be &#3
 </details>
 <details class="prop" data-prop-row data-path="spec.volumes[].portworxVolume" data-path-key="|spec|volumes[]|portworxVolume|" data-parent-path="spec.volumes" data-name="portworxVolume" data-text="portworxVolume represents a portworx volume attached and mounted on kubelets host machine.
 Deprecated: PortworxVolume is deprecated. All operations for the in-tree portworxVolume type
-are redirected to the pxd.portworx.com CSI driver when the CSIMigrationPortworx feature-gate
-is on.">
+are redirected to the pxd.portworx.com CSI driver.">
 <summary>
   <span class="prop-name">portworxVolume</span>
   <span class="type-badge">object</span>
 </summary>
 <div class="prop-content"><div class="prop-desc">portworxVolume represents a portworx volume attached and mounted on kubelets host machine.
 Deprecated: PortworxVolume is deprecated. All operations for the in-tree portworxVolume type
-are redirected to the pxd.portworx.com CSI driver when the CSIMigrationPortworx feature-gate
-is on.</div>
+are redirected to the pxd.portworx.com CSI driver.</div>
   <div class="prop-children">
 <div class="prop-leaf" data-prop-row data-path="spec.volumes[].portworxVolume.fsType" data-path-key="|spec|volumes[]|portworxVolume|fsType|" data-parent-path="spec.volumes[].portworxVolume" data-name="fsType" data-text="fSType represents the filesystem type to mount
 Must be a filesystem type supported by the host operating system.
@@ -13221,6 +13843,17 @@ Directories within the path are not affected by this setting.
 This might be in conflict with other options that affect the file
 mode, like fsGroup, and the result can be other mode bits set.<div class="leaf-constraints">
 <div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.volumes[].projected.defaultUser" data-path-key="|spec|volumes[]|projected|defaultUser|" data-parent-path="spec.volumes[].projected" data-name="defaultUser" data-text="defaultUser is Optional: The owner UID of the created files by default.
+The defaultUser field is only used as a fallback when the item-level user field is unset.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled. format: int64">
+  <span class="prop-name">defaultUser</span>
+  <span class="type-badge">integer</span>
+  <div class="leaf-desc">defaultUser is Optional: The owner UID of the created files by default.
+The defaultUser field is only used as a fallback when the item-level user field is unset.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
 <details class="prop" data-prop-row data-path="spec.volumes[].projected.sources" data-path-key="|spec|volumes[]|projected|sources|" data-parent-path="spec.volumes[].projected" data-name="sources" data-text="sources is the list of volume projections. Each entry in this list
@@ -13363,6 +13996,17 @@ Mutually-exclusive with name.  The contents of all selected
 ClusterTrustBundles will be unified and deduplicated.
   </div>
 </div>
+<div class="prop-leaf" data-prop-row data-path="spec.volumes[].projected.sources[].clusterTrustBundle.user" data-path-key="|spec|volumes[]|projected|sources[]|clusterTrustBundle|user|" data-parent-path="spec.volumes[].projected.sources[].clusterTrustBundle" data-name="user" data-text="user is Optional: The owner UID of the created file.
+If specified, the item-level user field takes precedence over defaultUser.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled. format: int64">
+  <span class="prop-name">user</span>
+  <span class="type-badge">integer</span>
+  <div class="leaf-desc">user is Optional: The owner UID of the created file.
+If specified, the item-level user field takes precedence over defaultUser.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
+  </div>
+</div>
   </div>
 </div>
 </details>
@@ -13425,6 +14069,17 @@ May not start with the string &#39;..&#39;.">
 May not be an absolute path.
 May not contain the path element &#39;..&#39;.
 May not start with the string &#39;..&#39;.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.volumes[].projected.sources[].configMap.items[].user" data-path-key="|spec|volumes[]|projected|sources[]|configMap|items[]|user|" data-parent-path="spec.volumes[].projected.sources[].configMap.items" data-name="user" data-text="user is Optional: The owner UID of the created file.
+If specified, the item-level user field takes precedence over defaultUser.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled. format: int64">
+  <span class="prop-name">user</span>
+  <span class="type-badge">integer</span>
+  <div class="leaf-desc">user is Optional: The owner UID of the created file.
+If specified, the item-level user field takes precedence over defaultUser.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
   </div>
@@ -13543,6 +14198,17 @@ mode, like fsGroup, and the result can be other mode bits set.<div class="leaf-c
   </div>
 </div>
 </details>
+<div class="prop-leaf" data-prop-row data-path="spec.volumes[].projected.sources[].downwardAPI.items[].user" data-path-key="|spec|volumes[]|projected|sources[]|downwardAPI|items[]|user|" data-parent-path="spec.volumes[].projected.sources[].downwardAPI.items" data-name="user" data-text="user is Optional: The owner UID of the created file.
+If specified, the item-level user field takes precedence over defaultUser.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled. format: int64">
+  <span class="prop-name">user</span>
+  <span class="type-badge">integer</span>
+  <div class="leaf-desc">user is Optional: The owner UID of the created file.
+If specified, the item-level user field takes precedence over defaultUser.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
+  </div>
+</div>
   </div>
 </div>
 </details>
@@ -13737,6 +14403,47 @@ longer than 24 hours.<div class="leaf-constraints">
   <div class="leaf-desc">Kubelet&#39;s generated CSRs will be addressed to this signer.
   </div>
 </div>
+<div class="prop-leaf" data-prop-row data-path="spec.volumes[].projected.sources[].podCertificate.user" data-path-key="|spec|volumes[]|projected|sources[]|podCertificate|user|" data-parent-path="spec.volumes[].projected.sources[].podCertificate" data-name="user" data-text="user is Optional: The owner UID of the created file.
+If specified, the item-level user field takes precedence over defaultUser.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled. format: int64">
+  <span class="prop-name">user</span>
+  <span class="type-badge">integer</span>
+  <div class="leaf-desc">user is Optional: The owner UID of the created file.
+If specified, the item-level user field takes precedence over defaultUser.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.volumes[].projected.sources[].podCertificate.userAnnotations" data-path-key="|spec|volumes[]|projected|sources[]|podCertificate|userAnnotations|" data-parent-path="spec.volumes[].projected.sources[].podCertificate" data-name="userAnnotations" data-text="userAnnotations allow pod authors to pass additional information to
+the signer implementation.  Kubernetes does not restrict or validate this
+metadata in any way.
+
+These values are copied verbatim into the `spec.unverifiedUserAnnotations` field of
+the PodCertificateRequest objects that Kubelet creates.
+
+Entries are subject to the same validation as object metadata annotations,
+with the addition that all keys must be domain-prefixed. No restrictions
+are placed on values, except an overall size limitation on the entire field.
+
+Signers should document the keys and values they support. Signers should
+deny requests that contain keys they do not recognize.">
+  <span class="prop-name">userAnnotations</span>
+  <span class="type-badge">object</span>
+  <div class="leaf-desc">userAnnotations allow pod authors to pass additional information to
+the signer implementation.  Kubernetes does not restrict or validate this
+metadata in any way.
+
+These values are copied verbatim into the `spec.unverifiedUserAnnotations` field of
+the PodCertificateRequest objects that Kubelet creates.
+
+Entries are subject to the same validation as object metadata annotations,
+with the addition that all keys must be domain-prefixed. No restrictions
+are placed on values, except an overall size limitation on the entire field.
+
+Signers should document the keys and values they support. Signers should
+deny requests that contain keys they do not recognize.
+  </div>
+</div>
   </div>
 </div>
 </details>
@@ -13799,6 +14506,17 @@ May not start with the string &#39;..&#39;.">
 May not be an absolute path.
 May not contain the path element &#39;..&#39;.
 May not start with the string &#39;..&#39;.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.volumes[].projected.sources[].secret.items[].user" data-path-key="|spec|volumes[]|projected|sources[]|secret|items[]|user|" data-parent-path="spec.volumes[].projected.sources[].secret.items" data-name="user" data-text="user is Optional: The owner UID of the created file.
+If specified, the item-level user field takes precedence over defaultUser.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled. format: int64">
+  <span class="prop-name">user</span>
+  <span class="type-badge">integer</span>
+  <div class="leaf-desc">user is Optional: The owner UID of the created file.
+If specified, the item-level user field takes precedence over defaultUser.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
   </div>
@@ -13869,6 +14587,17 @@ token into.">
   <span class="type-badge">string</span> <span class="required-badge">required</span>
   <div class="leaf-desc">path is the path relative to the mount point of the file to project the
 token into.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.volumes[].projected.sources[].serviceAccountToken.user" data-path-key="|spec|volumes[]|projected|sources[]|serviceAccountToken|user|" data-parent-path="spec.volumes[].projected.sources[].serviceAccountToken" data-name="user" data-text="user is Optional: The owner UID of the created file.
+If specified, the item-level user field takes precedence over defaultUser.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled. format: int64">
+  <span class="prop-name">user</span>
+  <span class="type-badge">integer</span>
+  <div class="leaf-desc">user is Optional: The owner UID of the created file.
+If specified, the item-level user field takes precedence over defaultUser.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
   </div>
@@ -14182,6 +14911,17 @@ mode, like fsGroup, and the result can be other mode bits set.<div class="leaf-c
 <div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
   </div>
 </div>
+<div class="prop-leaf" data-prop-row data-path="spec.volumes[].secret.defaultUser" data-path-key="|spec|volumes[]|secret|defaultUser|" data-parent-path="spec.volumes[].secret" data-name="defaultUser" data-text="defaultUser is Optional: The owner UID of the created files by default.
+The defaultUser field is only used as a fallback when the item-level user field is unset.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled. format: int64">
+  <span class="prop-name">defaultUser</span>
+  <span class="type-badge">integer</span>
+  <div class="leaf-desc">defaultUser is Optional: The owner UID of the created files by default.
+The defaultUser field is only used as a fallback when the item-level user field is unset.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
+  </div>
+</div>
 <details class="prop" data-prop-row data-path="spec.volumes[].secret.items" data-path-key="|spec|volumes[]|secret|items|" data-parent-path="spec.volumes[].secret" data-name="items" data-text="items If unspecified, each key-value pair in the Data field of the referenced
 Secret will be projected into the volume as a file whose name is the
 key and content is the value. If specified, the listed keys will be
@@ -14234,6 +14974,17 @@ May not start with the string &#39;..&#39;.">
 May not be an absolute path.
 May not contain the path element &#39;..&#39;.
 May not start with the string &#39;..&#39;.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.volumes[].secret.items[].user" data-path-key="|spec|volumes[]|secret|items[]|user|" data-parent-path="spec.volumes[].secret.items" data-name="user" data-text="user is Optional: The owner UID of the created file.
+If specified, the item-level user field takes precedence over defaultUser.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled. format: int64">
+  <span class="prop-name">user</span>
+  <span class="type-badge">integer</span>
+  <div class="leaf-desc">user is Optional: The owner UID of the created file.
+If specified, the item-level user field takes precedence over defaultUser.
+(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.<div class="leaf-constraints">
+<div class="schema-constraint" title="format: int64"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int64</code></div></div>
   </div>
 </div>
   </div>
@@ -14388,13 +15139,27 @@ Ex. &#34;ext4&#34;, &#34;xfs&#34;, &#34;ntfs&#34;. Implicitly inferred to be &#3
 </summary>
 <div class="prop-content"><div class="prop-desc">web defines the web command line flags when starting Alertmanager.</div>
   <div class="prop-children">
+<div class="prop-leaf" data-prop-row data-path="spec.web.corsOrigin" data-path-key="|spec|web|corsOrigin|" data-parent-path="spec.web" data-name="corsOrigin" data-text="corsOrigin is a fully anchored regular expression matching the origins
+allowed to call the API from a browser. This corresponds to the
+Alertmanager&#39;s `--web.cors.origin` flag.
+It requires Alertmanager &gt;= v0.34.2. minLength: 1">
+  <span class="prop-name">corsOrigin</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">corsOrigin is a fully anchored regular expression matching the origins
+allowed to call the API from a browser. This corresponds to the
+Alertmanager&#39;s `--web.cors.origin` flag.
+It requires Alertmanager &gt;= v0.34.2.<div class="leaf-constraints">
+<div class="schema-constraint" title="minLength: 1"><span class="schema-constraint-label">minLength:</span> <code class="schema-constraint-value">1</code></div></div>
+  </div>
+</div>
 <div class="prop-leaf" data-prop-row data-path="spec.web.getConcurrency" data-path-key="|spec|web|getConcurrency|" data-parent-path="spec.web" data-name="getConcurrency" data-text="getConcurrency defines the maximum number of GET requests processed concurrently. This corresponds to the
-Alertmanager&#39;s `--web.get-concurrency` flag. format: int32">
+Alertmanager&#39;s `--web.get-concurrency` flag. format: int32 minimum: 0">
   <span class="prop-name">getConcurrency</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">getConcurrency defines the maximum number of GET requests processed concurrently. This corresponds to the
 Alertmanager&#39;s `--web.get-concurrency` flag.<div class="leaf-constraints">
-<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minimum: 0"><span class="schema-constraint-label">minimum:</span> <code class="schema-constraint-value">0</code></div></div>
   </div>
 </div>
 <details class="prop" data-prop-row data-path="spec.web.httpConfig" data-path-key="|spec|web|httpConfig|" data-parent-path="spec.web" data-name="httpConfig" data-text="httpConfig defines HTTP parameters for web server.">
@@ -14484,12 +15249,13 @@ Whenever the value of the field changes, a rolling update will be triggered.
 </div>
 </details>
 <div class="prop-leaf" data-prop-row data-path="spec.web.timeout" data-path-key="|spec|web|timeout|" data-parent-path="spec.web" data-name="timeout" data-text="timeout for HTTP requests. This corresponds to the Alertmanager&#39;s
-`--web.timeout` flag. format: int32">
+`--web.timeout` flag. format: int32 minimum: 0">
   <span class="prop-name">timeout</span>
   <span class="type-badge">integer</span>
   <div class="leaf-desc">timeout for HTTP requests. This corresponds to the Alertmanager&#39;s
 `--web.timeout` flag.<div class="leaf-constraints">
-<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div>
+<div class="schema-constraint" title="format: int32"><span class="schema-constraint-label">format:</span> <code class="schema-constraint-value">int32</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="minimum: 0"><span class="schema-constraint-label">minimum:</span> <code class="schema-constraint-value">0</code></div></div>
   </div>
 </div>
 <details class="prop" data-prop-row data-path="spec.web.tlsConfig" data-path-key="|spec|web|tlsConfig|" data-parent-path="spec.web" data-name="tlsConfig" data-text="tlsConfig defines the TLS parameters for HTTPS.">
@@ -14521,10 +15287,12 @@ It is mutually exclusive with `certFile`.</div>
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.web.tlsConfig.cert.configMap.key" data-path-key="|spec|web|tlsConfig|cert|configMap|key|" data-parent-path="spec.web.tlsConfig.cert.configMap" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.web.tlsConfig.cert.configMap.key" data-path-key="|spec|web|tlsConfig|cert|configMap|key|" data-parent-path="spec.web.tlsConfig.cert.configMap" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.web.tlsConfig.cert.configMap.name" data-path-key="|spec|web|tlsConfig|cert|configMap|name|" data-parent-path="spec.web.tlsConfig.cert.configMap" data-name="name" data-text="Name of the referent.
@@ -14620,13 +15388,14 @@ https://golang.org/pkg/crypto/tls/#pkg-constants
 <div class="prop-leaf" data-prop-row data-path="spec.web.tlsConfig.clientAuthType" data-path-key="|spec|web|tlsConfig|clientAuthType|" data-parent-path="spec.web.tlsConfig" data-name="clientAuthType" data-text="clientAuthType defines the server policy for client TLS authentication.
 
 For more detail on clientAuth options:
-https://golang.org/pkg/crypto/tls/#ClientAuthType">
+https://golang.org/pkg/crypto/tls/#ClientAuthType enum: NoClientCert, RequestClientCert, RequireAnyClientCert, VerifyClientCertIfGiven, RequireAndVerifyClientCert">
   <span class="prop-name">clientAuthType</span>
   <span class="type-badge">string</span>
   <div class="leaf-desc">clientAuthType defines the server policy for client TLS authentication.
 
 For more detail on clientAuth options:
-https://golang.org/pkg/crypto/tls/#ClientAuthType
+https://golang.org/pkg/crypto/tls/#ClientAuthType<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: NoClientCert, RequestClientCert, RequireAnyClientCert, VerifyClientCertIfGiven, RequireAndVerifyClientCert"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">NoClientCert, RequestClientCert, RequireAnyClientCert, VerifyClientCertIfGiven, RequireAndVerifyClientCert</code></div></div>
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.web.tlsConfig.clientCAFile" data-path-key="|spec|web|tlsConfig|clientCAFile|" data-parent-path="spec.web.tlsConfig" data-name="clientCAFile" data-text="clientCAFile defines the path to the CA certificate file for client certificate authentication to
@@ -14661,10 +15430,12 @@ It is mutually exclusive with `clientCAFile`.</div>
 </summary>
 <div class="prop-content"><div class="prop-desc">configMap defines the ConfigMap containing data to use for the targets.</div>
   <div class="prop-children">
-<div class="prop-leaf" data-prop-row data-path="spec.web.tlsConfig.client_ca.configMap.key" data-path-key="|spec|web|tlsConfig|client_ca|configMap|key|" data-parent-path="spec.web.tlsConfig.client_ca.configMap" data-name="key" data-text="The key to select.">
+<div class="prop-leaf" data-prop-row data-path="spec.web.tlsConfig.client_ca.configMap.key" data-path-key="|spec|web|tlsConfig|client_ca|configMap|key|" data-parent-path="spec.web.tlsConfig.client_ca.configMap" data-name="key" data-text="The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.">
   <span class="prop-name">key</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">The key to select.
+  <div class="leaf-desc">The key to select from the ConfigMap&#39;s Data field.
+Keys in the BinaryData field are not currently propagated to container env vars.
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.web.tlsConfig.client_ca.configMap.name" data-path-key="|spec|web|tlsConfig|client_ca|configMap|name|" data-parent-path="spec.web.tlsConfig.client_ca.configMap" data-name="name" data-text="Name of the referent.

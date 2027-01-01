@@ -584,6 +584,43 @@ Exactly one of template or externalRef must be provided.
   </div>
 </div>
 </details>
+<details class="prop" data-prop-row data-path="spec.rollout" data-path-key="|spec|rollout|" data-parent-path="spec" data-name="rollout" data-text="Rollout controls how instances of this ResourceGraphDefinition adopt new
+graph revisions. It is policy, not graph content: changing it does not
+issue a new GraphRevision.
+
+Requires the GraphRevisionPinning feature gate.">
+<summary>
+  <span class="prop-name">rollout</span>
+  <span class="type-badge">object</span>
+</summary>
+<div class="prop-content"><div class="prop-desc">Rollout controls how instances of this ResourceGraphDefinition adopt new
+graph revisions. It is policy, not graph content: changing it does not
+issue a new GraphRevision.
+
+Requires the GraphRevisionPinning feature gate.</div>
+  <div class="prop-children">
+<div class="prop-leaf" data-prop-row data-path="spec.rollout.strategy" data-path-key="|spec|rollout|strategy|" data-parent-path="spec.rollout" data-name="strategy" data-text="Strategy selects the rollout strategy for instances of this
+ResourceGraphDefinition.
+
+&#34;Latest&#34; (the default) reconciles every instance against the most
+recent graph revision. &#34;Manual&#34; keeps each instance on the revision it
+already reconciled against until the kro.run/graph-revision annotation
+moves it. enum: Latest, Manual">
+  <span class="prop-name">strategy</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">Strategy selects the rollout strategy for instances of this
+ResourceGraphDefinition.
+
+&#34;Latest&#34; (the default) reconciles every instance against the most
+recent graph revision. &#34;Manual&#34; keeps each instance on the revision it
+already reconciled against until the kro.run/graph-revision annotation
+moves it.<div class="leaf-constraints">
+<div class="schema-constraint" title="enum: Latest, Manual"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">Latest, Manual</code></div></div>
+  </div>
+</div>
+  </div>
+</div>
+</details>
 <details class="prop" data-prop-row data-path="spec.schema" data-path-key="|spec|schema|" data-parent-path="spec" data-name="schema" data-text="Schema defines the structure of instances created from this ResourceGraphDefinition.
 It specifies the API version, kind, and fields (spec/status) for the generated CRD.
 Use SimpleSchema syntax to define the instance schema concisely.">
@@ -662,17 +699,26 @@ See https://github.com/OAI/OpenAPI-Specification/blob/master/versions/2.0.md#dat
   </div>
 </div>
 </details>
-<div class="prop-leaf" data-prop-row data-path="spec.schema.apiVersion" data-path-key="|spec|schema|apiVersion|" data-parent-path="spec.schema" data-name="apiVersion" data-text="APIVersion is the version identifier for the generated CRD.
+<div class="prop-leaf" data-prop-row data-path="spec.schema.apiVersion" data-path-key="|spec|schema|apiVersion|" data-parent-path="spec.schema" data-name="apiVersion" data-text="APIVersion is the version identifier for the generated CRD, and the
+version instances are stored under (the &#34;hub&#34; version).
 Must follow Kubernetes versioning conventions (v1, v1alpha1, v1beta1, etc.).
-This field is immutable after creation.
-Example: &#34;v1alpha1&#34;, &#34;v1&#34;, &#34;v2beta1&#34; pattern: ^v[0-9]&#43;(alpha[0-9]&#43;|beta[0-9]&#43;)?$">
+It may only move forward in Kubernetes version priority, and only with
+the MultiVersionSchema feature gate enabled; the controller rejects any
+other change. The previous hub must be listed under previousVersions
+until no object is stored under it.
+Example: &#34;v1alpha1&#34;, &#34;v1&#34;, &#34;v2beta1&#34; pattern: ^v[0-9]&#43;(alpha[0-9]&#43;|beta[0-9]&#43;)?$ maxLength: 63">
   <span class="prop-name">apiVersion</span>
   <span class="type-badge">string</span> <span class="required-badge">required</span>
-  <div class="leaf-desc">APIVersion is the version identifier for the generated CRD.
+  <div class="leaf-desc">APIVersion is the version identifier for the generated CRD, and the
+version instances are stored under (the &#34;hub&#34; version).
 Must follow Kubernetes versioning conventions (v1, v1alpha1, v1beta1, etc.).
-This field is immutable after creation.
+It may only move forward in Kubernetes version priority, and only with
+the MultiVersionSchema feature gate enabled; the controller rejects any
+other change. The previous hub must be listed under previousVersions
+until no object is stored under it.
 Example: &#34;v1alpha1&#34;, &#34;v1&#34;, &#34;v2beta1&#34;<div class="leaf-constraints">
-<div class="schema-constraint" title="pattern: ^v[0-9]&#43;(alpha[0-9]&#43;|beta[0-9]&#43;)?$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^v[0-9]&#43;(alpha[0-9]&#43;|beta[0-9]&#43;)?$</code></div></div>
+<div class="schema-constraint" title="pattern: ^v[0-9]&#43;(alpha[0-9]&#43;|beta[0-9]&#43;)?$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^v[0-9]&#43;(alpha[0-9]&#43;|beta[0-9]&#43;)?$</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maxLength: 63"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">63</code></div></div>
   </div>
 </div>
 <div class="prop-leaf" data-prop-row data-path="spec.schema.categories" data-path-key="|spec|schema|categories|" data-parent-path="spec.schema" data-name="categories" data-text="Categories is a list of grouped resources this custom resource belongs to.
@@ -771,10 +817,94 @@ This field is immutable after creation! It cannot be changed again.<div class="l
 <div class="schema-constraint" title="maxLength: 63"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">63</code></div></div>
   </div>
 </div>
+<details class="prop" data-prop-row data-path="spec.schema.previousVersions" data-path-key="|spec|schema|previousVersions|" data-parent-path="spec.schema" data-name="previousVersions" data-text="PreviousVersions declares additional, read-only versions of the
+generated CRD that the API server keeps serving while objects stored
+under them are migrated to apiVersion. Every previous version must have
+a lower Kubernetes version priority than apiVersion.
+
+kro converts between versions with strategy None: the stored object is
+served verbatim under every version, so a previous version&#39;s schema must
+accept what the hub schema stores.
+
+Requires the MultiVersionSchema feature gate. maxItems: 32">
+<summary>
+  <span class="prop-name">previousVersions</span>
+  <span class="type-badge">[]object</span>
+</summary>
+<div class="prop-content"><div class="prop-desc">PreviousVersions declares additional, read-only versions of the
+generated CRD that the API server keeps serving while objects stored
+under them are migrated to apiVersion. Every previous version must have
+a lower Kubernetes version priority than apiVersion.
+
+kro converts between versions with strategy None: the stored object is
+served verbatim under every version, so a previous version&#39;s schema must
+accept what the hub schema stores.
+
+Requires the MultiVersionSchema feature gate.</div><div class="prop-constraints">
+<div class="schema-constraint" title="maxItems: 32"><span class="schema-constraint-label">maxItems:</span> <code class="schema-constraint-value">32</code></div></div>
+  <div class="prop-children">
+<div class="prop-leaf" data-prop-row data-path="spec.schema.previousVersions[].apiVersion" data-path-key="|spec|schema|previousVersions[]|apiVersion|" data-parent-path="spec.schema.previousVersions" data-name="apiVersion" data-text="APIVersion is this version&#39;s identifier. It must differ from, and have a
+lower Kubernetes version priority than, schema.apiVersion. pattern: ^v[0-9]&#43;(alpha[0-9]&#43;|beta[0-9]&#43;)?$ maxLength: 63">
+  <span class="prop-name">apiVersion</span>
+  <span class="type-badge">string</span> <span class="required-badge">required</span>
+  <div class="leaf-desc">APIVersion is this version&#39;s identifier. It must differ from, and have a
+lower Kubernetes version priority than, schema.apiVersion.<div class="leaf-constraints">
+<div class="schema-constraint" title="pattern: ^v[0-9]&#43;(alpha[0-9]&#43;|beta[0-9]&#43;)?$"><span class="schema-constraint-label">pattern:</span> <code class="schema-constraint-value">^v[0-9]&#43;(alpha[0-9]&#43;|beta[0-9]&#43;)?$</code></div></div><div class="leaf-constraints">
+<div class="schema-constraint" title="maxLength: 63"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">63</code></div></div>
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.schema.previousVersions[].deprecated" data-path-key="|spec|schema|previousVersions[]|deprecated|" data-parent-path="spec.schema.previousVersions" data-name="deprecated" data-text="Deprecated marks this version deprecated. kubectl warns on every request
+to a deprecated version.">
+  <span class="prop-name">deprecated</span>
+  <span class="type-badge">boolean</span>
+  <div class="leaf-desc">Deprecated marks this version deprecated. kubectl warns on every request
+to a deprecated version.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.schema.previousVersions[].deprecationWarning" data-path-key="|spec|schema|previousVersions[]|deprecationWarning|" data-parent-path="spec.schema.previousVersions" data-name="deprecationWarning" data-text="DeprecationWarning replaces the default deprecation warning. Ignored
+unless Deprecated is set. maxLength: 256">
+  <span class="prop-name">deprecationWarning</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">DeprecationWarning replaces the default deprecation warning. Ignored
+unless Deprecated is set.<div class="leaf-constraints">
+<div class="schema-constraint" title="maxLength: 256"><span class="schema-constraint-label">maxLength:</span> <code class="schema-constraint-value">256</code></div></div>
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.schema.previousVersions[].served" data-path-key="|spec|schema|previousVersions[]|served|" data-parent-path="spec.schema.previousVersions" data-name="served" data-text="Served controls whether the API server serves this version. Defaults to
+true. A version may only stop being served once nothing is stored under
+it and no pinned graph revision still uses it.">
+  <span class="prop-name">served</span>
+  <span class="type-badge">boolean</span>
+  <div class="leaf-desc">Served controls whether the API server serves this version. Defaults to
+true. A version may only stop being served once nothing is stored under
+it and no pinned graph revision still uses it.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.schema.previousVersions[].spec" data-path-key="|spec|schema|previousVersions[]|spec|" data-parent-path="spec.schema.previousVersions" data-name="spec" data-text="Spec is this version&#39;s instance spec in SimpleSchema syntax, with the
+same grammar as schema.spec.">
+  <span class="prop-name">spec</span>
+  <span class="type-badge">object</span>
+  <div class="leaf-desc">Spec is this version&#39;s instance spec in SimpleSchema syntax, with the
+same grammar as schema.spec.
+  </div>
+</div>
+<div class="prop-leaf" data-prop-row data-path="spec.schema.previousVersions[].types" data-path-key="|spec|schema|previousVersions[]|types|" data-parent-path="spec.schema.previousVersions" data-name="types" data-text="Types holds the custom type definitions referenced by this version&#39;s
+Spec. Previous versions carry their own types because the hub&#39;s types
+evolve with the hub schema.">
+  <span class="prop-name">types</span>
+  <span class="type-badge">object</span>
+  <div class="leaf-desc">Types holds the custom type definitions referenced by this version&#39;s
+Spec. Previous versions carry their own types because the hub&#39;s types
+evolve with the hub schema.
+  </div>
+</div>
+  </div>
+</div>
+</details>
 <div class="prop-leaf" data-prop-row data-path="spec.schema.scope" data-path-key="|spec|schema|scope|" data-parent-path="spec.schema" data-name="scope" data-text="Scope determines whether the generated instance CRD is Namespaced or Cluster scoped.
 Defaults to Namespaced to preserve existing behaviour. This field is immutable after creation. enum: Namespaced, Cluster">
   <span class="prop-name">scope</span>
-  <span class="type-badge">string</span> <span class="required-badge">required</span>
+  <span class="type-badge">string</span>
   <div class="leaf-desc">Scope determines whether the generated instance CRD is Namespaced or Cluster scoped.
 Defaults to Namespaced to preserve existing behaviour. This field is immutable after creation.<div class="leaf-constraints">
 <div class="schema-constraint" title="enum: Namespaced, Cluster"><span class="schema-constraint-label">enum:</span> <code class="schema-constraint-value">Namespaced, Cluster</code></div></div>
@@ -827,6 +957,26 @@ Reference custom types in Spec using the type name.
 Example: {&#34;Server&#34;: {&#34;host&#34;: &#34;string&#34;, &#34;port&#34;: &#34;integer&#34;}}
   </div>
 </div>
+<details class="prop" data-prop-row data-path="spec.schema.validation" data-path-key="|spec|schema|validation|" data-parent-path="spec.schema" data-name="validation" data-text="Validation defines constraints on instance fields.">
+<summary>
+  <span class="prop-name">validation</span>
+  <span class="type-badge">object</span>
+</summary>
+<div class="prop-content"><div class="prop-desc">Validation defines constraints on instance fields.</div>
+  <div class="prop-children">
+<div class="prop-leaf" data-prop-row data-path="spec.schema.validation.spec" data-path-key="|spec|schema|validation|spec|" data-parent-path="spec.schema.validation" data-name="spec" data-text="Spec constrains the instance spec object using marker-only SimpleSchema syntax.
+Supported markers are required, description, immutable, and validation.
+Example: &#34;required=true&#34;">
+  <span class="prop-name">spec</span>
+  <span class="type-badge">string</span>
+  <div class="leaf-desc">Spec constrains the instance spec object using marker-only SimpleSchema syntax.
+Supported markers are required, description, immutable, and validation.
+Example: &#34;required=true&#34;
+  </div>
+</div>
+  </div>
+</div>
+</details>
   </div>
 </div>
 </details>

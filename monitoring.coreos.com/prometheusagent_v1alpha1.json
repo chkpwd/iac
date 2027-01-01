@@ -1293,7 +1293,7 @@
                       "description": "configMap defines the ConfigMap containing data to use for the targets.",
                       "properties": {
                         "key": {
-                          "description": "The key to select.",
+                          "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                           "type": "string"
                         },
                         "name": {
@@ -1376,7 +1376,7 @@
                       "description": "configMap defines the ConfigMap containing data to use for the targets.",
                       "properties": {
                         "key": {
-                          "description": "The key to select.",
+                          "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                           "type": "string"
                         },
                         "name": {
@@ -1588,7 +1588,7 @@
           ]
         },
         "containers": {
-          "description": "containers allows injecting additional containers or modifying operator\ngenerated containers. This can be used to allow adding an authentication\nproxy to the Pods or to change the behavior of an operator generated\ncontainer. Containers described here modify an operator generated\ncontainer if they share the same name and modifications are done via a\nstrategic merge patch.\n\nThe names of containers managed by the operator are:\n* `prometheus`\n* `config-reloader`\n* `thanos-sidecar`\n\nOverriding containers is entirely outside the scope of what the\nmaintainers will support and by doing so, you accept that this behaviour\nmay break at any time without notice.",
+          "description": "containers allows injecting additional containers or modifying operator\ngenerated containers. This can be used to allow adding an authentication\nproxy to the Pods or to change the behavior of an operator generated\ncontainer. Containers described here modify an operator generated\ncontainer if they share the same name and modifications are done via a\nstrategic merge patch.\n\nThe names of containers managed by the operator are:\n* `prometheus`\n* `config-reloader`\n* `thanos-sidecar`\n\nOverriding containers which are managed by the operator require careful\ntesting, especially when upgrading to a new version of the operator.",
           "items": {
             "additionalProperties": false,
             "description": "A single application container that you want to run within a pod.",
@@ -1641,7 +1641,7 @@
                           "description": "Selects a key of a ConfigMap.",
                           "properties": {
                             "key": {
-                              "description": "The key to select.",
+                              "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                               "type": "string"
                             },
                             "name": {
@@ -1999,6 +1999,13 @@
                             ],
                             "x-kubernetes-int-or-string": true
                           },
+                          "protocol": {
+                            "description": "Protocol selects the wire protocol for the probe connection.\nNil defaults to HTTP/1.1.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "scheme": {
                             "description": "Scheme to use for connecting to the host.\nDefaults to HTTP.",
                             "type": [
@@ -2153,6 +2160,13 @@
                             ],
                             "x-kubernetes-int-or-string": true
                           },
+                          "protocol": {
+                            "description": "Protocol selects the wire protocol for the probe connection.\nNil defaults to HTTP/1.1.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "scheme": {
                             "description": "Scheme to use for connecting to the host.\nDefaults to HTTP.",
                             "type": [
@@ -2275,6 +2289,13 @@
                     "additionalProperties": false,
                     "description": "GRPC specifies a GRPC HealthCheckRequest.",
                     "properties": {
+                      "mode": {
+                        "description": "mode specifies the connection mode for the gRPC health probe.\nSet to \"TLS\" to use TLS without certificate verification.\nSet to \"Plaintext\" to use a plaintext (insecure) connection explicitly.\nIf not specified, the probe uses a plaintext (insecure) connection.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
                       "port": {
                         "description": "Port number of the gRPC service. Number must be in the range 1 to 65535.",
                         "format": "int32",
@@ -2353,6 +2374,13 @@
                           }
                         ],
                         "x-kubernetes-int-or-string": true
+                      },
+                      "protocol": {
+                        "description": "Protocol selects the wire protocol for the probe connection.\nNil defaults to HTTP/1.1.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       },
                       "scheme": {
                         "description": "Scheme to use for connecting to the host.\nDefaults to HTTP.",
@@ -2546,6 +2574,13 @@
                     "additionalProperties": false,
                     "description": "GRPC specifies a GRPC HealthCheckRequest.",
                     "properties": {
+                      "mode": {
+                        "description": "mode specifies the connection mode for the gRPC health probe.\nSet to \"TLS\" to use TLS without certificate verification.\nSet to \"Plaintext\" to use a plaintext (insecure) connection explicitly.\nIf not specified, the probe uses a plaintext (insecure) connection.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
                       "port": {
                         "description": "Port number of the gRPC service. Number must be in the range 1 to 65535.",
                         "format": "int32",
@@ -2624,6 +2659,13 @@
                           }
                         ],
                         "x-kubernetes-int-or-string": true
+                      },
+                      "protocol": {
+                        "description": "Protocol selects the wire protocol for the probe connection.\nNil defaults to HTTP/1.1.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       },
                       "scheme": {
                         "description": "Scheme to use for connecting to the host.\nDefaults to HTTP.",
@@ -2720,7 +2762,7 @@
                 ]
               },
               "resizePolicy": {
-                "description": "Resources resize policy for the container.",
+                "description": "Resources resize policy for the container.\nThis field cannot be set on ephemeral containers.",
                 "items": {
                   "additionalProperties": false,
                   "description": "ContainerResizePolicy represents resource resize policy for the container.",
@@ -2961,7 +3003,7 @@
                     ]
                   },
                   "procMount": {
-                    "description": "procMount denotes the type of proc mount to use for the containers.\nThe default value is Default which uses the container runtime defaults for\nreadonly paths and masked paths.\nThis requires the ProcMountType feature flag to be enabled.\nNote that this field cannot be set when spec.os.name is windows.",
+                    "description": "procMount denotes the type of proc mount to use for the containers.\nThe default value is Default which uses the container runtime defaults for\nreadonly paths and masked paths.\nNote that this field cannot be set when spec.os.name is windows.",
                     "type": [
                       "string",
                       "null"
@@ -3140,6 +3182,13 @@
                     "additionalProperties": false,
                     "description": "GRPC specifies a GRPC HealthCheckRequest.",
                     "properties": {
+                      "mode": {
+                        "description": "mode specifies the connection mode for the gRPC health probe.\nSet to \"TLS\" to use TLS without certificate verification.\nSet to \"Plaintext\" to use a plaintext (insecure) connection explicitly.\nIf not specified, the probe uses a plaintext (insecure) connection.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
                       "port": {
                         "description": "Port number of the gRPC service. Number must be in the range 1 to 65535.",
                         "format": "int32",
@@ -3218,6 +3267,13 @@
                           }
                         ],
                         "x-kubernetes-int-or-string": true
+                      },
+                      "protocol": {
+                        "description": "Protocol selects the wire protocol for the probe connection.\nNil defaults to HTTP/1.1.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       },
                       "scheme": {
                         "description": "Scheme to use for connecting to the host.\nDefaults to HTTP.",
@@ -3384,8 +3440,19 @@
                   "additionalProperties": false,
                   "description": "VolumeMount describes a mounting of a Volume within a container.",
                   "properties": {
+                    "bindMountOptions": {
+                      "description": "bindMountOptions is the list of additional bind mount options to apply when\nmounting this volume into the container. Allowed values are noexec,\nnodev, and nosuid. These are Linux mount options and have no effect on\nWindows nodes.\nThis field is not supported with image volumes.\nThis is an alpha field and requires enabling the VolumeBindMountOptions feature gate.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "x-kubernetes-list-type": "set"
+                    },
                     "mountPath": {
-                      "description": "Path within the container at which the volume should be mounted.  Must\nnot contain ':'.",
+                      "description": "Path within the container at which the volume should be mounted.",
                       "type": "string"
                     },
                     "mountPropagation": {
@@ -3592,6 +3659,7 @@
         "enforcedKeepDroppedTargets": {
           "description": "enforcedKeepDroppedTargets when defined specifies a global limit on the number of targets\ndropped by relabeling that will be kept in memory. The value overrides\nany `spec.keepDroppedTargets` set by\nServiceMonitor, PodMonitor, Probe objects unless `spec.keepDroppedTargets` is\ngreater than zero and less than `spec.enforcedKeepDroppedTargets`.\n\nIt requires Prometheus \u003e= v2.47.0.\n\nWhen both `enforcedKeepDroppedTargets` and `keepDroppedTargets` are defined and greater than zero, the following rules apply:\n* Scrape objects without a defined keepDroppedTargets value will inherit the global keepDroppedTargets value (Prometheus \u003e= 2.45.0) or the enforcedKeepDroppedTargets value (Prometheus \u003c v2.45.0).\n  If Prometheus version is \u003e= 2.45.0 and the `enforcedKeepDroppedTargets` is greater than the `keepDroppedTargets`, the `keepDroppedTargets` will be set to `enforcedKeepDroppedTargets`.\n* Scrape objects with a keepDroppedTargets value less than or equal to enforcedKeepDroppedTargets keep their specific value.\n* Scrape objects with a keepDroppedTargets value greater than enforcedKeepDroppedTargets are set to enforcedKeepDroppedTargets.",
           "format": "int64",
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -3600,6 +3668,7 @@
         "enforcedLabelLimit": {
           "description": "enforcedLabelLimit when defined specifies a global limit on the number\nof labels per sample. The value overrides any `spec.labelLimit` set by\nServiceMonitor, PodMonitor, Probe objects unless `spec.labelLimit` is\ngreater than zero and less than `spec.enforcedLabelLimit`.\n\nIt requires Prometheus \u003e= v2.27.0.\n\nWhen both `enforcedLabelLimit` and `labelLimit` are defined and greater than zero, the following rules apply:\n* Scrape objects without a defined labelLimit value will inherit the global labelLimit value (Prometheus \u003e= 2.45.0) or the enforcedLabelLimit value (Prometheus \u003c v2.45.0).\n  If Prometheus version is \u003e= 2.45.0 and the `enforcedLabelLimit` is greater than the `labelLimit`, the `labelLimit` will be set to `enforcedLabelLimit`.\n* Scrape objects with a labelLimit value less than or equal to enforcedLabelLimit keep their specific value.\n* Scrape objects with a labelLimit value greater than enforcedLabelLimit are set to enforcedLabelLimit.",
           "format": "int64",
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -3608,6 +3677,7 @@
         "enforcedLabelNameLengthLimit": {
           "description": "enforcedLabelNameLengthLimit when defined specifies a global limit on the length\nof labels name per sample. The value overrides any `spec.labelNameLengthLimit` set by\nServiceMonitor, PodMonitor, Probe objects unless `spec.labelNameLengthLimit` is\ngreater than zero and less than `spec.enforcedLabelNameLengthLimit`.\n\nIt requires Prometheus \u003e= v2.27.0.\n\nWhen both `enforcedLabelNameLengthLimit` and `labelNameLengthLimit` are defined and greater than zero, the following rules apply:\n* Scrape objects without a defined labelNameLengthLimit value will inherit the global labelNameLengthLimit value (Prometheus \u003e= 2.45.0) or the enforcedLabelNameLengthLimit value (Prometheus \u003c v2.45.0).\n  If Prometheus version is \u003e= 2.45.0 and the `enforcedLabelNameLengthLimit` is greater than the `labelNameLengthLimit`, the `labelNameLengthLimit` will be set to `enforcedLabelNameLengthLimit`.\n* Scrape objects with a labelNameLengthLimit value less than or equal to enforcedLabelNameLengthLimit keep their specific value.\n* Scrape objects with a labelNameLengthLimit value greater than enforcedLabelNameLengthLimit are set to enforcedLabelNameLengthLimit.",
           "format": "int64",
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -3616,6 +3686,7 @@
         "enforcedLabelValueLengthLimit": {
           "description": "enforcedLabelValueLengthLimit when not null defines a global limit on the length\nof labels value per sample. The value overrides any `spec.labelValueLengthLimit` set by\nServiceMonitor, PodMonitor, Probe objects unless `spec.labelValueLengthLimit` is\ngreater than zero and less than `spec.enforcedLabelValueLengthLimit`.\n\nIt requires Prometheus \u003e= v2.27.0.\n\nWhen both `enforcedLabelValueLengthLimit` and `labelValueLengthLimit` are defined and greater than zero, the following rules apply:\n* Scrape objects without a defined labelValueLengthLimit value will inherit the global labelValueLengthLimit value (Prometheus \u003e= 2.45.0) or the enforcedLabelValueLengthLimit value (Prometheus \u003c v2.45.0).\n  If Prometheus version is \u003e= 2.45.0 and the `enforcedLabelValueLengthLimit` is greater than the `labelValueLengthLimit`, the `labelValueLengthLimit` will be set to `enforcedLabelValueLengthLimit`.\n* Scrape objects with a labelValueLengthLimit value less than or equal to enforcedLabelValueLengthLimit keep their specific value.\n* Scrape objects with a labelValueLengthLimit value greater than enforcedLabelValueLengthLimit are set to enforcedLabelValueLengthLimit.",
           "format": "int64",
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -3631,6 +3702,7 @@
         "enforcedSampleLimit": {
           "description": "enforcedSampleLimit when defined specifies a global limit on the number\nof scraped samples that will be accepted. This overrides any\n`spec.sampleLimit` set by ServiceMonitor, PodMonitor, Probe objects\nunless `spec.sampleLimit` is greater than zero and less than\n`spec.enforcedSampleLimit`.\n\nIt is meant to be used by admins to keep the overall number of\nsamples/series under a desired limit.\n\nWhen both `enforcedSampleLimit` and `sampleLimit` are defined and greater than zero, the following rules apply:\n* Scrape objects without a defined sampleLimit value will inherit the global sampleLimit value (Prometheus \u003e= 2.45.0) or the enforcedSampleLimit value (Prometheus \u003c v2.45.0).\n  If Prometheus version is \u003e= 2.45.0 and the `enforcedSampleLimit` is greater than the `sampleLimit`, the `sampleLimit` will be set to `enforcedSampleLimit`.\n* Scrape objects with a sampleLimit value less than or equal to enforcedSampleLimit keep their specific value.\n* Scrape objects with a sampleLimit value greater than enforcedSampleLimit are set to enforcedSampleLimit.",
           "format": "int64",
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -3639,6 +3711,7 @@
         "enforcedTargetLimit": {
           "description": "enforcedTargetLimit when defined specifies a global limit on the number\nof scraped targets. The value overrides any `spec.targetLimit` set by\nServiceMonitor, PodMonitor, Probe objects unless `spec.targetLimit` is\ngreater than zero and less than `spec.enforcedTargetLimit`.\n\nIt is meant to be used by admins to to keep the overall number of\ntargets under a desired limit.\n\nWhen both `enforcedTargetLimit` and `targetLimit` are defined and greater than zero, the following rules apply:\n* Scrape objects without a defined targetLimit value will inherit the global targetLimit value (Prometheus \u003e= 2.45.0) or the enforcedTargetLimit value (Prometheus \u003c v2.45.0).\n  If Prometheus version is \u003e= 2.45.0 and the `enforcedTargetLimit` is greater than the `targetLimit`, the `targetLimit` will be set to `enforcedTargetLimit`.\n* Scrape objects with a targetLimit value less than or equal to enforcedTargetLimit keep their specific value.\n* Scrape objects with a targetLimit value greater than enforcedTargetLimit are set to enforcedTargetLimit.",
           "format": "int64",
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -3710,6 +3783,13 @@
           "description": "externalUrl defines the external URL under which the Prometheus service is externally\navailable. This is necessary to generate correct URLs (for instance if\nPrometheus is accessible behind an Ingress resource).",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "extraScrapeMetrics": {
+          "description": "extraScrapeMetrics defines whether to store additional time series for each scrape:\n`scrape_timeout_seconds`, `scrape_sample_limit` and `scrape_body_size_bytes`.\nThese metrics help monitor how close targets are to their configured limits.\n\nIt requires Prometheus \u003e= v2.32.0.",
+          "type": [
+            "boolean",
             "null"
           ]
         },
@@ -3811,7 +3891,7 @@
           ]
         },
         "initContainers": {
-          "description": "initContainers allows injecting initContainers to the Pod definition. Those\ncan be used to e.g.  fetch secrets for injection into the Prometheus\nconfiguration from external sources. Any errors during the execution of\nan initContainer will lead to a restart of the Pod. More info:\nhttps://kubernetes.io/docs/concepts/workloads/pods/init-containers/\nInitContainers described here modify an operator generated init\ncontainers if they share the same name and modifications are done via a\nstrategic merge patch.\n\nThe names of init container name managed by the operator are:\n* `init-config-reloader`.\n\nOverriding init containers is entirely outside the scope of what the\nmaintainers will support and by doing so, you accept that this behaviour\nmay break at any time without notice.",
+          "description": "initContainers allows injecting initContainers to the Pod definition. Those\ncan be used to e.g. fetch secrets for injection into the Prometheus\nconfiguration from external sources. Any errors during the execution of\nan initContainer will lead to a restart of the Pod. More info:\nhttps://kubernetes.io/docs/concepts/workloads/pods/init-containers/\nInitContainers described here modify an operator generated init\ncontainers if they share the same name and modifications are done via a\nstrategic merge patch.\n\nThe names of init container name managed by the operator are:\n* `init-config-reloader`.\n\nOverriding init containers which are managed by the operator require\ncareful testing, especially when upgrading to a new version of the\noperator.",
           "items": {
             "additionalProperties": false,
             "description": "A single application container that you want to run within a pod.",
@@ -3864,7 +3944,7 @@
                           "description": "Selects a key of a ConfigMap.",
                           "properties": {
                             "key": {
-                              "description": "The key to select.",
+                              "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                               "type": "string"
                             },
                             "name": {
@@ -4222,6 +4302,13 @@
                             ],
                             "x-kubernetes-int-or-string": true
                           },
+                          "protocol": {
+                            "description": "Protocol selects the wire protocol for the probe connection.\nNil defaults to HTTP/1.1.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "scheme": {
                             "description": "Scheme to use for connecting to the host.\nDefaults to HTTP.",
                             "type": [
@@ -4376,6 +4463,13 @@
                             ],
                             "x-kubernetes-int-or-string": true
                           },
+                          "protocol": {
+                            "description": "Protocol selects the wire protocol for the probe connection.\nNil defaults to HTTP/1.1.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "scheme": {
                             "description": "Scheme to use for connecting to the host.\nDefaults to HTTP.",
                             "type": [
@@ -4498,6 +4592,13 @@
                     "additionalProperties": false,
                     "description": "GRPC specifies a GRPC HealthCheckRequest.",
                     "properties": {
+                      "mode": {
+                        "description": "mode specifies the connection mode for the gRPC health probe.\nSet to \"TLS\" to use TLS without certificate verification.\nSet to \"Plaintext\" to use a plaintext (insecure) connection explicitly.\nIf not specified, the probe uses a plaintext (insecure) connection.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
                       "port": {
                         "description": "Port number of the gRPC service. Number must be in the range 1 to 65535.",
                         "format": "int32",
@@ -4576,6 +4677,13 @@
                           }
                         ],
                         "x-kubernetes-int-or-string": true
+                      },
+                      "protocol": {
+                        "description": "Protocol selects the wire protocol for the probe connection.\nNil defaults to HTTP/1.1.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       },
                       "scheme": {
                         "description": "Scheme to use for connecting to the host.\nDefaults to HTTP.",
@@ -4769,6 +4877,13 @@
                     "additionalProperties": false,
                     "description": "GRPC specifies a GRPC HealthCheckRequest.",
                     "properties": {
+                      "mode": {
+                        "description": "mode specifies the connection mode for the gRPC health probe.\nSet to \"TLS\" to use TLS without certificate verification.\nSet to \"Plaintext\" to use a plaintext (insecure) connection explicitly.\nIf not specified, the probe uses a plaintext (insecure) connection.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
                       "port": {
                         "description": "Port number of the gRPC service. Number must be in the range 1 to 65535.",
                         "format": "int32",
@@ -4847,6 +4962,13 @@
                           }
                         ],
                         "x-kubernetes-int-or-string": true
+                      },
+                      "protocol": {
+                        "description": "Protocol selects the wire protocol for the probe connection.\nNil defaults to HTTP/1.1.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       },
                       "scheme": {
                         "description": "Scheme to use for connecting to the host.\nDefaults to HTTP.",
@@ -4943,7 +5065,7 @@
                 ]
               },
               "resizePolicy": {
-                "description": "Resources resize policy for the container.",
+                "description": "Resources resize policy for the container.\nThis field cannot be set on ephemeral containers.",
                 "items": {
                   "additionalProperties": false,
                   "description": "ContainerResizePolicy represents resource resize policy for the container.",
@@ -5184,7 +5306,7 @@
                     ]
                   },
                   "procMount": {
-                    "description": "procMount denotes the type of proc mount to use for the containers.\nThe default value is Default which uses the container runtime defaults for\nreadonly paths and masked paths.\nThis requires the ProcMountType feature flag to be enabled.\nNote that this field cannot be set when spec.os.name is windows.",
+                    "description": "procMount denotes the type of proc mount to use for the containers.\nThe default value is Default which uses the container runtime defaults for\nreadonly paths and masked paths.\nNote that this field cannot be set when spec.os.name is windows.",
                     "type": [
                       "string",
                       "null"
@@ -5363,6 +5485,13 @@
                     "additionalProperties": false,
                     "description": "GRPC specifies a GRPC HealthCheckRequest.",
                     "properties": {
+                      "mode": {
+                        "description": "mode specifies the connection mode for the gRPC health probe.\nSet to \"TLS\" to use TLS without certificate verification.\nSet to \"Plaintext\" to use a plaintext (insecure) connection explicitly.\nIf not specified, the probe uses a plaintext (insecure) connection.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
                       "port": {
                         "description": "Port number of the gRPC service. Number must be in the range 1 to 65535.",
                         "format": "int32",
@@ -5441,6 +5570,13 @@
                           }
                         ],
                         "x-kubernetes-int-or-string": true
+                      },
+                      "protocol": {
+                        "description": "Protocol selects the wire protocol for the probe connection.\nNil defaults to HTTP/1.1.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       },
                       "scheme": {
                         "description": "Scheme to use for connecting to the host.\nDefaults to HTTP.",
@@ -5607,8 +5743,19 @@
                   "additionalProperties": false,
                   "description": "VolumeMount describes a mounting of a Volume within a container.",
                   "properties": {
+                    "bindMountOptions": {
+                      "description": "bindMountOptions is the list of additional bind mount options to apply when\nmounting this volume into the container. Allowed values are noexec,\nnodev, and nosuid. These are Linux mount options and have no effect on\nWindows nodes.\nThis field is not supported with image volumes.\nThis is an alpha field and requires enabling the VolumeBindMountOptions feature gate.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "x-kubernetes-list-type": "set"
+                    },
                     "mountPath": {
-                      "description": "Path within the container at which the volume should be mounted.  Must\nnot contain ':'.",
+                      "description": "Path within the container at which the volume should be mounted.",
                       "type": "string"
                     },
                     "mountPropagation": {
@@ -5687,6 +5834,7 @@
         "keepDroppedTargets": {
           "description": "keepDroppedTargets defines the per-scrape limit on the number of targets dropped by relabeling\nthat will be kept in memory. 0 means no limit.\n\nIt requires Prometheus \u003e= v2.47.0.\n\nNote that the global limit only applies to scrape objects that don't specify an explicit limit value.\nIf you want to enforce a maximum limit for all scrape objects, refer to enforcedKeepDroppedTargets.",
           "format": "int64",
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -5695,6 +5843,7 @@
         "labelLimit": {
           "description": "labelLimit defines per-scrape limit on number of labels that will be accepted for a sample.\nOnly valid in Prometheus versions 2.45.0 and newer.\n\nNote that the global limit only applies to scrape objects that don't specify an explicit limit value.\nIf you want to enforce a maximum limit for all scrape objects, refer to enforcedLabelLimit.",
           "format": "int64",
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -5703,6 +5852,7 @@
         "labelNameLengthLimit": {
           "description": "labelNameLengthLimit defines the per-scrape limit on length of labels name that will be accepted for a sample.\nOnly valid in Prometheus versions 2.45.0 and newer.\n\nNote that the global limit only applies to scrape objects that don't specify an explicit limit value.\nIf you want to enforce a maximum limit for all scrape objects, refer to enforcedLabelNameLengthLimit.",
           "format": "int64",
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -5711,6 +5861,7 @@
         "labelValueLengthLimit": {
           "description": "labelValueLengthLimit defines the per-scrape limit on length of labels value that will be accepted for a sample.\nOnly valid in Prometheus versions 2.45.0 and newer.\n\nNote that the global limit only applies to scrape objects that don't specify an explicit limit value.\nIf you want to enforce a maximum limit for all scrape objects, refer to enforcedLabelValueLengthLimit.",
           "format": "int64",
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -5838,6 +5989,20 @@
             },
             "keepIdentifyingResourceAttributes": {
               "description": "keepIdentifyingResourceAttributes enables adding `service.name`, `service.namespace` and `service.instance.id`\nresource attributes to the `target_info` metric, on top of converting them into the `instance` and `job` labels.\n\nIt requires Prometheus \u003e= v3.1.0.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "labelNamePreserveMultipleUnderscores": {
+              "description": "labelNamePreserveMultipleUnderscores enables preserving of multiple consecutive underscores in label names when translation_strategy uses\nunderscore escaping.\nWhen true (default), multiple consecutive underscores are preserved during label name sanitization.\n\nNotice: This one has no impact if `nameEscapingScheme` is `AllowUTF8`.\n\nIt requires Prometheus \u003e= v3.8.0.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "labelNameUnderscoreSanitization": {
+              "description": "labelNameUnderscoreSanitization controls whether to enable prepending of 'key_' to labels starting with '_'.\nReserved labels starting with '__' are not modified.\nThis is only relevant when translation_strategy uses underscore escaping (e.g., \"UnderscoreEscapingWithSuffixes\" or \"UnderscoreEscapingWithoutSuffixes\").\n\nNotice: This one has no impact if `nameEscapingScheme` is `AllowUTF8`.\n\nIt requires Prometheus \u003e= v3.8.0.",
               "type": [
                 "boolean",
                 "null"
@@ -6269,7 +6434,7 @@
             "properties": {
               "authorization": {
                 "additionalProperties": false,
-                "description": "authorization section for the URL.\n\nIt requires Prometheus \u003e= v2.26.0 or Thanos \u003e= v0.24.0.\n\nCannot be set at the same time as `sigv4`, `basicAuth`, `oauth2`, or `azureAd`.",
+                "description": "authorization section for the URL.\n\nIt requires Prometheus \u003e= v2.26.0 or Thanos \u003e= v0.24.0.\n\nCannot be set at the same time as `sigv4`, `basicAuth`, `oauth2`, `azureAd`, or `googleIAM`.",
                 "properties": {
                   "credentials": {
                     "additionalProperties": false,
@@ -6326,7 +6491,7 @@
               },
               "azureAd": {
                 "additionalProperties": false,
-                "description": "azureAd for the URL.\n\nIt requires Prometheus \u003e= v2.45.0 or Thanos \u003e= v0.31.0.\n\nCannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, or `sigv4`.",
+                "description": "azureAd for the URL.\n\nIt requires Prometheus \u003e= v2.45.0 or Thanos \u003e= v0.31.0.\n\nCannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, `sigv4`, or `googleIAM`.",
                 "properties": {
                   "cloud": {
                     "description": "cloud defines the Azure Cloud. Options are 'AzurePublic', 'AzureChina', or 'AzureGovernment'.",
@@ -6472,7 +6637,7 @@
               },
               "basicAuth": {
                 "additionalProperties": false,
-                "description": "basicAuth configuration for the URL.\n\nCannot be set at the same time as `sigv4`, `authorization`, `oauth2`, or `azureAd`.",
+                "description": "basicAuth configuration for the URL.\n\nCannot be set at the same time as `sigv4`, `authorization`, `oauth2`, `azureAd`, or `googleIAM`.",
                 "properties": {
                   "password": {
                     "additionalProperties": false,
@@ -6574,6 +6739,49 @@
                   "null"
                 ]
               },
+              "googleIAM": {
+                "additionalProperties": false,
+                "description": "googleIAM defines Google Cloud IAM authentication for the URL.\n\nIt requires Prometheus \u003e= v2.55.0 or Thanos \u003e= v0.37.0.\n\nCannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, `sigv4`, or `azureAd`.",
+                "properties": {
+                  "credentials": {
+                    "additionalProperties": false,
+                    "description": "credentials defines a key of a Secret in the namespace that contains the\nGoogle Cloud service account credentials JSON with monitoring write\npermissions.\n\nIf omitted, Prometheus uses Application Default Credentials (for example,\nWorkload Identity Federation or the GOOGLE_APPLICATION_CREDENTIALS\nenvironment variable).",
+                    "properties": {
+                      "key": {
+                        "description": "The key of the secret to select from.  Must be a valid secret key.",
+                        "type": "string"
+                      },
+                      "name": {
+                        "default": "",
+                        "description": "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "optional": {
+                        "description": "Specify whether the Secret or its key must be defined",
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "key"
+                    ],
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "x-kubernetes-map-type": "atomic"
+                  }
+                },
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
               "headers": {
                 "additionalProperties": {
                   "type": "string"
@@ -6609,7 +6817,7 @@
                     ]
                   },
                   "send": {
-                    "description": "send defines whether metric metadata is sent to the remote storage or not.",
+                    "description": "send defines whether metric metadata is sent to the remote storage or not.\n\nThe setting is ignored when Remote Write message's version 2.0 is used.",
                     "type": [
                       "boolean",
                       "null"
@@ -6629,6 +6837,18 @@
                   "null"
                 ]
               },
+              "mode": {
+                "description": "mode defines the optional Remote Write 2.0 mode to use when writing to the endpoint.\n\n`None` corresponds to `none` (default baseline Remote Write 2.0 behavior).\n`Stateless` corresponds to `stateless` and requires enabling `metadata-wal-records`\nor `type-and-unit-labels` via `spec.enableFeatures`.\n`StatelessST` corresponds to `stateless-st` and additionally requires enabling\n`st-storage` via `spec.enableFeatures`.\n\nSetting `Stateless` or `StatelessST` requires `messageVersion` to be `V2.0`\nand cannot be combined with `sendNativeHistograms: false`.\n\nSee https://prometheus.io/docs/specs/prw/remote_write_spec_2_0/#modes for details.\n\nIt requires Prometheus \u003e= v3.17.0. Currently not supported by Thanos.",
+                "enum": [
+                  "None",
+                  "Stateless",
+                  "StatelessST"
+                ],
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "name": {
                 "description": "name of the remote write queue, it must be unique if specified. The\nname is used in metrics and logging in order to differentiate queues.\n\nIt requires Prometheus \u003e= v2.15.0 or Thanos \u003e= 0.24.0.",
                 "type": [
@@ -6645,7 +6865,7 @@
               },
               "oauth2": {
                 "additionalProperties": false,
-                "description": "oauth2 configuration for the URL.\n\nIt requires Prometheus \u003e= v2.27.0 or Thanos \u003e= v0.24.0.\n\nCannot be set at the same time as `sigv4`, `authorization`, `basicAuth`, or `azureAd`.",
+                "description": "oauth2 configuration for the URL.\n\nIt requires Prometheus \u003e= v2.27.0 or Thanos \u003e= v0.24.0.\n\nCannot be set at the same time as `sigv4`, `authorization`, `basicAuth`, `azureAd`, or `googleIAM`.",
                 "properties": {
                   "clientId": {
                     "additionalProperties": false,
@@ -6656,7 +6876,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -6846,7 +7066,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -6922,7 +7142,7 @@
                             "description": "configMap defines the ConfigMap containing data to use for the targets.",
                             "properties": {
                               "key": {
-                                "description": "The key to select.",
+                                "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                                 "type": "string"
                               },
                               "name": {
@@ -7070,7 +7290,7 @@
                   },
                   "tokenUrl": {
                     "description": "tokenUrl defines the URL to fetch the token from.",
-                    "minLength": 1,
+                    "pattern": "^(http|https)://.+$",
                     "type": "string"
                   }
                 },
@@ -7154,13 +7374,14 @@
                   },
                   "capacity": {
                     "description": "capacity defines the number of samples to buffer per shard before we start\ndropping them.",
+                    "minimum": 0,
                     "type": [
                       "integer",
                       "null"
                     ]
                   },
                   "maxBackoff": {
-                    "description": "maxBackoff defines the maximum retry delay.",
+                    "description": "maxBackoff defines the maximum retry delay.\n\nIf unset, the operator assumes 5s.",
                     "pattern": "^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$",
                     "type": [
                       "string",
@@ -7176,20 +7397,22 @@
                   },
                   "maxSamplesPerSend": {
                     "description": "maxSamplesPerSend defines the maximum number of samples per send.",
+                    "minimum": 0,
                     "type": [
                       "integer",
                       "null"
                     ]
                   },
                   "maxShards": {
-                    "description": "maxShards defines the maximum number of shards, i.e. amount of concurrency.",
+                    "description": "maxShards defines the maximum number of shards, i.e. amount of concurrency.\n\nIf unset or zero, the operator assumes 50.",
+                    "minimum": 0,
                     "type": [
                       "integer",
                       "null"
                     ]
                   },
                   "minBackoff": {
-                    "description": "minBackoff defines the initial retry delay. Gets doubled for every retry.",
+                    "description": "minBackoff defines the initial retry delay. Gets doubled for every retry.\n\nIf unset, the operator assumes 30ms.",
                     "pattern": "^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$",
                     "type": [
                       "string",
@@ -7197,7 +7420,8 @@
                     ]
                   },
                   "minShards": {
-                    "description": "minShards defines the minimum number of shards, i.e. amount of concurrency.",
+                    "description": "minShards defines the minimum number of shards, i.e. amount of concurrency.\n\nIf unset or zero, the operator assumes 1.",
+                    "minimum": 0,
                     "type": [
                       "integer",
                       "null"
@@ -7217,11 +7441,30 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "shardByLabels": {
+                    "description": "shardByLabels defines an optional list of label names used to assign\nseries to shards instead of hashing by internal series reference ID.\nSeries sharing the same values for these labels are grouped together,\nimproving batch locality and Remote Write 2.0 symbol-table deduplication.\n\nIt requires Prometheus \u003e= v3.17.0. Currently not supported by Thanos.",
+                    "items": {
+                      "description": "LabelName is a valid Prometheus label name.\nFor Prometheus 3.x, a label name is valid if it contains UTF-8 characters.\nFor Prometheus 2.x, a label name is only valid if it contains ASCII characters, letters, numbers, as well as underscores.",
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "x-kubernetes-list-type": "set"
                   }
                 },
                 "type": [
                   "object",
                   "null"
+                ],
+                "x-kubernetes-validations": [
+                  {
+                    "message": "minShards must be less than or equal to maxShards (50 if unset or zero)",
+                    "rule": "has(self.minShards) ? self.minShards \u003c= (has(self.maxShards) \u0026\u0026 self.maxShards != 0 ? self.maxShards : 50) : true"
+                  }
                 ]
               },
               "remoteTimeout": {
@@ -7255,7 +7498,7 @@
               },
               "sigv4": {
                 "additionalProperties": false,
-                "description": "sigv4 defines the AWS's Signature Verification 4 for the URL.\n\nIt requires Prometheus \u003e= v2.26.0 or Thanos \u003e= v0.24.0.\n\nCannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, or `azureAd`.",
+                "description": "sigv4 defines the AWS's Signature Verification 4 for the URL.\n\nIt requires Prometheus \u003e= v2.26.0 or Thanos \u003e= v0.24.0.\n\nCannot be set at the same time as `authorization`, `basicAuth`, `oauth2`, `azureAd`, or `googleIAM`.",
                 "properties": {
                   "accessKey": {
                     "additionalProperties": false,
@@ -7289,6 +7532,14 @@
                       "null"
                     ],
                     "x-kubernetes-map-type": "atomic"
+                  },
+                  "externalId": {
+                    "description": "externalId defines the external ID used when assuming an AWS role. Can only be used with roleArn.\nIt requires Prometheus \u003e= v3.11.0 or Alertmanager \u003e= v0.34.0. Currently not supported by Thanos.",
+                    "minLength": 1,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "profile": {
                     "description": "profile defines the named AWS profile used to authenticate.",
@@ -7344,6 +7595,14 @@
                     ],
                     "x-kubernetes-map-type": "atomic"
                   },
+                  "serviceName": {
+                    "description": "serviceName defines the name of the AWS service to sign requests for.\nIf not specified, the default value is `aps` for Amazon Managed Service\nfor Prometheus (AMP) or `s3` for S3-compatible remote write.\nIt requires Prometheus \u003e= v3.5.0 or Thanos \u003e= v0.40.0.\nIt is currently not supported by Alertmanager.",
+                    "minLength": 1,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "useFIPSSTSEndpoint": {
                     "description": "useFIPSSTSEndpoint defines the FIPS mode for the AWS STS endpoint.\nIt requires Prometheus \u003e= v2.54.0.",
                     "type": [
@@ -7355,6 +7614,12 @@
                 "type": [
                   "object",
                   "null"
+                ],
+                "x-kubernetes-validations": [
+                  {
+                    "message": "externalId can only be used when roleArn is specified",
+                    "rule": "!has(self.externalId) || has(self.roleArn)"
+                  }
                 ]
               },
               "tlsConfig": {
@@ -7370,7 +7635,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -7453,7 +7718,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -7614,8 +7879,8 @@
                 ]
               },
               "url": {
-                "description": "url defines the URL of the endpoint to send samples to.",
-                "minLength": 1,
+                "description": "url defines the URL of the endpoint to send samples to.\n\nIt must use the HTTP or HTTPS scheme.",
+                "pattern": "^(http|https)://.+$",
                 "type": "string"
               },
               "writeRelabelConfigs": {
@@ -7659,6 +7924,7 @@
                     "modulus": {
                       "description": "modulus to take of the hash of the source label values.\n\nOnly applicable when the action is `HashMod`.",
                       "format": "int64",
+                      "minimum": 0,
                       "type": [
                         "integer",
                         "null"
@@ -7715,7 +7981,17 @@
             "required": [
               "url"
             ],
-            "type": "object"
+            "type": "object",
+            "x-kubernetes-validations": [
+              {
+                "message": "mode 'Stateless' or 'StatelessST' requires messageVersion to be 'V2.0'",
+                "rule": "!has(self.mode) || self.mode == 'None' || (has(self.messageVersion) \u0026\u0026 self.messageVersion == 'V2.0')"
+              },
+              {
+                "message": "sendNativeHistograms cannot be false when mode is 'Stateless' or 'StatelessST'",
+                "rule": "!has(self.mode) || self.mode == 'None' || !has(self.sendNativeHistograms) || self.sendNativeHistograms"
+              }
+            ]
           },
           "type": [
             "array",
@@ -7862,8 +8138,17 @@
         "sampleLimit": {
           "description": "sampleLimit defines per-scrape limit on number of scraped samples that will be accepted.\nOnly valid in Prometheus versions 2.45.0 and newer.\n\nNote that the global limit only applies to scrape objects that don't specify an explicit limit value.\nIf you want to enforce a maximum limit for all scrape objects, refer to enforcedSampleLimit.",
           "format": "int64",
+          "minimum": 0,
           "type": [
             "integer",
+            "null"
+          ]
+        },
+        "schedulerName": {
+          "description": "schedulerName defines the scheduler to use for Pod scheduling. If not specified, the default scheduler is used.",
+          "minLength": 1,
+          "type": [
+            "string",
             "null"
           ]
         },
@@ -7877,7 +8162,7 @@
                 "description": "attachMetadata defines additional metadata to the discovered targets.\nWhen the scrape object defines its own configuration, it takes\nprecedence over the scrape class configuration.",
                 "properties": {
                   "node": {
-                    "description": "node when set to true, Prometheus attaches node metadata to the discovered\ntargets.\n\nThe Prometheus service account must have the `list` and `watch`\npermissions on the `Nodes` objects.",
+                    "description": "node when set to true, Prometheus attaches node metadata to the discovered\ntargets.\n\nThe Prometheus service account must have the `list` and `watch`\npermissions on the `Nodes` objects.\n\nNode metadata labels are not automatically added to scraped metrics. They are\nexposed as `__meta_kubernetes_node_*` labels and can be copied to timeseries\nwith relabeling configuration.",
                     "type": [
                       "boolean",
                       "null"
@@ -8008,6 +8293,7 @@
                     "modulus": {
                       "description": "modulus to take of the hash of the source label values.\n\nOnly applicable when the action is `HashMod`.",
                       "format": "int64",
+                      "minimum": 0,
                       "type": [
                         "integer",
                         "null"
@@ -8106,6 +8392,7 @@
                     "modulus": {
                       "description": "modulus to take of the hash of the source label values.\n\nOnly applicable when the action is `HashMod`.",
                       "format": "int64",
+                      "minimum": 0,
                       "type": [
                         "integer",
                         "null"
@@ -8171,7 +8458,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -8254,7 +8541,7 @@
                         "description": "configMap defines the ConfigMap containing data to use for the targets.",
                         "properties": {
                           "key": {
-                            "description": "The key to select.",
+                            "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                             "type": "string"
                           },
                           "name": {
@@ -8438,7 +8725,7 @@
         },
         "scrapeConfigNamespaceSelector": {
           "additionalProperties": false,
-          "description": "scrapeConfigNamespaceSelector defines the namespaces to match for ScrapeConfig discovery. An empty label selector\nmatches all namespaces. A null label selector matches the current\nnamespace only.\n\nNote that the ScrapeConfig custom resource definition is currently at Alpha level.",
+          "description": "scrapeConfigNamespaceSelector defines the namespaces to match for ScrapeConfig discovery. An empty label selector\nmatches all namespaces. A null label selector matches the current\nnamespace only.\n\nNote that the ScrapeConfig custom resource definition is currently at Alpha level\nand will be graduated to Beta in a future release.",
           "properties": {
             "matchExpressions": {
               "description": "matchExpressions is a list of label selector requirements. The requirements are ANDed.",
@@ -8497,7 +8784,7 @@
         },
         "scrapeConfigSelector": {
           "additionalProperties": false,
-          "description": "scrapeConfigSelector defines the scrapeConfigs to be selected for target discovery. An empty label\nselector matches all objects. A null label selector matches no objects.\n\nIf `spec.serviceMonitorSelector`, `spec.podMonitorSelector`, `spec.probeSelector`\nand `spec.scrapeConfigSelector` are null, the Prometheus configuration is unmanaged.\nThe Prometheus operator will ensure that the Prometheus configuration's\nSecret exists, but it is the responsibility of the user to provide the raw\ngzipped Prometheus configuration under the `prometheus.yaml.gz` key.\nThis behavior is *deprecated* and will be removed in the next major version\nof the custom resource definition. It is recommended to use\n`spec.additionalScrapeConfigs` instead.\n\nNote that the ScrapeConfig custom resource definition is currently at Alpha level.",
+          "description": "scrapeConfigSelector defines the scrapeConfigs to be selected for target discovery. An empty label\nselector matches all objects. A null label selector matches no objects.\n\nIf `spec.serviceMonitorSelector`, `spec.podMonitorSelector`, `spec.probeSelector`\nand `spec.scrapeConfigSelector` are null, the Prometheus configuration is unmanaged.\nThe Prometheus operator will ensure that the Prometheus configuration's\nSecret exists, but it is the responsibility of the user to provide the raw\ngzipped Prometheus configuration under the `prometheus.yaml.gz` key.\nThis behavior is *deprecated* and will be removed in the next major version\nof the custom resource definition. It is recommended to use\n`spec.additionalScrapeConfigs` instead.\n\nNote that the ScrapeConfig custom resource definition is currently at Alpha level\nand will be graduated to Beta in a future release.",
           "properties": {
             "matchExpressions": {
               "description": "matchExpressions is a list of label selector requirements. The requirements are ANDed.",
@@ -8683,7 +8970,7 @@
               ]
             },
             "seLinuxChangePolicy": {
-              "description": "seLinuxChangePolicy defines how the container's SELinux label is applied to all volumes used by the Pod.\nIt has no effect on nodes that do not support SELinux or to volumes does not support SELinux.\nValid values are \"MountOption\" and \"Recursive\".\n\n\"Recursive\" means relabeling of all files on all Pod volumes by the container runtime.\nThis may be slow for large volumes, but allows mixing privileged and unprivileged Pods sharing the same volume on the same node.\n\n\"MountOption\" mounts all eligible Pod volumes with `-o context` mount option.\nThis requires all Pods that share the same volume to use the same SELinux label.\nIt is not possible to share the same volume among privileged and unprivileged Pods.\nEligible volumes are in-tree FibreChannel and iSCSI volumes, and all CSI volumes\nwhose CSI driver announces SELinux support by setting spec.seLinuxMount: true in their\nCSIDriver instance. Other volumes are always re-labelled recursively.\n\"MountOption\" value is allowed only when SELinuxMount feature gate is enabled.\n\nIf not specified and SELinuxMount feature gate is enabled, \"MountOption\" is used.\nIf not specified and SELinuxMount feature gate is disabled, \"MountOption\" is used for ReadWriteOncePod volumes\nand \"Recursive\" for all other volumes.\n\nThis field affects only Pods that have SELinux label set, either in PodSecurityContext or in SecurityContext of all containers.\n\nAll Pods that use the same volume should use the same seLinuxChangePolicy, otherwise some pods can get stuck in ContainerCreating state.\nNote that this field cannot be set when spec.os.name is windows.",
+              "description": "seLinuxChangePolicy defines how the container's SELinux label is applied to all volumes used by the Pod.\nIt has no effect on nodes that do not support SELinux or to volumes does not support SELinux.\nValid values are \"MountOption\" and \"Recursive\".\n\n\"Recursive\" means relabeling of all files on all Pod volumes by the container runtime.\nThis may be slow for large volumes, but allows mixing privileged and unprivileged Pods sharing the same volume on the same node.\n\n\"MountOption\" mounts all eligible Pod volumes with `-o context` mount option.\nThis requires all Pods that share the same volume to use the same SELinux label.\nIt is not possible to share the same volume among privileged and unprivileged Pods.\nEligible volumes are in-tree FibreChannel and iSCSI volumes, and all CSI volumes\nwhose CSI driver announces SELinux support by setting spec.seLinuxMount: true in their\nCSIDriver instance. Other volumes are always re-labelled recursively.\n\nIf not specified, \"MountOption\" is used.\n\nThis field affects only Pods that have SELinux label set, either in PodSecurityContext or in SecurityContext of all containers.\n\nAll Pods that use the same volume should use the same seLinuxChangePolicy, otherwise some pods can get stuck in ContainerCreating state.\nNote that this field cannot be set when spec.os.name is windows.",
               "type": [
                 "string",
                 "null"
@@ -8985,8 +9272,64 @@
             "null"
           ]
         },
+        "shardingStrategy": {
+          "additionalProperties": false,
+          "description": "shardingStrategy defines the sharding strategy for distributing scraped targets across Prometheus shards.\n\nWhen not defined, the operator defaults to the 'Address' mode which distributes\ntargets based on a hash of the target address.",
+          "properties": {
+            "mode": {
+              "description": "mode defines the sharding mode. Can be 'Address' or 'Topology'.\n\n'Address' is the default mode and distributes targets across shards\nbased on a hash of the target address.\n\n'Topology' enables zone-aware sharding where each shard is assigned to a\nspecific topology zone and only scrapes targets in that zone.\n(Alpha) Using the 'Topology' mode requires the `PrometheusTopologySharding`\nfeature gate to be enabled.",
+              "enum": [
+                "Address",
+                "Topology"
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "topology": {
+              "additionalProperties": false,
+              "description": "topology defines the configuration for topology-aware sharding.\nThis field is only valid when mode is set to 'Topology'.",
+              "properties": {
+                "externalLabelName": {
+                  "description": "externalLabelName defines the name of the Prometheus external label used\nto communicate the topology zone assigned to the Prometheus instance.\nIf not defined, it defaults to \"zone\".\nIf set to the empty string, no external label is added to the Prometheus configuration.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "values": {
+                  "description": "values defines the list of topology values (e.g. zone names) to be used\nfor sharding. The configured number of shards must be greater than or\nequal to the number of values.",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "x-kubernetes-list-type": "atomic"
+                }
+              },
+              "type": [
+                "object",
+                "null"
+              ]
+            }
+          },
+          "type": [
+            "object",
+            "null"
+          ],
+          "x-kubernetes-validations": [
+            {
+              "message": "topology can only be defined when mode is set to 'Topology'",
+              "rule": "!has(self.topology) || (has(self.mode) \u0026\u0026 self.mode == 'Topology')"
+            }
+          ]
+        },
         "shards": {
-          "description": "shards defines the number of shards to distribute the scraped targets onto.\n\n`spec.replicas` multiplied by `spec.shards` is the total number of Pods\nbeing created.\n\nWhen not defined, the operator assumes only one shard.\n\nNote that scaling down shards will not reshard data onto the remaining\ninstances, it must be manually moved. Increasing shards will not reshard\ndata either but it will continue to be available from the same\ninstances. To query globally, use either\n* Thanos sidecar + querier for query federation and Thanos Ruler for rules.\n* Remote-write to send metrics to a central location.\n\nBy default, the sharding of targets is performed on:\n* The `__address__` target's metadata label for PodMonitor,\nServiceMonitor and ScrapeConfig resources.\n* The `__param_target__` label for Probe resources.\n\nUsers can define their own sharding implementation by setting the\n`__tmp_hash` label during the target discovery with relabeling\nconfiguration (either in the monitoring resources or via scrape class).\n\nYou can also disable sharding on a specific target by setting the\n`__tmp_disable_sharding` label with relabeling configuration. When\nthe label value isn't empty, all Prometheus shards will scrape the target.",
+          "default": 1,
+          "description": "shards defines the number of shards to distribute the scraped targets onto.\n\n`spec.replicas` multiplied by `spec.shards` is the total number of Pods\nbeing created.\n\nWhen not defined, the operator assumes only one shard.\n\nNote that scaling down shards will not reshard data onto the remaining\ninstances, it must be manually moved. Increasing shards will not reshard\ndata either but it will continue to be available from the same\ninstances. To query globally, use either\n* Thanos sidecar + querier for query federation and Thanos Ruler for rules.\n* Remote-write to send metrics to a central location.\n\nBy default, the sharding of targets is performed on:\n* The `__address__` target's metadata label for PodMonitor,\nServiceMonitor and ScrapeConfig resources.\n* The `__param_target__` label for Probe resources.\n\nUsers can define their own sharding implementation by setting the\n`__tmp_hash` label during the target discovery with relabeling\nconfiguration (either in the monitoring resources or via scrape class).\n\nYou can also disable sharding on a specific target by setting the\n`__tmp_disable_sharding` label with relabeling configuration. When\nthe label value isn't empty, all Prometheus shards will scrape the target.\n\nDefault: 1",
           "format": "int32",
           "type": [
             "integer",
@@ -9012,6 +9355,14 @@
                   "description": "medium represents what type of storage medium should back this directory.\nThe default is \"\" which means to use the node's default medium.\nMust be an empty string (default) or Memory.\nMore info: https://kubernetes.io/docs/concepts/storage/volumes#emptydir",
                   "type": [
                     "string",
+                    "null"
+                  ]
+                },
+                "mode": {
+                  "description": "mode specifies the permission bits for the emptyDir directory, in numeric\nnotation (e.g., 0755, 01777). Must be a value between 0000 and 01777.\nIf not specified, defaults to 0777.\nThis might be in conflict with other options that affect the file\nmode, like fsGroup. If fsGroup is specified, the fsGroup permissions\nwill override the mode specified here.\nThis field has no effect on Windows.\nThis field is alpha and requires EmptyDirVolumeMode featuregate to be enabled.",
+                  "format": "int32",
+                  "type": [
+                    "integer",
                     "null"
                   ]
                 },
@@ -9069,7 +9420,7 @@
                         },
                         "dataSource": {
                           "additionalProperties": false,
-                          "description": "dataSource field can be used to specify either:\n* An existing VolumeSnapshot object (snapshot.storage.k8s.io/VolumeSnapshot)\n* An existing PVC (PersistentVolumeClaim)\nIf the provisioner or an external controller can support the specified data source,\nit will create a new volume based on the contents of the specified data source.\nWhen the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,\nand dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.\nIf the namespace is specified, then dataSourceRef will not be copied to dataSource.",
+                          "description": "dataSource field can be used to specify either:\n* An existing VolumeSnapshot object (snapshot.storage.k8s.io/VolumeSnapshot)\n* An existing PVC (PersistentVolumeClaim)\nIf the provisioner or an external controller can support the specified data source,\nit will create a new volume based on the contents of the specified data source.\ndataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be\ncopied to dataSource when dataSourceRef.namespace is not specified.\nIf the namespace is specified, then dataSourceRef will not be copied to dataSource.",
                           "properties": {
                             "apiGroup": {
                               "description": "APIGroup is the group for the resource being referenced.\nIf APIGroup is not specified, the specified Kind must be in the core API group.\nFor any other third-party types, APIGroup is required.",
@@ -9099,7 +9450,7 @@
                         },
                         "dataSourceRef": {
                           "additionalProperties": false,
-                          "description": "dataSourceRef specifies the object from which to populate the volume with data, if a non-empty\nvolume is desired. This may be any object from a non-empty API group (non\ncore object) or a PersistentVolumeClaim object.\nWhen this field is specified, volume binding will only succeed if the type of\nthe specified object matches some installed volume populator or dynamic\nprovisioner.\nThis field will replace the functionality of the dataSource field and as such\nif both fields are non-empty, they must have the same value. For backwards\ncompatibility, when namespace isn't specified in dataSourceRef,\nboth fields (dataSource and dataSourceRef) will be set to the same\nvalue automatically if one of them is empty and the other is non-empty.\nWhen namespace is specified in dataSourceRef,\ndataSource isn't set to the same value and must be empty.\nThere are three important differences between dataSource and dataSourceRef:\n* While dataSource only allows two specific types of objects, dataSourceRef\n  allows any non-core object, as well as PersistentVolumeClaim objects.\n* While dataSource ignores disallowed values (dropping them), dataSourceRef\n  preserves all values, and generates an error if a disallowed value is\n  specified.\n* While dataSource only allows local objects, dataSourceRef allows objects\n  in any namespaces.\n(Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.\n(Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.",
+                          "description": "dataSourceRef specifies the object from which to populate the volume with data, if a non-empty\nvolume is desired. This may be any object from a non-empty API group (non\ncore object) or a PersistentVolumeClaim object.\nWhen this field is specified, volume binding will only succeed if the type of\nthe specified object matches some installed volume populator or dynamic\nprovisioner.\nThis field will replace the functionality of the dataSource field and as such\nif both fields are non-empty, they must have the same value. For backwards\ncompatibility, when namespace isn't specified in dataSourceRef,\nboth fields (dataSource and dataSourceRef) will be set to the same\nvalue automatically if one of them is empty and the other is non-empty.\nWhen namespace is specified in dataSourceRef,\ndataSource isn't set to the same value and must be empty.\nThere are three important differences between dataSource and dataSourceRef:\n* While dataSource only allows two specific types of objects, dataSourceRef\n  allows any non-core object, as well as PersistentVolumeClaim objects.\n* While dataSource ignores disallowed values (dropping them), dataSourceRef\n  preserves all values, and generates an error if a disallowed value is\n  specified.\n* While dataSource only allows local objects, dataSourceRef allows objects\n  in any namespaces.\n(Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.",
                           "properties": {
                             "apiGroup": {
                               "description": "APIGroup is the group for the resource being referenced.\nIf APIGroup is not specified, the specified Kind must be in the core API group.\nFor any other third-party types, APIGroup is required.",
@@ -9135,7 +9486,7 @@
                         },
                         "resources": {
                           "additionalProperties": false,
-                          "description": "resources represents the minimum resources the volume should have.\nIf RecoverVolumeExpansionFailure feature is enabled users are allowed to specify resource requirements\nthat are lower than previous value but must still be higher than capacity recorded in the\nstatus field of the claim.\nMore info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#resources",
+                          "description": "resources represents the minimum resources the volume should have.\nUsers are allowed to specify resource requirements\nthat are lower than previous value but must still be higher than capacity recorded in the\nstatus field of the claim.\nMore info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#resources",
                           "properties": {
                             "limits": {
                               "additionalProperties": {
@@ -9358,7 +9709,7 @@
                     },
                     "dataSource": {
                       "additionalProperties": false,
-                      "description": "dataSource field can be used to specify either:\n* An existing VolumeSnapshot object (snapshot.storage.k8s.io/VolumeSnapshot)\n* An existing PVC (PersistentVolumeClaim)\nIf the provisioner or an external controller can support the specified data source,\nit will create a new volume based on the contents of the specified data source.\nWhen the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,\nand dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.\nIf the namespace is specified, then dataSourceRef will not be copied to dataSource.",
+                      "description": "dataSource field can be used to specify either:\n* An existing VolumeSnapshot object (snapshot.storage.k8s.io/VolumeSnapshot)\n* An existing PVC (PersistentVolumeClaim)\nIf the provisioner or an external controller can support the specified data source,\nit will create a new volume based on the contents of the specified data source.\ndataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be\ncopied to dataSource when dataSourceRef.namespace is not specified.\nIf the namespace is specified, then dataSourceRef will not be copied to dataSource.",
                       "properties": {
                         "apiGroup": {
                           "description": "APIGroup is the group for the resource being referenced.\nIf APIGroup is not specified, the specified Kind must be in the core API group.\nFor any other third-party types, APIGroup is required.",
@@ -9388,7 +9739,7 @@
                     },
                     "dataSourceRef": {
                       "additionalProperties": false,
-                      "description": "dataSourceRef specifies the object from which to populate the volume with data, if a non-empty\nvolume is desired. This may be any object from a non-empty API group (non\ncore object) or a PersistentVolumeClaim object.\nWhen this field is specified, volume binding will only succeed if the type of\nthe specified object matches some installed volume populator or dynamic\nprovisioner.\nThis field will replace the functionality of the dataSource field and as such\nif both fields are non-empty, they must have the same value. For backwards\ncompatibility, when namespace isn't specified in dataSourceRef,\nboth fields (dataSource and dataSourceRef) will be set to the same\nvalue automatically if one of them is empty and the other is non-empty.\nWhen namespace is specified in dataSourceRef,\ndataSource isn't set to the same value and must be empty.\nThere are three important differences between dataSource and dataSourceRef:\n* While dataSource only allows two specific types of objects, dataSourceRef\n  allows any non-core object, as well as PersistentVolumeClaim objects.\n* While dataSource ignores disallowed values (dropping them), dataSourceRef\n  preserves all values, and generates an error if a disallowed value is\n  specified.\n* While dataSource only allows local objects, dataSourceRef allows objects\n  in any namespaces.\n(Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.\n(Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.",
+                      "description": "dataSourceRef specifies the object from which to populate the volume with data, if a non-empty\nvolume is desired. This may be any object from a non-empty API group (non\ncore object) or a PersistentVolumeClaim object.\nWhen this field is specified, volume binding will only succeed if the type of\nthe specified object matches some installed volume populator or dynamic\nprovisioner.\nThis field will replace the functionality of the dataSource field and as such\nif both fields are non-empty, they must have the same value. For backwards\ncompatibility, when namespace isn't specified in dataSourceRef,\nboth fields (dataSource and dataSourceRef) will be set to the same\nvalue automatically if one of them is empty and the other is non-empty.\nWhen namespace is specified in dataSourceRef,\ndataSource isn't set to the same value and must be empty.\nThere are three important differences between dataSource and dataSourceRef:\n* While dataSource only allows two specific types of objects, dataSourceRef\n  allows any non-core object, as well as PersistentVolumeClaim objects.\n* While dataSource ignores disallowed values (dropping them), dataSourceRef\n  preserves all values, and generates an error if a disallowed value is\n  specified.\n* While dataSource only allows local objects, dataSourceRef allows objects\n  in any namespaces.\n(Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.",
                       "properties": {
                         "apiGroup": {
                           "description": "APIGroup is the group for the resource being referenced.\nIf APIGroup is not specified, the specified Kind must be in the core API group.\nFor any other third-party types, APIGroup is required.",
@@ -9424,7 +9775,7 @@
                     },
                     "resources": {
                       "additionalProperties": false,
-                      "description": "resources represents the minimum resources the volume should have.\nIf RecoverVolumeExpansionFailure feature is enabled users are allowed to specify resource requirements\nthat are lower than previous value but must still be higher than capacity recorded in the\nstatus field of the claim.\nMore info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#resources",
+                      "description": "resources represents the minimum resources the volume should have.\nUsers are allowed to specify resource requirements\nthat are lower than previous value but must still be higher than capacity recorded in the\nstatus field of the claim.\nMore info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#resources",
                       "properties": {
                         "limits": {
                           "additionalProperties": {
@@ -9583,7 +9934,7 @@
                         "description": "When a controller receives persistentvolume claim update with ClaimResourceStatus for a resource\nthat it does not recognizes, then it should ignore that update and let other controllers\nhandle it.",
                         "type": "string"
                       },
-                      "description": "allocatedResourceStatuses stores status of resource being resized for the given PVC.\nKey names follow standard Kubernetes label syntax. Valid values are either:\n\t* Un-prefixed keys:\n\t\t- storage - the capacity of the volume.\n\t* Custom resources must use implementation-defined prefixed names such as \"example.com/my-custom-resource\"\nApart from above values - keys that are unprefixed or have kubernetes.io prefix are considered\nreserved and hence may not be used.\n\nClaimResourceStatus can be in any of following states:\n\t- ControllerResizeInProgress:\n\t\tState set when resize controller starts resizing the volume in control-plane.\n\t- ControllerResizeFailed:\n\t\tState set when resize has failed in resize controller with a terminal error.\n\t- NodeResizePending:\n\t\tState set when resize controller has finished resizing the volume but further resizing of\n\t\tvolume is needed on the node.\n\t- NodeResizeInProgress:\n\t\tState set when kubelet starts resizing the volume.\n\t- NodeResizeFailed:\n\t\tState set when resizing has failed in kubelet with a terminal error. Transient errors don't set\n\t\tNodeResizeFailed.\nFor example: if expanding a PVC for more capacity - this field can be one of the following states:\n\t- pvc.status.allocatedResourceStatus['storage'] = \"ControllerResizeInProgress\"\n     - pvc.status.allocatedResourceStatus['storage'] = \"ControllerResizeFailed\"\n     - pvc.status.allocatedResourceStatus['storage'] = \"NodeResizePending\"\n     - pvc.status.allocatedResourceStatus['storage'] = \"NodeResizeInProgress\"\n     - pvc.status.allocatedResourceStatus['storage'] = \"NodeResizeFailed\"\nWhen this field is not set, it means that no resize operation is in progress for the given PVC.\n\nA controller that receives PVC update with previously unknown resourceName or ClaimResourceStatus\nshould ignore the update for the purpose it was designed. For example - a controller that\nonly is responsible for resizing capacity of the volume, should ignore PVC updates that change other valid\nresources associated with PVC.\n\nThis is an alpha field and requires enabling RecoverVolumeExpansionFailure feature.",
+                      "description": "allocatedResourceStatuses stores status of resource being resized for the given PVC.\nKey names follow standard Kubernetes label syntax. Valid values are either:\n\t* Un-prefixed keys:\n\t\t- storage - the capacity of the volume.\n\t* Custom resources must use implementation-defined prefixed names such as \"example.com/my-custom-resource\"\nApart from above values - keys that are unprefixed or have kubernetes.io prefix are considered\nreserved and hence may not be used.\n\nClaimResourceStatus can be in any of following states:\n\t- ControllerResizeInProgress:\n\t\tState set when resize controller starts resizing the volume in control-plane.\n\t- ControllerResizeFailed:\n\t\tState set when resize has failed in resize controller with a terminal error.\n\t- NodeResizePending:\n\t\tState set when resize controller has finished resizing the volume but further resizing of\n\t\tvolume is needed on the node.\n\t- NodeResizeInProgress:\n\t\tState set when kubelet starts resizing the volume.\n\t- NodeResizeFailed:\n\t\tState set when resizing has failed in kubelet with a terminal error. Transient errors don't set\n\t\tNodeResizeFailed.\nFor example: if expanding a PVC for more capacity - this field can be one of the following states:\n\t- pvc.status.allocatedResourceStatus['storage'] = \"ControllerResizeInProgress\"\n     - pvc.status.allocatedResourceStatus['storage'] = \"ControllerResizeFailed\"\n     - pvc.status.allocatedResourceStatus['storage'] = \"NodeResizePending\"\n     - pvc.status.allocatedResourceStatus['storage'] = \"NodeResizeInProgress\"\n     - pvc.status.allocatedResourceStatus['storage'] = \"NodeResizeFailed\"\nWhen this field is not set, it means that no resize operation is in progress for the given PVC.\n\nA controller that receives PVC update with previously unknown resourceName or ClaimResourceStatus\nshould ignore the update for the purpose it was designed. For example - a controller that\nonly is responsible for resizing capacity of the volume, should ignore PVC updates that change other valid\nresources associated with PVC.",
                       "type": [
                         "object",
                         "null"
@@ -9603,7 +9954,7 @@
                         ],
                         "x-kubernetes-int-or-string": true
                       },
-                      "description": "allocatedResources tracks the resources allocated to a PVC including its capacity.\nKey names follow standard Kubernetes label syntax. Valid values are either:\n\t* Un-prefixed keys:\n\t\t- storage - the capacity of the volume.\n\t* Custom resources must use implementation-defined prefixed names such as \"example.com/my-custom-resource\"\nApart from above values - keys that are unprefixed or have kubernetes.io prefix are considered\nreserved and hence may not be used.\n\nCapacity reported here may be larger than the actual capacity when a volume expansion operation\nis requested.\nFor storage quota, the larger value from allocatedResources and PVC.spec.resources is used.\nIf allocatedResources is not set, PVC.spec.resources alone is used for quota calculation.\nIf a volume expansion capacity request is lowered, allocatedResources is only\nlowered if there are no expansion operations in progress and if the actual volume capacity\nis equal or lower than the requested capacity.\n\nA controller that receives PVC update with previously unknown resourceName\nshould ignore the update for the purpose it was designed. For example - a controller that\nonly is responsible for resizing capacity of the volume, should ignore PVC updates that change other valid\nresources associated with PVC.\n\nThis is an alpha field and requires enabling RecoverVolumeExpansionFailure feature.",
+                      "description": "allocatedResources tracks the resources allocated to a PVC including its capacity.\nKey names follow standard Kubernetes label syntax. Valid values are either:\n\t* Un-prefixed keys:\n\t\t- storage - the capacity of the volume.\n\t* Custom resources must use implementation-defined prefixed names such as \"example.com/my-custom-resource\"\nApart from above values - keys that are unprefixed or have kubernetes.io prefix are considered\nreserved and hence may not be used.\n\nCapacity reported here may be larger than the actual capacity when a volume expansion operation\nis requested.\nFor storage quota, the larger value from allocatedResources and PVC.spec.resources is used.\nIf allocatedResources is not set, PVC.spec.resources alone is used for quota calculation.\nIf a volume expansion capacity request is lowered, allocatedResources is only\nlowered if there are no expansion operations in progress and if the actual volume capacity\nis equal or lower than the requested capacity.\n\nA controller that receives PVC update with previously unknown resourceName\nshould ignore the update for the purpose it was designed. For example - a controller that\nonly is responsible for resizing capacity of the volume, should ignore PVC updates that change other valid\nresources associated with PVC.",
                       "type": [
                         "object",
                         "null"
@@ -9695,6 +10046,70 @@
                         "null"
                       ]
                     },
+                    "healthStatus": {
+                      "additionalProperties": false,
+                      "description": "healthStatus contains the latest controller-reported health information\nfor the volume bound to this claim.",
+                      "properties": {
+                        "healthConditions": {
+                          "description": "conditions is the set of adverse conditions reported by\nthe CSI controller plugin. An empty list means no adverse condition.\nAt most 16 conditions may be reported.",
+                          "items": {
+                            "additionalProperties": false,
+                            "description": "VolumeHealthCondition represents an adverse health condition reported for a volume.",
+                            "properties": {
+                              "message": {
+                                "description": "message is a human-readable description.\nMaximum permitted length of a message is 1024 bytes.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reason": {
+                                "description": "reason is a brief CamelCase machine-parseable reason.\nTogether with status it forms the unique identity of a condition entry.\nMaximum permitted length of a reason is 256 bytes.",
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "status": {
+                                "description": "status is the machine-parseable health category.\nPossible values:\n- \"Inaccessible\": the volume cannot be accessed.\n- \"DataLoss\": data loss has been detected on the volume.\n- \"Degraded\": the volume is functioning with reduced capability.",
+                                "enum": [
+                                  "DataLoss",
+                                  "Degraded",
+                                  "Inaccessible"
+                                ],
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "reason",
+                              "status"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 16,
+                          "type": [
+                            "array",
+                            "null"
+                          ],
+                          "x-kubernetes-list-map-keys": [
+                            "status",
+                            "reason"
+                          ],
+                          "x-kubernetes-list-type": "map"
+                        },
+                        "lastTransitionTime": {
+                          "description": "lastTransitionTime is when the current set of conditions first appeared.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
                     "modifyVolumeStatus": {
                       "additionalProperties": false,
                       "description": "ModifyVolumeStatus represents the status object of ControllerModifyVolume operation.\nWhen this is unset, there is no ModifyVolume operation being attempted.",
@@ -9747,6 +10162,7 @@
         "targetLimit": {
           "description": "targetLimit defines a limit on the number of scraped targets that will be accepted.\nOnly valid in Prometheus versions 2.45.0 and newer.\n\nNote that the global limit only applies to scrape objects that don't specify an explicit limit value.\nIf you want to enforce a maximum limit for all scrape objects, refer to enforcedTargetLimit.",
           "format": "int64",
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -9782,7 +10198,7 @@
                 ]
               },
               "operator": {
-                "description": "Operator represents a key's relationship to the value.\nValid operators are Exists and Equal. Defaults to Equal.\nExists is equivalent to wildcard for value, so that a pod can\ntolerate all taints of a particular category.",
+                "description": "Operator represents a key's relationship to the value.\nValid operators are Exists, Equal, Lt, and Gt. Defaults to Equal.\nExists is equivalent to wildcard for value, so that a pod can\ntolerate all taints of a particular category.\nLt and Gt perform numeric comparisons (requires feature gate TaintTolerationComparisonOperators).",
                 "type": [
                   "string",
                   "null"
@@ -10032,7 +10448,7 @@
                       "description": "configMap defines the ConfigMap containing data to use for the targets.",
                       "properties": {
                         "key": {
-                          "description": "The key to select.",
+                          "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                           "type": "string"
                         },
                         "name": {
@@ -10115,7 +10531,7 @@
                       "description": "configMap defines the ConfigMap containing data to use for the targets.",
                       "properties": {
                         "key": {
-                          "description": "The key to select.",
+                          "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                           "type": "string"
                         },
                         "name": {
@@ -10288,6 +10704,27 @@
           "additionalProperties": false,
           "description": "tsdb defines the runtime reloadable configuration of the timeseries database(TSDB).\nIt requires Prometheus \u003e= v2.39.0 or PrometheusAgent \u003e= v2.54.0.",
           "properties": {
+            "chunkEncoding": {
+              "additionalProperties": false,
+              "description": "chunkEncoding configures per-chunk-type encoding overrides.\n\nIt requires Prometheus \u003e= v3.13.0.\n\nNotice: Setting \"Xor\" is incompatible with --enable-feature=st-storage\n(XOR chunks do not store start timestamps).",
+              "properties": {
+                "floats": {
+                  "description": "floats selects the encoding used for float chunks.\nValid values are \"Xor\" and \"Xor2\".\n\nNotice:\n * Setting \"Xor\" is incompatible with --enable-feature=st-storage\n(XOR chunks do not store start timestamps).\n * Setting \"Xor2\" automatically adds the `xor2-encoding` feature flag.\n\nIt requires Prometheus \u003e= v3.13.0.",
+                  "enum": [
+                    "Xor",
+                    "Xor2"
+                  ],
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": [
+                "object",
+                "null"
+              ]
+            },
             "outOfOrderTimeWindow": {
               "description": "outOfOrderTimeWindow defines how old an out-of-order/out-of-bounds sample can be with\nrespect to the TSDB max time.\n\nAn out-of-order/out-of-bounds sample is ingested into the TSDB as long as\nthe timestamp of the sample is \u003e= (TSDB.MaxTime - outOfOrderTimeWindow).\n\nThis is an *experimental feature*, it may change in any upcoming release\nin a breaking way.\n\nIt requires Prometheus \u003e= v2.39.0 or PrometheusAgent \u003e= v2.54.0.",
               "pattern": "^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$",
@@ -10295,6 +10732,22 @@
                 "string",
                 "null"
               ]
+            },
+            "staleSeriesCompactionThreshold": {
+              "description": "staleSeriesCompactionThreshold configures the trigger point for compacting\nstale series from memory into persistent blocks and removing those stale\nseries from memory.\n\nThe threshold is a number between 0.0 and 1.0. It represents the ratio of\nstale series in memory to the total series in memory. The stale series\ncompaction is triggered when this ratio crosses the configured threshold.\nIt may not trigger the stale series compaction if the usual head compaction\nis about to happen soon.\n\nIf set to 0, stale series compaction is disabled.\n\nIt requires Prometheus \u003e= v3.10.0.",
+              "oneOf": [
+                {
+                  "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "x-kubernetes-int-or-string": true
             }
           },
           "type": [
@@ -10367,8 +10820,19 @@
             "additionalProperties": false,
             "description": "VolumeMount describes a mounting of a Volume within a container.",
             "properties": {
+              "bindMountOptions": {
+                "description": "bindMountOptions is the list of additional bind mount options to apply when\nmounting this volume into the container. Allowed values are noexec,\nnodev, and nosuid. These are Linux mount options and have no effect on\nWindows nodes.\nThis field is not supported with image volumes.\nThis is an alpha field and requires enabling the VolumeBindMountOptions feature gate.",
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "x-kubernetes-list-type": "set"
+              },
               "mountPath": {
-                "description": "Path within the container at which the volume should be mounted.  Must\nnot contain ':'.",
+                "description": "Path within the container at which the volume should be mounted.",
                 "type": "string"
               },
               "mountPropagation": {
@@ -10678,6 +11142,14 @@
                       "null"
                     ]
                   },
+                  "defaultUser": {
+                    "description": "defaultUser is Optional: The owner UID of the created files by default.\nThe defaultUser field is only used as a fallback when the item-level user field is unset.\n(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.",
+                    "format": "int64",
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
                   "items": {
                     "description": "items if unspecified, each key-value pair in the Data field of the referenced\nConfigMap will be projected into the volume as a file whose name is the\nkey and content is the value. If specified, the listed keys will be\nprojected into the specified paths, and unlisted keys will not be\npresent. If a key is specified which is not present in the ConfigMap,\nthe volume setup will error unless it is marked optional. Paths must be\nrelative and may not contain the '..' path or start with '..'.",
                     "items": {
@@ -10699,6 +11171,14 @@
                         "path": {
                           "description": "path is the relative path of the file to map the key to.\nMay not be an absolute path.\nMay not contain the path element '..'.\nMay not start with the string '..'.",
                           "type": "string"
+                        },
+                        "user": {
+                          "description": "user is Optional: The owner UID of the created file.\nIf specified, the item-level user field takes precedence over defaultUser.\n(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.",
+                          "format": "int64",
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -10807,6 +11287,14 @@
                       "null"
                     ]
                   },
+                  "defaultUser": {
+                    "description": "defaultUser is Optional: The owner UID of the created files by default.\nThe defaultUser field is only used as a fallback when the item-level user field is unset.\n(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.",
+                    "format": "int64",
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
                   "items": {
                     "description": "Items is a list of downward API volume file",
                     "items": {
@@ -10890,6 +11378,14 @@
                             "null"
                           ],
                           "x-kubernetes-map-type": "atomic"
+                        },
+                        "user": {
+                          "description": "user is Optional: The owner UID of the created file.\nIf specified, the item-level user field takes precedence over defaultUser.\n(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.",
+                          "format": "int64",
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -10917,6 +11413,14 @@
                     "description": "medium represents what type of storage medium should back this directory.\nThe default is \"\" which means to use the node's default medium.\nMust be an empty string (default) or Memory.\nMore info: https://kubernetes.io/docs/concepts/storage/volumes#emptydir",
                     "type": [
                       "string",
+                      "null"
+                    ]
+                  },
+                  "mode": {
+                    "description": "mode specifies the permission bits for the emptyDir directory, in numeric\nnotation (e.g., 0755, 01777). Must be a value between 0000 and 01777.\nIf not specified, defaults to 0777.\nThis might be in conflict with other options that affect the file\nmode, like fsGroup. If fsGroup is specified, the fsGroup permissions\nwill override the mode specified here.\nThis field has no effect on Windows.\nThis field is alpha and requires EmptyDirVolumeMode featuregate to be enabled.",
+                    "format": "int32",
+                    "type": [
+                      "integer",
                       "null"
                     ]
                   },
@@ -10974,7 +11478,7 @@
                           },
                           "dataSource": {
                             "additionalProperties": false,
-                            "description": "dataSource field can be used to specify either:\n* An existing VolumeSnapshot object (snapshot.storage.k8s.io/VolumeSnapshot)\n* An existing PVC (PersistentVolumeClaim)\nIf the provisioner or an external controller can support the specified data source,\nit will create a new volume based on the contents of the specified data source.\nWhen the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,\nand dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.\nIf the namespace is specified, then dataSourceRef will not be copied to dataSource.",
+                            "description": "dataSource field can be used to specify either:\n* An existing VolumeSnapshot object (snapshot.storage.k8s.io/VolumeSnapshot)\n* An existing PVC (PersistentVolumeClaim)\nIf the provisioner or an external controller can support the specified data source,\nit will create a new volume based on the contents of the specified data source.\ndataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be\ncopied to dataSource when dataSourceRef.namespace is not specified.\nIf the namespace is specified, then dataSourceRef will not be copied to dataSource.",
                             "properties": {
                               "apiGroup": {
                                 "description": "APIGroup is the group for the resource being referenced.\nIf APIGroup is not specified, the specified Kind must be in the core API group.\nFor any other third-party types, APIGroup is required.",
@@ -11004,7 +11508,7 @@
                           },
                           "dataSourceRef": {
                             "additionalProperties": false,
-                            "description": "dataSourceRef specifies the object from which to populate the volume with data, if a non-empty\nvolume is desired. This may be any object from a non-empty API group (non\ncore object) or a PersistentVolumeClaim object.\nWhen this field is specified, volume binding will only succeed if the type of\nthe specified object matches some installed volume populator or dynamic\nprovisioner.\nThis field will replace the functionality of the dataSource field and as such\nif both fields are non-empty, they must have the same value. For backwards\ncompatibility, when namespace isn't specified in dataSourceRef,\nboth fields (dataSource and dataSourceRef) will be set to the same\nvalue automatically if one of them is empty and the other is non-empty.\nWhen namespace is specified in dataSourceRef,\ndataSource isn't set to the same value and must be empty.\nThere are three important differences between dataSource and dataSourceRef:\n* While dataSource only allows two specific types of objects, dataSourceRef\n  allows any non-core object, as well as PersistentVolumeClaim objects.\n* While dataSource ignores disallowed values (dropping them), dataSourceRef\n  preserves all values, and generates an error if a disallowed value is\n  specified.\n* While dataSource only allows local objects, dataSourceRef allows objects\n  in any namespaces.\n(Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.\n(Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.",
+                            "description": "dataSourceRef specifies the object from which to populate the volume with data, if a non-empty\nvolume is desired. This may be any object from a non-empty API group (non\ncore object) or a PersistentVolumeClaim object.\nWhen this field is specified, volume binding will only succeed if the type of\nthe specified object matches some installed volume populator or dynamic\nprovisioner.\nThis field will replace the functionality of the dataSource field and as such\nif both fields are non-empty, they must have the same value. For backwards\ncompatibility, when namespace isn't specified in dataSourceRef,\nboth fields (dataSource and dataSourceRef) will be set to the same\nvalue automatically if one of them is empty and the other is non-empty.\nWhen namespace is specified in dataSourceRef,\ndataSource isn't set to the same value and must be empty.\nThere are three important differences between dataSource and dataSourceRef:\n* While dataSource only allows two specific types of objects, dataSourceRef\n  allows any non-core object, as well as PersistentVolumeClaim objects.\n* While dataSource ignores disallowed values (dropping them), dataSourceRef\n  preserves all values, and generates an error if a disallowed value is\n  specified.\n* While dataSource only allows local objects, dataSourceRef allows objects\n  in any namespaces.\n(Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.",
                             "properties": {
                               "apiGroup": {
                                 "description": "APIGroup is the group for the resource being referenced.\nIf APIGroup is not specified, the specified Kind must be in the core API group.\nFor any other third-party types, APIGroup is required.",
@@ -11040,7 +11544,7 @@
                           },
                           "resources": {
                             "additionalProperties": false,
-                            "description": "resources represents the minimum resources the volume should have.\nIf RecoverVolumeExpansionFailure feature is enabled users are allowed to specify resource requirements\nthat are lower than previous value but must still be higher than capacity recorded in the\nstatus field of the claim.\nMore info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#resources",
+                            "description": "resources represents the minimum resources the volume should have.\nUsers are allowed to specify resource requirements\nthat are lower than previous value but must still be higher than capacity recorded in the\nstatus field of the claim.\nMore info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#resources",
                             "properties": {
                               "limits": {
                                 "additionalProperties": {
@@ -11454,7 +11958,7 @@
               },
               "image": {
                 "additionalProperties": false,
-                "description": "image represents an OCI object (a container image or artifact) pulled and mounted on the kubelet's host machine.\nThe volume is resolved at pod startup depending on which PullPolicy value is provided:\n\n- Always: the kubelet always attempts to pull the reference. Container creation will fail If the pull fails.\n- Never: the kubelet never pulls the reference and only uses a local image or artifact. Container creation will fail if the reference isn't present.\n- IfNotPresent: the kubelet pulls if the reference isn't already present on disk. Container creation will fail if the reference isn't present and the pull fails.\n\nThe volume gets re-resolved if the pod gets deleted and recreated, which means that new remote content will become available on pod recreation.\nA failure to resolve or pull the image during pod startup will block containers from starting and may add significant latency. Failures will be retried using normal volume backoff and will be reported on the pod reason and message.\nThe types of objects that may be mounted by this volume are defined by the container runtime implementation on a host machine and at minimum must include all valid types supported by the container image field.\nThe OCI object gets mounted in a single directory (spec.containers[*].volumeMounts.mountPath) by merging the manifest layers in the same way as for container images.\nThe volume will be mounted read-only (ro) and non-executable files (noexec).\nSub path mounts for containers are not supported (spec.containers[*].volumeMounts.subpath) before 1.33.\nThe field spec.securityContext.fsGroupChangePolicy has no effect on this volume type.",
+                "description": "image represents an OCI object (a container image or artifact) pulled and mounted on the kubelet's host machine.\nThe volume is resolved at pod startup depending on which PullPolicy value is provided:\n\n- Always: the kubelet always attempts to pull the reference. Container creation will fail If the pull fails.\n- Never: the kubelet never pulls the reference and only uses a local image or artifact. Container creation will fail if the reference isn't present.\n- IfNotPresent: the kubelet pulls if the reference isn't already present on disk. Container creation will fail if the reference isn't present and the pull fails.\n\nThe volume gets re-resolved if the pod gets deleted and recreated, which means that new remote content will become available on pod recreation.\nA failure to resolve or pull the image during pod startup will block containers from starting and may add significant latency. Failures will be retried using normal volume backoff and will be reported on the pod reason and message.\nThe types of objects that may be mounted by this volume are defined by the container runtime implementation on a host machine and at minimum must include all valid types supported by the container image field.\nThe OCI object gets mounted in a single directory (spec.containers[*].volumeMounts.mountPath) by merging the manifest layers in the same way as for container images.\nThe volume will be mounted read-only (ro).\nSub path mounts for containers are not supported (spec.containers[*].volumeMounts.subpath) before 1.33.\nThe field spec.securityContext.fsGroupChangePolicy has no effect on this volume type.",
                 "properties": {
                   "pullPolicy": {
                     "description": "Policy for pulling OCI objects. Possible values are:\nAlways: the kubelet always attempts to pull the reference. Container creation will fail If the pull fails.\nNever: the kubelet never pulls the reference and only uses a local image or artifact. Container creation will fail if the reference isn't present.\nIfNotPresent: the kubelet pulls if the reference isn't already present on disk. Container creation will fail if the reference isn't present and the pull fails.\nDefaults to Always if :latest tag is specified, or IfNotPresent otherwise.",
@@ -11660,7 +12164,7 @@
               },
               "portworxVolume": {
                 "additionalProperties": false,
-                "description": "portworxVolume represents a portworx volume attached and mounted on kubelets host machine.\nDeprecated: PortworxVolume is deprecated. All operations for the in-tree portworxVolume type\nare redirected to the pxd.portworx.com CSI driver when the CSIMigrationPortworx feature-gate\nis on.",
+                "description": "portworxVolume represents a portworx volume attached and mounted on kubelets host machine.\nDeprecated: PortworxVolume is deprecated. All operations for the in-tree portworxVolume type\nare redirected to the pxd.portworx.com CSI driver.",
                 "properties": {
                   "fsType": {
                     "description": "fSType represents the filesystem type to mount\nMust be a filesystem type supported by the host operating system.\nEx. \"ext4\", \"xfs\". Implicitly inferred to be \"ext4\" if unspecified.",
@@ -11696,6 +12200,14 @@
                   "defaultMode": {
                     "description": "defaultMode are the mode bits used to set permissions on created files by default.\nMust be an octal value between 0000 and 0777 or a decimal value between 0 and 511.\nYAML accepts both octal and decimal values, JSON requires decimal values for mode bits.\nDirectories within the path are not affected by this setting.\nThis might be in conflict with other options that affect the file\nmode, like fsGroup, and the result can be other mode bits set.",
                     "format": "int32",
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "defaultUser": {
+                    "description": "defaultUser is Optional: The owner UID of the created files by default.\nThe defaultUser field is only used as a fallback when the item-level user field is unset.\n(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.",
+                    "format": "int64",
                     "type": [
                       "integer",
                       "null"
@@ -11794,6 +12306,14 @@
                                 "string",
                                 "null"
                               ]
+                            },
+                            "user": {
+                              "description": "user is Optional: The owner UID of the created file.\nIf specified, the item-level user field takes precedence over defaultUser.\n(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.",
+                              "format": "int64",
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
@@ -11829,6 +12349,14 @@
                                   "path": {
                                     "description": "path is the relative path of the file to map the key to.\nMay not be an absolute path.\nMay not contain the path element '..'.\nMay not start with the string '..'.",
                                     "type": "string"
+                                  },
+                                  "user": {
+                                    "description": "user is Optional: The owner UID of the created file.\nIf specified, the item-level user field takes precedence over defaultUser.\n(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.",
+                                    "format": "int64",
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -11952,6 +12480,14 @@
                                       "null"
                                     ],
                                     "x-kubernetes-map-type": "atomic"
+                                  },
+                                  "user": {
+                                    "description": "user is Optional: The owner UID of the created file.\nIf specified, the item-level user field takes precedence over defaultUser.\n(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.",
+                                    "format": "int64",
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -12011,6 +12547,24 @@
                             "signerName": {
                               "description": "Kubelet's generated CSRs will be addressed to this signer.",
                               "type": "string"
+                            },
+                            "user": {
+                              "description": "user is Optional: The owner UID of the created file.\nIf specified, the item-level user field takes precedence over defaultUser.\n(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.",
+                              "format": "int64",
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "userAnnotations": {
+                              "additionalProperties": {
+                                "type": "string"
+                              },
+                              "description": "userAnnotations allow pod authors to pass additional information to\nthe signer implementation.  Kubernetes does not restrict or validate this\nmetadata in any way.\n\nThese values are copied verbatim into the `spec.unverifiedUserAnnotations` field of\nthe PodCertificateRequest objects that Kubelet creates.\n\nEntries are subject to the same validation as object metadata annotations,\nwith the addition that all keys must be domain-prefixed. No restrictions\nare placed on values, except an overall size limitation on the entire field.\n\nSigners should document the keys and values they support. Signers should\ndeny requests that contain keys they do not recognize.",
+                              "type": [
+                                "object",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
@@ -12047,6 +12601,14 @@
                                   "path": {
                                     "description": "path is the relative path of the file to map the key to.\nMay not be an absolute path.\nMay not contain the path element '..'.\nMay not start with the string '..'.",
                                     "type": "string"
+                                  },
+                                  "user": {
+                                    "description": "user is Optional: The owner UID of the created file.\nIf specified, the item-level user field takes precedence over defaultUser.\n(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.",
+                                    "format": "int64",
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -12105,6 +12667,14 @@
                             "path": {
                               "description": "path is the path relative to the mount point of the file to project the\ntoken into.",
                               "type": "string"
+                            },
+                            "user": {
+                              "description": "user is Optional: The owner UID of the created file.\nIf specified, the item-level user field takes precedence over defaultUser.\n(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.",
+                              "format": "int64",
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
@@ -12365,6 +12935,14 @@
                       "null"
                     ]
                   },
+                  "defaultUser": {
+                    "description": "defaultUser is Optional: The owner UID of the created files by default.\nThe defaultUser field is only used as a fallback when the item-level user field is unset.\n(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.",
+                    "format": "int64",
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
                   "items": {
                     "description": "items If unspecified, each key-value pair in the Data field of the referenced\nSecret will be projected into the volume as a file whose name is the\nkey and content is the value. If specified, the listed keys will be\nprojected into the specified paths, and unlisted keys will not be\npresent. If a key is specified which is not present in the Secret,\nthe volume setup will error unless it is marked optional. Paths must be\nrelative and may not contain the '..' path or start with '..'.",
                     "items": {
@@ -12386,6 +12964,14 @@
                         "path": {
                           "description": "path is the relative path of the file to map the key to.\nMay not be an absolute path.\nMay not contain the path element '..'.\nMay not start with the string '..'.",
                           "type": "string"
+                        },
+                        "user": {
+                          "description": "user is Optional: The owner UID of the created file.\nIf specified, the item-level user field takes precedence over defaultUser.\n(Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.",
+                          "format": "int64",
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -12637,7 +13223,7 @@
                       "description": "configMap defines the ConfigMap containing data to use for the targets.",
                       "properties": {
                         "key": {
-                          "description": "The key to select.",
+                          "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                           "type": "string"
                         },
                         "name": {
@@ -12723,6 +13309,13 @@
                 },
                 "clientAuthType": {
                   "description": "clientAuthType defines the server policy for client TLS authentication.\n\nFor more detail on clientAuth options:\nhttps://golang.org/pkg/crypto/tls/#ClientAuthType",
+                  "enum": [
+                    "NoClientCert",
+                    "RequestClientCert",
+                    "RequireAnyClientCert",
+                    "VerifyClientCertIfGiven",
+                    "RequireAndVerifyClientCert"
+                  ],
                   "type": [
                     "string",
                     "null"
@@ -12744,7 +13337,7 @@
                       "description": "configMap defines the ConfigMap containing data to use for the targets.",
                       "properties": {
                         "key": {
-                          "description": "The key to select.",
+                          "description": "The key to select from the ConfigMap's Data field.\nKeys in the BinaryData field are not currently propagated to container env vars.",
                           "type": "string"
                         },
                         "name": {
@@ -12940,6 +13533,22 @@
         {
           "message": "additionalScrapeConfigs cannot be set when mode is DaemonSet",
           "rule": "!(has(self.mode) \u0026\u0026 self.mode == 'DaemonSet' \u0026\u0026 has(self.additionalScrapeConfigs))"
+        },
+        {
+          "message": "shardingStrategy cannot be set when mode is DaemonSet",
+          "rule": "!(has(self.mode) \u0026\u0026 self.mode == 'DaemonSet' \u0026\u0026 has(self.shardingStrategy))"
+        },
+        {
+          "message": "shards must be greater than or equal to the number of topology values when sharding strategy mode is Topology",
+          "rule": "!has(self.shardingStrategy) || !has(self.shardingStrategy.mode) || self.shardingStrategy.mode != 'Topology' || !has(self.shardingStrategy.topology) || !has(self.shardingStrategy.topology.values) || self.shardingStrategy.topology.values.size() == 0 || (has(self.shards) ? self.shards : 1) \u003e= self.shardingStrategy.topology.values.size()"
+        },
+        {
+          "message": "remoteWrite mode 'Stateless' or 'StatelessST' requires enabling 'metadata-wal-records' or 'type-and-unit-labels' in enableFeatures",
+          "rule": "!has(self.remoteWrite) || !self.remoteWrite.exists(rw, has(rw.mode) \u0026\u0026 (rw.mode == 'Stateless' || rw.mode == 'StatelessST')) || (has(self.enableFeatures) \u0026\u0026 ('metadata-wal-records' in self.enableFeatures || 'type-and-unit-labels' in self.enableFeatures))"
+        },
+        {
+          "message": "remoteWrite mode 'StatelessST' requires enabling 'st-storage' in enableFeatures",
+          "rule": "!has(self.remoteWrite) || !self.remoteWrite.exists(rw, has(rw.mode) \u0026\u0026 rw.mode == 'StatelessST') || (has(self.enableFeatures) \u0026\u0026 'st-storage' in self.enableFeatures)"
         }
       ]
     },
