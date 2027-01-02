@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+{% for s in steamos_ai_mcp_servers %}
+    {{ s.name | to_json }}: {
+      "command": {{ ansible_facts['python']['executable'] | to_json }},
+      "args": [{{ (steamos_ai_dir ~ '/mcp-bridge.py') | to_json }}, {{ s.url | to_json }}],
+      "timeout_ms": 60000
+    }{{ '' if loop.last else ',' }}
+{% endfor %}
+  }
+}

@@ -35,6 +35,11 @@ steamos_ai_qwen_args: >-
   --temp 0.6 --top-p 0.95 --top-k 20 --min-p 0
   --reasoning-budget 1024 --predict 8192
 
+# Web search for Llama Chat: http://10.0.30.20:9292/upstream/qwen3.5-9b/
+steamos_ai_mcp_servers:
+  - name: parallel-mcp
+    url: https://mcp.parallel.ai/mcp # no sign-in: search and fetch, no research
+
 steamos_ai_swap_models:
   # best answers: 35B MoE split over GPU and RAM (needs ~17 GB of RAM while loaded)
   - id: qwen4-35b
@@ -58,6 +63,7 @@ steamos_ai_swap_models:
     model: Qwen3.5-9B-Q4_K_M.gguf
     name: "Qwen3.5 9B (Q4_K_M)"
     ctx_size: 65536
+    mcp: true
     extra_args: "{{ steamos_ai_qwen_args }} --spec-type ngram-mod,draft-mtp"
   - id: qwen3.5-9b-uncensored
     model: Qwen3.5-9B-Heretic-Q4_K_M.gguf
@@ -68,6 +74,7 @@ steamos_ai_swap_models:
     model: Qwen3.5-4B-Q4_K_M.gguf
     name: "Qwen3.5 4B (Q4_K_M)"
     ctx_size: 65536
+    mcp: true
     extra_args: "{{ steamos_ai_qwen_args }} --spec-type ngram-mod"
   # same id as ai-inference-01, so Karakeep config carries over
   - id: gemma3-4b-it
