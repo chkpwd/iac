@@ -1,0 +1,15 @@
+---
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: "3"
+
+tasks:
+  map:
+    desc: Redraw the network map from terraform/mikrotik
+    dir: "{{.ROOT_DIR}}/docs/network"
+    preconditions:
+      - which uv d2
+    cmds:
+      - ./generate.py > network.d2
+      - d2 fmt network.d2
+      # The pre-commit hooks reject the tabs and trailing spaces D2 writes.
+      - d2 --layout dagre --pad 24 network.d2 - | expand -t 2 | sed 's/ *$//' > network.svg
