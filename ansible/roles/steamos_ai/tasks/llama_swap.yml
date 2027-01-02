@@ -7,6 +7,20 @@
   diff: false # may contain the API key
   notify: Restart llama-swap
 
+- name: Install the MCP bridge
+  ansible.builtin.copy:
+    src: files/mcp-bridge.py
+    dest: "{{ steamos_ai_dir }}/mcp-bridge.py"
+    mode: "0644"
+  notify: Restart llama-swap
+
+- name: Configure MCP servers
+  ansible.builtin.template:
+    src: templates/mcp.json.j2
+    dest: "{{ steamos_ai_dir }}/mcp.json"
+    mode: "0600"
+  notify: Restart llama-swap
+
 - name: Create llama-swap systemd service
   ansible.builtin.template:
     src: templates/llama-swap.service.j2
